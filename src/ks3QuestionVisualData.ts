@@ -52,7 +52,7 @@ const V:Record<string,KS3QuestionVisual>={
  "ks3-step-pack-7-2-7-accessible":table("Use 3n + 2",["n","3n + 2"],[[1,null],[2,null],[3,null]]),
  "ks3-step-pack-7-2-7-challenge":table("Compare the two nth-term rules",["n","4n + 1","2n + 11"],[[1,null,null],[2,null,null],[3,null,null],[4,null,null],[5,null,null]]),
  // 7.2 Phase 8: a blank grid is part of the question, not a supplied solution.
- "ks3-phase-7-2-8":graph("Coordinate grid for y = 2x + 1",5,12,2,[]),
+ "ks3-phase-7-2-8":{...graph("Coordinate grid for y = 2x + 1",5,12,2,[]),xLabel:"x",yLabel:"y"},
  "ks3-step-pack-7-2-8-accessible":table("Complete the function table y = x + 3",["x","y"],[[0,3],[1,null],[2,null],[3,null]]),
  "ks3-step-pack-7-2-8-developing":{...graph("Plotted linear function points",7,24,4,[[0,2],[1,5],[2,8],[3,11]]),xLabel:"x",yLabel:"y"},
  // Existing topic-level 7.2
