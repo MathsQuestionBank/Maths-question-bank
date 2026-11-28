@@ -5,8 +5,11 @@ import KS3BulkSources from "./KS3BulkSources";
 import KS3QuestionExtractionReview from "./KS3QuestionExtractionReview";
 import { year7OriginalQuestions, year7Units, type KS3Level } from "./ks3OriginalYear7Questions";
 import { year7ReasoningExpansion } from "./ks3Year7ReasoningExpansion";
+import { year7DepartmentMiniSteps, year7MiniStepQuestions, miniStepForQuestionId } from "./ks3Year7DepartmentMiniSteps";
 
-const allYear7Questions = [...year7OriginalQuestions, ...year7ReasoningExpansion];
+const topicLookup = new Map(year7Units.map(u=>[u.code,u.topic]));
+const allYear7Questions = [...year7OriginalQuestions, ...year7ReasoningExpansion,
+  ...year7MiniStepQuestions.map(q=>({...q,topic:topicLookup.get(q.unit)??q.unit}))];
 
 const levels: KS3Level[] = ["Accessible", "Developing", "Challenge"];
 
@@ -15,6 +18,7 @@ export default function KS3ProblemSolving() {
   const [year, setYear] = useState<7|8|9>(7);
   const [unit, setUnit] = useState("all");
   const [level, setLevel] = useState<KS3Level|"all">("all");
+  const [miniStep, setMiniStep] = useState("all");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [onlySelected, setOnlySelected] = useState(false);
@@ -25,8 +29,9 @@ export default function KS3ProblemSolving() {
     year === 7 &&
     (unit === "all" || q.unit === unit) &&
     (level === "all" || q.difficulty === level) &&
-    (!search.trim() || [q.topic,q.step,q.prompt,q.unit].join(" ").toLowerCase().includes(search.trim().toLowerCase()))
-  ),[year,unit,level,search]);
+    (miniStep === "all" || miniStepForQuestionId(q.id) === miniStep) &&
+    (!search.trim() || [q.topic,q.step,q.prompt,q.unit, year7DepartmentMiniSteps.find(p=>p.id===miniStepForQuestionId(q.id))?.intention??""].join(" ").toLowerCase().includes(search.trim().toLowerCase()))
+  ),[year,unit,miniStep,level,search]);
   const picked = allYear7Questions.filter(q => selected.includes(q.id));
   const visible = onlySelected ? picked : filtered;
   const toggle = (id:string) => setSelected(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);
@@ -44,18 +49,26 @@ export default function KS3ProblemSolving() {
       {!onlySelected && <div className="print-hide ks3-library-intro">
         <h2>KS3 Question Library</h2>
         <p>Browse original problems organised around your department's learning sequence. Select the questions you need and print a student worksheet or a teacher copy with answers.</p>
-        <p className="hint">Year 7 starter collection: <strong>{allYear7Questions.length} original questions</strong> across <strong>{year7Units.length} topics</strong>, with accessible, developing and challenge tasks. White Rose resources are still held privately for separate review; they are not included in these questions.</p>
+        <p className="hint">Year 7 starter collection: <strong>{allYear7Questions.length} original questions</strong> across <strong>{year7Units.length} topics</strong>, with accessible, developing and challenge tasks. ${year7DepartmentMiniSteps.length} school teaching phases now have a starting question. White Rose resources are still held privately for separate review; they are not included in these questions.</p>
       </div>}
       {!onlySelected && <div className="ks3-filters print-hide">
         <label>Year group
-          <select value={year} onChange={e=>{setYear(Number(e.target.value) as 7|8|9);setUnit("all");setOnlySelected(false);}}>
+          <select value={year} onChange={e=>{setYear(Number(e.target.value) as 7|8|9);setUnit("all");setMiniStep("all");setOnlySelected(false);}}>
             <option value={7}>Year 7</option><option value={8}>Year 8 (coming soon)</option><option value={9}>Year 9 (coming soon)</option>
           </select>
         </label>
         <label>Department topic
-          <select value={unit} onChange={e=>{setUnit(e.target.value);setOnlySelected(false);}} disabled={year!==7}>
+          <select value={unit} onChange={e=>{setUnit(e.target.value);setMiniStep("all");setOnlySelected(false);}} disabled={year!==7}>
             <option value="all">All Year 7 topics</option>
             {year7Units.map(u=><option value={u.code} key={u.code}>{u.code} · {u.topic}</option>)}
+          </select>
+        </label>
+        <label>Teaching mini-step
+          <select value={miniStep} onChange={e=>{setMiniStep(e.target.value);setOnlySelected(false);}} disabled={year!==7}>
+            <option value="all">All mini-steps</option>
+            {year7DepartmentMiniSteps.filter(p=>unit==="all"||p.unit===unit).map(p=>
+              <option value={p.id} key={p.id}>{p.unit} · Phase {p.phase} — {p.intention}</option>
+            )}
           </select>
         </label>
         <label>Difficulty
@@ -94,7 +107,7 @@ export default function KS3ProblemSolving() {
             <strong>Question {index+1} · {q.marks} marks</strong>
             {!onlySelected && <label className="print-hide"><input type="checkbox" checked={selected.includes(q.id)} onChange={()=>toggle(q.id)}/> Include in worksheet</label>}
           </div>
-          {!onlySelected && <p className="ks3-question-meta print-hide">{q.unit} · {q.topic} · {q.step} · <span className="ks3-level">{q.difficulty}</span></p>}
+          {!onlySelected && <p className="ks3-question-meta print-hide">{q.unit} · {q.topic} · {miniStepForQuestionId(q.id) ? `Phase ${year7DepartmentMiniSteps.find(p=>p.id===miniStepForQuestionId(q.id))?.phase}: ` : ""}{q.step} · <span className="ks3-level">{q.difficulty}</span></p>}
           <p className="ks3-prompt">{q.prompt}</p>
           {!onlySelected && <div className="ks3-question-actions print-hide">
             <button type="button" className="secondary small" onClick={()=>toggleArray(q.id,setExpandedHints)}>{expandedHints.includes(q.id)?"Hide":"Show"} scaffold</button>
