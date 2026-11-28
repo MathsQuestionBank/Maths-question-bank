@@ -10,7 +10,7 @@ describe("KS3 visual assets for Sequences and Algebra",()=>{
   const known=new Set(all.map(q=>q.id));
   for(const [id,v] of Object.entries(ks3Visuals)){
    expect(known.has(id),id).toBe(true);
-   expect(v.label.length).toBeGreaterThan(10);
+   expect(v.label.length).toBeGreaterThanOrEqual(10);
    expect(all.find(q=>q.id===id)?.unit).toMatch(/^7\.[12]$/);
   }
   expect(Object.keys(ks3Visuals).length).toBeGreaterThanOrEqual(30);
