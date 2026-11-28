@@ -34,6 +34,13 @@ import { saveVersionedAssessment, deleteVersionedAssessment } from "./versionedA
 import { loadAccountFolders, createAccountFolder, changeAccountFolder } from "./accountFolders";
 
 type Page = "home" | "bank" | "builder" | "saved" | "qualifications" | "further" | "statistics" | "account" | "import" | "insights" | "review" | "audit-export";
+const pagePaths: Record<Page,string> = {home:"/home",bank:"/",builder:"/assessmentbuilder",saved:"/myworksheets",qualifications:"/qualifications",further:"/furthermaths",statistics:"/statistics",account:"/account",import:"/import",insights:"/insights",review:"/review","audit-export":"/audit-export"};
+function pageFromPath(path:string,isOwner:boolean):Page {
+ const normalized=path.replace(/\/+$/,"")||"/";
+ const page=(Object.keys(pagePaths) as Page[]).find(key=>pagePaths[key]===normalized)??"bank";
+ return !isOwner&&["home","import","insights","review","audit-export"].includes(page)?"account":page;
+}
+
 type Question = BankQuestion;
 const groups=["Algebra","Geometry","Number","Probability","Ratio","Statistics"];
 const navigation:{page:Page;label:string}[]=[{page:"bank",label:"Question Bank"},{page:"builder",label:"Assessment Builder"},{page:"saved",label:"My Worksheets"},{page:"further",label:"Further Maths"},{page:"statistics",label:"Statistics"},{page:"account",label:"Account"}];
@@ -71,7 +78,7 @@ const reloadQuestions=async()=>{
 };
 const checkDatabase=async()=>{setChecking(true);try{const [{data:{user},error:authError},{data:owner,error:ownerError},{count,error:countError}]=await Promise.all([supabase.auth.getUser(),supabase.rpc("is_approved_owner"),supabase.from("questions").select("id",{count:"exact",head:true})]);setDiagnostics(`Session: ${user?"signed in":"missing"}${authError?" ("+authError.message+")":""}; owner permission: ${ownerError?"error "+ownerError.message:String(owner)}; visible database rows: ${countError?"error "+countError.message:String(count)}; displayed rows: ${questions.length}`);}catch(e){setDiagnostics(e instanceof Error?e.message:String(e))}finally{setChecking(false)}};
 
-const [page,setPage]=useState<Page>("bank");
+const [page,setPage]=useState<Page>(()=>pageFromPath(window.location.pathname,isOwner));
 useEffect(()=>{
  if(page==="bank"||page==="builder"||page==="saved"||(isOwner&&(page==="review"||page==="insights")))void reloadQuestions();
  return()=>{requestVersion.current++};
@@ -389,7 +396,22 @@ const toggle=(id:string)=>setSelected(current=>{
   ?removeAssessmentGroupIds(questions,current,group.key)
   :appendAssessmentGroupIds(questions,current,[id]);
 });
-const navigate=(p:Page)=>{setTargetedOpen(false);if(p==="builder"&&page!=="builder")setEditingCloud(null);setPage(p);window.scrollTo(0,0)};
+useEffect(()=>{
+ const onPopState=()=>{
+  const next=pageFromPath(window.location.pathname,isOwner);
+  setTargetedOpen(false);
+  if(next==="builder"&&page!=="builder")setEditingCloud(null);
+  setPage(next);
+ };
+ window.addEventListener("popstate",onPopState);
+ return()=>window.removeEventListener("popstate",onPopState);
+},[page,isOwner]);
+const navigate=(p:Page)=>{
+ setTargetedOpen(false);
+ if(p==="builder"&&page!=="builder")setEditingCloud(null);
+ if(window.location.pathname!==pagePaths[p])window.history.pushState(null,"",pagePaths[p]);
+ setPage(p);window.scrollTo(0,0);
+};
 const openSavedAssessment=(item:SavedAssessment)=>{
  setTargetedOpen(false);setTargetedInfo(item.targetedShadow);
  setCurrentAssessmentId(item.id);setAssessmentTitle(item.name);setSelected([...item.ids]);setMinutes(item.minutes);
