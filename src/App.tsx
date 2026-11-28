@@ -48,10 +48,10 @@ function pageFromPath(path:string,isOwner:boolean):Page {
 
 type Question = BankQuestion;
 const groups=["Algebra","Geometry","Number","Probability","Ratio","Statistics"];
-const navigation:{page:Page;label:string}[]=[{page:"bank",label:"KS4 Question Bank"},{page:"builder",label:"Assessment Builder"},{page:"saved",label:"KS4 Assessments"},{page:"ks3",label:"KS3 Resources"},{page:"ks3saved",label:"KS3 Worksheets"},{page:"further",label:"Further Maths"},{page:"statistics",label:"Statistics"},{page:"account",label:"Account"}];
+const navigation:{page:Page;label:string}[]=[{page:"bank",label:"KS4 Question Bank"},{page:"builder",label:"KS4 Assessment Builder"},{page:"saved",label:"KS4 Assessments"},{page:"ks3",label:"KS3 Resources"},{page:"ks3saved",label:"KS3 Worksheets"},{page:"further",label:"Further Maths"},{page:"statistics",label:"Statistics"},{page:"account",label:"Account"}];
 const tiles:{page:Page;icon:string;name:string;desc:string}[]=[
 {page:"bank",icon:"⌕",name:"Enhanced Skills Mapped Question Bank",desc:"Search GCSE questions by skill, topic, student-grade performance and assessment objective."},
-{page:"builder",icon:"▤",name:"Assessment Builder",desc:"Select questions and create printable assessments and mark schemes."},
+{page:"builder",icon:"▤",name:"KS4 Assessment Builder",desc:"Select questions and create printable assessments and mark schemes."},
 {page:"saved",icon:"▣",name:"My Assessments",desc:"Open assessments saved to your account."},
 {page:"qualifications",icon:"∑",name:"More Qualifications",desc:"Further Mathematics and GCSE Statistics question banks."}
 ];
