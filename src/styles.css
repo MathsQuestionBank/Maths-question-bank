@@ -924,3 +924,36 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
 .ks3-importer-preview pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.6;margin:0}
 @media(max-width:700px){.ks3-importer-preview{grid-template-columns:1fr}}
 @media print{.site .site-nav,.ks3-importer{display:none!important}.ks3-area{display:block!important;border:0!important;box-shadow:none!important;padding:14mm!important}.ks3-area article{break-inside:avoid;page-break-inside:avoid}.ks3-area .print-hide{display:none!important}}
+
+/* Original KS3 question bank (source upload tools stay in the owner-only disclosure). */
+.ks3-library{padding:22px;min-width:0}
+.ks3-library-intro h2{margin:0 0 8px;font-size:21px}
+.ks3-library-intro p{line-height:1.55;margin:8px 0}
+.ks3-filters{display:grid;grid-template-columns:minmax(120px,.7fr) minmax(220px,1.5fr) minmax(170px,.8fr) minmax(190px,1.2fr);gap:12px;margin:20px 0 12px}
+.ks3-filters label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:650;min-width:0}
+.ks3-filters input,.ks3-filters select{width:100%;min-height:41px;min-width:0;border:1px solid #cbd6df;border-radius:6px;padding:8px;background:#fff;color:#203744;font:inherit}
+.ks3-toolbar,.ks3-question-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ks3-toolbar{margin:18px 0;padding-bottom:16px;border-bottom:1px solid #dce4e9}
+.ks3-toolbar strong{margin-right:auto}
+.ks3-question{padding:18px 0;border-bottom:1px solid #dce4e9}
+.ks3-question-header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.ks3-question-header label{font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.ks3-question-meta{font-size:12px;color:#516878;margin:10px 0}
+.ks3-level{font-weight:700}
+.ks3-prompt{line-height:1.6;white-space:pre-wrap;font-size:15px}
+.ks3-scaffold,.ks3-solution{background:#f2f7fa;border-left:3px solid #507b87;padding:12px 14px;line-height:1.55;margin:12px 0 0}
+.ks3-empty{padding:28px 10px;color:#4c6270}
+.ks3-rights-note{font-size:12px;color:#506270;margin-top:18px}
+.ks3-print-title,.ks3-print-solution{display:none}
+@media(max-width:950px){.ks3-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.ks3-filters{grid-template-columns:1fr}.ks3-library{padding:15px}.ks3-toolbar strong{width:100%}}
+@media print{
+ .ks3-admin-tools,.ks3-library-intro,.ks3-filters,.ks3-toolbar,.ks3-question-actions,.ks3-question-meta,.ks3-rights-note{display:none!important}
+ .ks3-library{border:0!important;box-shadow:none!important;padding:0!important}
+ .ks3-print-title{display:block!important;margin-bottom:20px}
+ .ks3-print-title h2{font-size:19pt;margin:0 0 14px}
+ .ks3-question{padding:14px 0 22px;break-inside:avoid;page-break-inside:avoid}
+ .ks3-question-header label{display:none!important}
+ .ks3-print-solution{display:block!important;margin-top:18px;border-top:1px dashed #aaa;padding-top:8px;font-size:11pt}
+ .ks3-question-list{display:block}
+}

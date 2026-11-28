@@ -1,80 +1,105 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { useAccountRole } from "./AuthGate";
 import KS3ResourceImporter from "./KS3ResourceImporter";
 import KS3BulkSources from "./KS3BulkSources";
 import KS3QuestionExtractionReview from "./KS3QuestionExtractionReview";
+import { year7OriginalQuestions, year7Units, type KS3Level } from "./ks3OriginalYear7Questions";
 
-type Year = 7 | 8 | 9;
-type Term = "Autumn" | "Spring" | "Summer";
-type Difficulty = "Accessible" | "Developing" | "Challenge";
-type KS3Problem = {
-  id: string; year: Year; term: Term; block: string; step: string;
-  difficulty: Difficulty; marks: number; prompt: string; solution: string;
-  rights: "original"; status: "pilot";
-};
-
-// Independently written pilot material. Do not paste third-party resource text here.
-const pilot: KS3Problem[] = [
-  { id: "ks3-v2-y7-sequences-001", year: 7, term: "Autumn", block: "Sequences",
-    step: "Predict and check terms", difficulty: "Accessible", marks: 3,
-    prompt: "A pattern starts 4, 9, 14, 19, ... . Sam says 101 is in the pattern. Is Sam correct? Explain how you know.",
-    solution: "The terms are 4 + 5n for n = 0, 1, 2, ... . 101 - 4 = 97, which is not a multiple of 5. Sam is incorrect.",
-    rights: "original", status: "pilot" },
-  { id: "ks3-v2-y7-algebra-001", year: 7, term: "Autumn", block: "Understand and use algebraic notation",
-    step: "Write expressions", difficulty: "Developing", marks: 4,
-    prompt: "A cinema ticket costs £x and a drink costs £3. A family buys four tickets and three drinks. Write an expression for the total cost. The family spends £45. Find x.",
-    solution: "Total = 4x + 9. So 4x + 9 = 45, 4x = 36, x = 9. Each ticket costs £9.",
-    rights: "original", status: "pilot" },
-  { id: "ks3-v2-y7-equality-001", year: 7, term: "Autumn", block: "Equality and equivalence",
-    step: "Explore equivalence", difficulty: "Challenge", marks: 4,
-    prompt: "Two pupils simplify 3(2n + 4) - 2n. Ali gets 4n + 12. Bea gets 6n + 10. Decide who is correct, and explain the error in the other answer.",
-    solution: "Expand: 6n + 12 - 2n = 4n + 12. Ali is correct. Bea has combined the constant 12 and the variable term -2n incorrectly.",
-    rights: "original", status: "pilot" },
-];
-const years: Year[] = [7, 8, 9];
-const terms: Term[] = ["Autumn", "Spring", "Summer"];
-const difficulties: Difficulty[] = ["Accessible", "Developing", "Challenge"];
+const levels: KS3Level[] = ["Accessible", "Developing", "Challenge"];
 
 export default function KS3ProblemSolving() {
-  const [year, setYear] = useState<Year>(7);
-  const [term, setTerm] = useState<Term>("Autumn");
-  const [block, setBlock] = useState("All blocks");
-  const [difficulty, setDifficulty] = useState("All difficulties");
+  const owner = useAccountRole() === "owner";
+  const [year, setYear] = useState<7|8|9>(7);
+  const [unit, setUnit] = useState("all");
+  const [level, setLevel] = useState<KS3Level|"all">("all");
+  const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
-  const [showSolutions, setShowSolutions] = useState<Record<string, boolean>>({});
   const [onlySelected, setOnlySelected] = useState(false);
-  const blocks = useMemo(() => [...new Set(pilot.filter(q => q.year === year && q.term === term).map(q => q.block))], [year, term]);
-  const filtered = pilot.filter(q => q.year === year && q.term === term &&
-    (block === "All blocks" || q.block === block) &&
-    (difficulty === "All difficulties" || q.difficulty === difficulty));
-  const worksheet = pilot.filter(q => selected.includes(q.id));
-  const visible = onlySelected ? worksheet : filtered;
-  const toggle = (id: string) => setSelected(current => current.includes(id) ? current.filter(x => x !== id) : [...current, id]);
-  return <><section className="panel ks3-area">
-    <p className="print-hide">White Rose Maths V2 curriculum alignment · KS3 departmental pilot</p>
-    <p className="print-hide">Browse independently written problem-solving questions. Only the first three Year 7 autumn pilot examples are available so far; full V2 small-step mapping and database-backed content are still to be added.</p>
-    <div className="filter-grid print-hide">
-      <label>Year group<select value={year} onChange={e => { setYear(Number(e.target.value) as Year); setBlock("All blocks"); setOnlySelected(false); }}>{years.map(y => <option key={y} value={y}>Year {y}</option>)}</select></label>
-      <label>Term<select value={term} onChange={e => { setTerm(e.target.value as Term); setBlock("All blocks"); setOnlySelected(false); }}>{terms.map(t => <option key={t}>{t}</option>)}</select></label>
-      <label>V2 block<select value={block} onChange={e => setBlock(e.target.value)}><option>All blocks</option>{blocks.map(b => <option key={b}>{b}</option>)}</select></label>
-      <label>Difficulty<select value={difficulty} onChange={e => setDifficulty(e.target.value)}><option>All difficulties</option>{difficulties.map(d => <option key={d}>{d}</option>)}</select></label>
-    </div>
-    <div className="print-hide" style={{display:"flex", flexWrap:"wrap", alignItems:"center", gap:12, margin:"16px 0"}}>
-      <strong>{selected.length} selected</strong>
-      <button type="button" className="secondary small" onClick={() => setOnlySelected(x => !x)}>{onlySelected ? "Back to filtered questions" : "View selected worksheet"}</button>
-      <button type="button" className="secondary small" disabled={!selected.length} onClick={() => { setOnlySelected(true); window.setTimeout(() => window.print(), 50); }}>Print selected questions</button>
-      <button type="button" className="secondary small" disabled={!selected.length} onClick={() => setSelected([])}>Clear selection</button>
-    </div>
-    {!visible.length && <p>No pilot questions match this view yet. Try Year 7 · Autumn, or select questions first.</p>}
-    {visible.map((q, index) => <article key={q.id} style={{padding:"16px 0", borderTop:"1px solid var(--border, #ddd)"}}>
-      <div style={{display:"flex", justifyContent:"space-between", gap:12, alignItems:"center"}}>
-        <strong>Question {index + 1} · {q.marks} marks</strong>
-        <label className="print-hide"><input type="checkbox" checked={selected.includes(q.id)} onChange={() => toggle(q.id)} /> Include in worksheet</label>
+  const [teacherCopy, setTeacherCopy] = useState(false);
+  const [expandedHints, setExpandedHints] = useState<string[]>([]);
+  const [expandedSolutions, setExpandedSolutions] = useState<string[]>([]);
+  const filtered = useMemo(() => year7OriginalQuestions.filter(q =>
+    year === 7 &&
+    (unit === "all" || q.unit === unit) &&
+    (level === "all" || q.difficulty === level) &&
+    (!search.trim() || [q.topic,q.step,q.prompt,q.unit].join(" ").toLowerCase().includes(search.trim().toLowerCase()))
+  ),[year,unit,level,search]);
+  const picked = year7OriginalQuestions.filter(q => selected.includes(q.id));
+  const visible = onlySelected ? picked : filtered;
+  const toggle = (id:string) => setSelected(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);
+  const toggleArray = (id:string,setter:Dispatch<SetStateAction<string[]>>) =>
+    setter(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);
+  const print = (withSolutions:boolean) => {
+    if (!selected.length) return;
+    setTeacherCopy(withSolutions);
+    setOnlySelected(true);
+    window.setTimeout(()=>window.print(),80);
+  };
+
+  return <>
+    <section className="panel ks3-area ks3-library">
+      <div className="print-hide ks3-library-intro">
+        <h2>KS3 Question Library</h2>
+        <p>Browse original problems organised around your department's learning sequence. Select the questions you need and print a student worksheet or a teacher copy with answers.</p>
+        <p className="hint">Year 7 starter collection: <strong>{year7OriginalQuestions.length} original questions</strong> across <strong>{year7Units.length} topics</strong>, with accessible, developing and challenge tasks. White Rose resources are still held privately for separate review; they are not included in these questions.</p>
       </div>
-      <p className="print-hide">{q.block} · {q.step} · {q.difficulty}</p>
-      <p style={{whiteSpace:"pre-wrap"}}>{q.prompt}</p>
-      <button type="button" className="secondary small print-hide" onClick={() => setShowSolutions(current => ({...current, [q.id]: !current[q.id]}))}>{showSolutions[q.id] ? "Hide" : "Show"} solution</button>
-      {showSolutions[q.id] && <p className="print-hide"><strong>Worked solution: </strong>{q.solution}</p>}
-    </article>)}
-    <p className="print-hide" style={{fontSize:12}}>Pilot content is original to MathsQuestionBank. White Rose alignment is a curriculum reference, not an endorsement or licence to reproduce its teaching materials.</p>
-  </section><KS3BulkSources/><KS3QuestionExtractionReview/><KS3ResourceImporter/></>;
+      <div className="ks3-filters print-hide">
+        <label>Year group
+          <select value={year} onChange={e=>{setYear(Number(e.target.value) as 7|8|9);setUnit("all");setOnlySelected(false);}}>
+            <option value={7}>Year 7</option><option value={8}>Year 8 (coming soon)</option><option value={9}>Year 9 (coming soon)</option>
+          </select>
+        </label>
+        <label>Department topic
+          <select value={unit} onChange={e=>{setUnit(e.target.value);setOnlySelected(false);}} disabled={year!==7}>
+            <option value="all">All Year 7 topics</option>
+            {year7Units.map(u=><option value={u.code} key={u.code}>{u.code} · {u.topic}</option>)}
+          </select>
+        </label>
+        <label>Difficulty
+          <select value={level} onChange={e=>{setLevel(e.target.value as KS3Level|"all");setOnlySelected(false);}}>
+            <option value="all">All difficulties</option>
+            {levels.map(v=><option key={v} value={v}>{v}</option>)}
+          </select>
+        </label>
+        <label>Search
+          <input aria-label="Search KS3 questions" placeholder="Search a skill or question…" value={search} onChange={e=>{setSearch(e.target.value);setOnlySelected(false);}}/>
+        </label>
+      </div>
+      <div className="ks3-toolbar print-hide">
+        <strong>{onlySelected ? picked.length : filtered.length} questions shown · {selected.length} selected</strong>
+        <button type="button" className="secondary small" disabled={!filtered.length} onClick={()=>setSelected(current=>[...new Set([...current,...filtered.map(q=>q.id)])])}>Add all shown</button>
+        <button type="button" className="secondary small" disabled={!selected.length} onClick={()=>setSelected([])}>Clear selection</button>
+        <button type="button" className="secondary small" disabled={!selected.length} onClick={()=>setOnlySelected(v=>!v)}>{onlySelected?"Back to browsing":"Preview worksheet"}</button>
+        <button type="button" className="secondary small" disabled={!selected.length} onClick={()=>print(false)}>Print student copy</button>
+        <button type="button" className="secondary small" disabled={!selected.length} onClick={()=>print(true)}>Print teacher copy</button>
+      </div>
+      <div className="ks3-print-title"><h2>KS3 Maths — {teacherCopy?"Teacher answers":"Student questions"}</h2><p>Name: _________________________ Class: __________ Date: __________</p></div>
+      {!visible.length && <p className="ks3-empty">{year!==7 ? `Year ${year} questions are not available yet. Year 7 is the first collection.` : onlySelected ? "No questions selected. Return to browsing and tick questions to build a worksheet." : "No questions match these filters. Try another topic or difficulty."}</p>}
+      <div className="ks3-question-list">
+        {visible.map((q,index)=><article key={q.id} className="ks3-question">
+          <div className="ks3-question-header">
+            <strong>Question {index+1} · {q.marks} marks</strong>
+            <label className="print-hide"><input type="checkbox" checked={selected.includes(q.id)} onChange={()=>toggle(q.id)}/> Include in worksheet</label>
+          </div>
+          <p className="ks3-question-meta print-hide">{q.unit} · {q.topic} · {q.step} · <span className="ks3-level">{q.difficulty}</span></p>
+          <p className="ks3-prompt">{q.prompt}</p>
+          <div className="ks3-question-actions print-hide">
+            <button type="button" className="secondary small" onClick={()=>toggleArray(q.id,setExpandedHints)}>{expandedHints.includes(q.id)?"Hide":"Show"} scaffold</button>
+            <button type="button" className="secondary small" onClick={()=>toggleArray(q.id,setExpandedSolutions)}>{expandedSolutions.includes(q.id)?"Hide":"Show"} answer</button>
+          </div>
+          {expandedHints.includes(q.id)&&<p className="ks3-scaffold print-hide"><strong>Scaffold:</strong> {q.scaffold}</p>}
+          {expandedSolutions.includes(q.id)&&<p className="ks3-solution print-hide"><strong>Answer:</strong> {q.solution}</p>}
+          {teacherCopy && <p className="ks3-print-solution"><strong>Answer:</strong> {q.solution}</p>}
+        </article>)}
+      </div>
+      <p className="print-hide ks3-rights-note">All questions shown above are independently authored MathsQuestionBank starter content. Resource alignment does not imply White Rose endorsement.</p>
+    </section>
+    {owner&&<details className="panel ks3-admin-tools print-hide" style={{marginTop:20,padding:20}}>
+      <summary style={{cursor:"pointer",fontWeight:700,fontSize:17}}>KS3 administration — source uploads and question review</summary>
+      <p style={{marginTop:14}}>Owner-only tools. Your Year 7 source files are already privately staged. These materials are not automatically added to the question library.</p>
+      <KS3BulkSources/>
+      <KS3QuestionExtractionReview/>
+      <KS3ResourceImporter/>
+    </details>}
+  </>;
 }
