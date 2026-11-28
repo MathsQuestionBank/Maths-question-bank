@@ -38,12 +38,12 @@ export default function KS3ProblemSolving() {
 
   return <>
     <section className="panel ks3-area ks3-library">
-      <div className="print-hide ks3-library-intro">
+      {!onlySelected && <div className="print-hide ks3-library-intro">
         <h2>KS3 Question Library</h2>
         <p>Browse original problems organised around your department's learning sequence. Select the questions you need and print a student worksheet or a teacher copy with answers.</p>
         <p className="hint">Year 7 starter collection: <strong>{year7OriginalQuestions.length} original questions</strong> across <strong>{year7Units.length} topics</strong>, with accessible, developing and challenge tasks. White Rose resources are still held privately for separate review; they are not included in these questions.</p>
-      </div>
-      <div className="ks3-filters print-hide">
+      </div>}
+      {!onlySelected && <div className="ks3-filters print-hide">
         <label>Year group
           <select value={year} onChange={e=>{setYear(Number(e.target.value) as 7|8|9);setUnit("all");setOnlySelected(false);}}>
             <option value={7}>Year 7</option><option value={8}>Year 8 (coming soon)</option><option value={9}>Year 9 (coming soon)</option>
@@ -64,33 +64,44 @@ export default function KS3ProblemSolving() {
         <label>Search
           <input aria-label="Search KS3 questions" placeholder="Search a skill or question…" value={search} onChange={e=>{setSearch(e.target.value);setOnlySelected(false);}}/>
         </label>
-      </div>
-      <div className="ks3-toolbar print-hide">
+      </div>}
+      {!onlySelected && <div className="ks3-toolbar print-hide">
         <strong>{onlySelected ? picked.length : filtered.length} questions shown · {selected.length} selected</strong>
         <button type="button" className="secondary small" disabled={!filtered.length} onClick={()=>setSelected(current=>[...new Set([...current,...filtered.map(q=>q.id)])])}>Add all shown</button>
         <button type="button" className="secondary small" disabled={!selected.length} onClick={()=>setSelected([])}>Clear selection</button>
-        <button type="button" className="secondary small" disabled={!selected.length} onClick={()=>setOnlySelected(v=>!v)}>{onlySelected?"Back to browsing":"Preview worksheet"}</button>
+        <button type="button" className="secondary small" disabled={!selected.length} onClick={()=>{setOnlySelected(true);setTeacherCopy(false);}}>Preview worksheet</button>
         <button type="button" className="secondary small" disabled={!selected.length} onClick={()=>print(false)}>Print student copy</button>
         <button type="button" className="secondary small" disabled={!selected.length} onClick={()=>print(true)}>Print teacher copy</button>
-      </div>
+      </div>}
+      {onlySelected && <div className="ks3-preview-toolbar print-hide" role="region" aria-label="Worksheet preview controls">
+        <div><strong>Worksheet preview</strong><p>{picked.length} selected questions · {picked.reduce((total,q)=>total+q.marks,0)} total marks</p></div>
+        <div className="ks3-preview-actions">
+          <button type="button" className="secondary small" onClick={()=>setOnlySelected(false)}>← Back to question library</button>
+          <button type="button" className="secondary small" onClick={()=>setTeacherCopy(false)} aria-pressed={!teacherCopy}>Student copy</button>
+          <button type="button" className="secondary small" onClick={()=>setTeacherCopy(true)} aria-pressed={teacherCopy}>Teacher answers</button>
+          <button type="button" className="primary small" onClick={()=>print(teacherCopy)}>Print this worksheet</button>
+        </div>
+      </div>}
+      <div className={onlySelected?"ks3-worksheet-preview":"ks3-question-browser"}>
       <div className="ks3-print-title"><h2>KS3 Maths — {teacherCopy?"Teacher answers":"Student questions"}</h2><p>Name: _________________________ Class: __________ Date: __________</p></div>
       {!visible.length && <p className="ks3-empty">{year!==7 ? `Year ${year} questions are not available yet. Year 7 is the first collection.` : onlySelected ? "No questions selected. Return to browsing and tick questions to build a worksheet." : "No questions match these filters. Try another topic or difficulty."}</p>}
       <div className="ks3-question-list">
         {visible.map((q,index)=><article key={q.id} className="ks3-question">
           <div className="ks3-question-header">
             <strong>Question {index+1} · {q.marks} marks</strong>
-            <label className="print-hide"><input type="checkbox" checked={selected.includes(q.id)} onChange={()=>toggle(q.id)}/> Include in worksheet</label>
+            {!onlySelected && <label className="print-hide"><input type="checkbox" checked={selected.includes(q.id)} onChange={()=>toggle(q.id)}/> Include in worksheet</label>}
           </div>
-          <p className="ks3-question-meta print-hide">{q.unit} · {q.topic} · {q.step} · <span className="ks3-level">{q.difficulty}</span></p>
+          {!onlySelected && <p className="ks3-question-meta print-hide">{q.unit} · {q.topic} · {q.step} · <span className="ks3-level">{q.difficulty}</span></p>}
           <p className="ks3-prompt">{q.prompt}</p>
-          <div className="ks3-question-actions print-hide">
+          {!onlySelected && <div className="ks3-question-actions print-hide">
             <button type="button" className="secondary small" onClick={()=>toggleArray(q.id,setExpandedHints)}>{expandedHints.includes(q.id)?"Hide":"Show"} scaffold</button>
             <button type="button" className="secondary small" onClick={()=>toggleArray(q.id,setExpandedSolutions)}>{expandedSolutions.includes(q.id)?"Hide":"Show"} answer</button>
-          </div>
-          {expandedHints.includes(q.id)&&<p className="ks3-scaffold print-hide"><strong>Scaffold:</strong> {q.scaffold}</p>}
-          {expandedSolutions.includes(q.id)&&<p className="ks3-solution print-hide"><strong>Answer:</strong> {q.solution}</p>}
+          </div>}
+          {!onlySelected && expandedHints.includes(q.id)&&<p className="ks3-scaffold print-hide"><strong>Scaffold:</strong> {q.scaffold}</p>}
+          {!onlySelected && expandedSolutions.includes(q.id)&&<p className="ks3-solution print-hide"><strong>Answer:</strong> {q.solution}</p>}
           {teacherCopy && <p className="ks3-print-solution"><strong>Answer:</strong> {q.solution}</p>}
         </article>)}
+      </div>
       </div>
       <p className="print-hide ks3-rights-note">All questions shown above are independently authored MathsQuestionBank starter content. Resource alignment does not imply White Rose endorsement.</p>
     </section>
