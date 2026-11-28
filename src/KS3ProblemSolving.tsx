@@ -4,6 +4,9 @@ import KS3ResourceImporter from "./KS3ResourceImporter";
 import KS3BulkSources from "./KS3BulkSources";
 import KS3QuestionExtractionReview from "./KS3QuestionExtractionReview";
 import { year7OriginalQuestions, year7Units, type KS3Level } from "./ks3OriginalYear7Questions";
+import { year7ReasoningExpansion } from "./ks3Year7ReasoningExpansion";
+
+const allYear7Questions = [...year7OriginalQuestions, ...year7ReasoningExpansion];
 
 const levels: KS3Level[] = ["Accessible", "Developing", "Challenge"];
 
@@ -18,13 +21,13 @@ export default function KS3ProblemSolving() {
   const [teacherCopy, setTeacherCopy] = useState(false);
   const [expandedHints, setExpandedHints] = useState<string[]>([]);
   const [expandedSolutions, setExpandedSolutions] = useState<string[]>([]);
-  const filtered = useMemo(() => year7OriginalQuestions.filter(q =>
+  const filtered = useMemo(() => allYear7Questions.filter(q =>
     year === 7 &&
     (unit === "all" || q.unit === unit) &&
     (level === "all" || q.difficulty === level) &&
     (!search.trim() || [q.topic,q.step,q.prompt,q.unit].join(" ").toLowerCase().includes(search.trim().toLowerCase()))
   ),[year,unit,level,search]);
-  const picked = year7OriginalQuestions.filter(q => selected.includes(q.id));
+  const picked = allYear7Questions.filter(q => selected.includes(q.id));
   const visible = onlySelected ? picked : filtered;
   const toggle = (id:string) => setSelected(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);
   const toggleArray = (id:string,setter:Dispatch<SetStateAction<string[]>>) =>
@@ -41,7 +44,7 @@ export default function KS3ProblemSolving() {
       {!onlySelected && <div className="print-hide ks3-library-intro">
         <h2>KS3 Question Library</h2>
         <p>Browse original problems organised around your department's learning sequence. Select the questions you need and print a student worksheet or a teacher copy with answers.</p>
-        <p className="hint">Year 7 starter collection: <strong>{year7OriginalQuestions.length} original questions</strong> across <strong>{year7Units.length} topics</strong>, with accessible, developing and challenge tasks. White Rose resources are still held privately for separate review; they are not included in these questions.</p>
+        <p className="hint">Year 7 starter collection: <strong>{allYear7Questions.length} original questions</strong> across <strong>{year7Units.length} topics</strong>, with accessible, developing and challenge tasks. White Rose resources are still held privately for separate review; they are not included in these questions.</p>
       </div>}
       {!onlySelected && <div className="ks3-filters print-hide">
         <label>Year group
