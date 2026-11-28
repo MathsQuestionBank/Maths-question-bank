@@ -1,0 +1,65 @@
+/**
+ * Original data-driven visuals. Visuals are always present on the student
+ * question; solutions are separate and never encoded in hidden SVG labels.
+ * SVG/HTML remain sharp in print. No White Rose artwork is reproduced.
+ */
+export type PatternVisual={type:"pattern";label:string;counts:number[];growth:number;arrangement:"rows"|"tiles"};
+export type TableVisual={type:"table";label:string;header:string[];rows:(string|number|null)[][]};
+export type GraphVisual={type:"graph";label:string;xMax:number;yMax:number;yStep:number;points:[number,number][];xLabel:string;yLabel:string};
+export type MachineVisual={type:"machine";label:string;machines:{name?:string;input:string;operations:string[];output:string}[]};
+export type StripVisual={type:"strip";label:string;values:(number|null)[]};
+export type KS3QuestionVisual=PatternVisual|TableVisual|GraphVisual|MachineVisual|StripVisual;
+const table=(label:string,header:string[],rows:(string|number|null)[][]):TableVisual=>({type:"table",label,header,rows});
+const machine=(label:string,...machines:MachineVisual["machines"]):MachineVisual=>({type:"machine",label,machines});
+const graph=(label:string,xMax:number,yMax:number,yStep:number,points:[number,number][]):GraphVisual=>({type:"graph",label,xMax,yMax,yStep,points,xLabel:"Term number",yLabel:"Term value"});
+const V:Record<string,KS3QuestionVisual>={
+ // 7.1 Phase 1: count shows provided stages only; never show the requested next stage.
+ "ks3-phase-7-1-1":{type:"pattern",label:"Growing counter pattern, stages 1 to 3",counts:[3,5,7],growth:2,arrangement:"rows"},
+ "ks3-step-pack-7-1-1-developing":{type:"pattern",label:"Growing tile pattern, stages 1 to 3",counts:[4,7,10],growth:3,arrangement:"tiles"},
+ "ks3-step-pack-7-1-1-challenge":table("Compare the growing patterns",["Stage","Pattern A","Pattern B"],[[1,5,2],[2,8,6],[3,null,null],[4,null,null],[5,null,null]]),
+ // 7.1 Phase 2: partially complete where the text asks for a table.
+ "ks3-phase-7-1-2":table("Position-to-term table",["Term number","Term value"],[[1,4],[2,7],[3,10],[4,13],[5,null]]),
+ "ks3-step-pack-7-1-2-accessible":table("Complete the position-to-term table",["Term number","Term value"],[[1,2],[2,5],[3,null],[4,11]]),
+ "ks3-step-pack-7-1-2-challenge":graph("Sequence points plotted from terms 1–4",10,50,10,[[1,7],[2,11],[3,15],[4,19]]),
+ "ks3-phase-7-1-3":{type:"strip",label:"Sequence with missing values",values:[7,null,null,22,27]},
+ "ks3-step-pack-7-1-3-accessible":{type:"strip",label:"Sequence with one missing value",values:[12,16,null,24,28]},
+ "ks3-step-pack-7-1-3-developing":table("Find the three missing term values",["Term number","Term value"],[[1,9],[2,null],[3,null],[4,null],[5,29]]),
+ // Topic-level questions 7.1: helpful tables and strips.
+ "ks3-original-7-1-1":{type:"strip",label:"Continue the sequence",values:[6,10,14,18,null,null]},
+ "ks3-original-7-1-2":table("First terms of the sequence",["Term number","Term value"],[[1,5],[2,12],[3,19],[4,26],[12,null]]),
+ "ks3-reasoning-7-1-1":{type:"strip",label:"Ria's proposed sequence",values:[11,15,19,23,26,29]},
+ "ks3-reasoning-7-1-2":table("Compare two sequences",["Term number","Sequence A","Sequence B"],[[1,2,12],[2,7,15],[3,null,null],[4,null,null],[5,null,null],[6,null,null]]),
+ // 7.2 Phase 1
+ "ks3-phase-7-2-1":machine("Single-step numerical function machine",{input:"3, 7, 10",operations:["×4"],output:"?"}),
+ "ks3-step-pack-7-2-1-developing":machine("Find the machine input",{input:"?",operations:["÷5"],output:"12"}),
+ "ks3-step-pack-7-2-1-challenge":machine("Compare the outputs for a common input",{name:"A",input:"x",operations:["+9"],output:"?"},{name:"B",input:"x",operations:["×3"],output:"?"}),
+ // 7.2 Phase 2
+ "ks3-phase-7-2-2":machine("Reverse the two-step machine",{input:"?",operations:["+3","×2"],output:"26"}),
+ "ks3-step-pack-7-2-2-accessible":machine("Work through the two-step machine",{input:"5, 8",operations:["×2","+3"],output:"?"}),
+ "ks3-step-pack-7-2-2-challenge":machine("Check the incorrect inverse reasoning",{input:"?",operations:["−4","×3"],output:"45"}),
+ // 7.2 Phase 4
+ "ks3-phase-7-2-4":machine("Single-step algebra machine",{input:"x",operations:["−9"],output:"?"}),
+ "ks3-step-pack-7-2-4-accessible":machine("Single-step algebra machine",{input:"p",operations:["+6"],output:"?"}),
+ "ks3-step-pack-7-2-4-challenge":machine("Two rules for the same input",{name:"A",input:"x",operations:["×4"],output:"?"},{name:"B",input:"x",operations:["+12"],output:"?"}),
+ // 7.2 Phase 5
+ "ks3-phase-7-2-5":machine("Compare the operation orders",{name:"A",input:"n",operations:["×2","+5"],output:"?"},{name:"B",input:"n",operations:["+5","×2"],output:"?"}),
+ "ks3-step-pack-7-2-5-accessible":machine("Write the algebraic output",{input:"n",operations:["×2","+5"],output:"?"}),
+ "ks3-step-pack-7-2-5-developing":machine("Compare the operation orders",{name:"A",input:"x",operations:["×3","−2"],output:"?"},{name:"B",input:"x",operations:["−2","×3"],output:"?"}),
+ // 7.2 Phase 6 and 7
+ "ks3-phase-7-2-6":table("Substitution values",["Variable","Value"],[["a",5],["b",2]]),
+ "ks3-step-pack-7-2-6-accessible":table("Substitution value",["Variable","Value"],[["t",3]]),
+ "ks3-phase-7-2-7":table("Use 5n + 1",["n","5n + 1"],[[1,null],[2,null],[3,null],[4,null],[5,null]]),
+ "ks3-step-pack-7-2-7-accessible":table("Use 3n + 2",["n","3n + 2"],[[1,null],[2,null],[3,null]]),
+ "ks3-step-pack-7-2-7-challenge":table("Compare the two nth-term rules",["n","4n + 1","2n + 11"],[[1,null,null],[2,null,null],[3,null,null],[4,null,null],[5,null,null]]),
+ // 7.2 Phase 8: a blank grid is part of the question, not a supplied solution.
+ "ks3-phase-7-2-8":{...graph("Coordinate grid for y = 2x + 1",5,12,2,[]),xLabel:"x",yLabel:"y"},
+ "ks3-step-pack-7-2-8-accessible":table("Complete the function table y = x + 3",["x","y"],[[0,3],[1,null],[2,null],[3,null]]),
+ "ks3-step-pack-7-2-8-developing":{...graph("Plotted linear function points",7,24,4,[[0,2],[1,5],[2,8],[3,11]]),xLabel:"x",yLabel:"y"},
+ // Existing topic-level 7.2
+ "ks3-original-7-2-3":machine("Reverse the machine",{input:"?",operations:["×2","+7"],output:"39"}),
+ "ks3-reasoning-7-2-1":machine("Algebraic two-step machine",{input:"n",operations:["×3","−2"],output:"?"}),
+ "ks3-reasoning-7-2-2":machine("Reverse the machine",{input:"?",operations:["+4","×5"],output:"55"}),
+ "ks3-reasoning-7-2-3":machine("Compare equivalent machines",{name:"A",input:"n",operations:["×3","+6"],output:"?"},{name:"B",input:"n",operations:["+2","×3"],output:"?"})
+};
+export const ks3Visuals=V;
+export const visualForQuestion=(id:string):KS3QuestionVisual|undefined=>V[id];

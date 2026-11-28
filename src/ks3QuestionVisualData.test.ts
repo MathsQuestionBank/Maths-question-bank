@@ -1,0 +1,46 @@
+import {describe,expect,it} from "vitest";
+import {visualForQuestion,ks3Visuals} from "./ks3QuestionVisualData";
+import {year7OriginalQuestions} from "./ks3OriginalYear7Questions";
+import {year7ReasoningExpansion} from "./ks3Year7ReasoningExpansion";
+import {year7MiniStepQuestions} from "./ks3Year7DepartmentMiniSteps";
+import {year7StepPacks} from "./ks3Year7StepPacks";
+const all=[...year7OriginalQuestions,...year7ReasoningExpansion,...year7MiniStepQuestions,...year7StepPacks];
+describe("KS3 visual assets for Sequences and Algebra",()=>{
+ it("each asset belongs to a real question and has a useful accessible description",()=>{
+  const known=new Set(all.map(q=>q.id));
+  for(const [id,v] of Object.entries(ks3Visuals)){
+   expect(known.has(id),id).toBe(true);
+   expect(v.label.length).toBeGreaterThanOrEqual(10);
+   expect(all.find(q=>q.id===id)?.unit).toMatch(/^7\.[12]$/);
+  }
+  expect(Object.keys(ks3Visuals).length).toBeGreaterThanOrEqual(30);
+ });
+ it("growing patterns never reveal a requested next stage",()=>{
+  expect(visualForQuestion("ks3-phase-7-1-1")).toMatchObject({type:"pattern",counts:[3,5,7]});
+  expect(visualForQuestion("ks3-step-pack-7-1-1-developing")).toMatchObject({type:"pattern",counts:[4,7,10]});
+ });
+ it("uses deliberately blank values instead of prefilled answers",()=>{
+  const sequence=visualForQuestion("ks3-phase-7-1-2");
+  expect(sequence).toMatchObject({type:"table"});
+  if(sequence?.type!=="table")throw Error("Table missing");
+  expect(sequence.rows[sequence.rows.length-1]?.[1]).toBeNull();
+  const missing=visualForQuestion("ks3-step-pack-7-1-3-accessible");
+  expect(missing).toMatchObject({type:"strip",values:[12,16,null,24,28]});
+  const xgraph=visualForQuestion("ks3-phase-7-2-8");
+  expect(xgraph).toMatchObject({type:"graph",points:[],xLabel:"x",yLabel:"y"});
+ });
+ it("includes plotted points only when already given in the question",()=>{
+  const v=visualForQuestion("ks3-step-pack-7-1-2-challenge");
+  expect(v).toMatchObject({type:"graph",points:[[1,7],[2,11],[3,15],[4,19]]});
+  if(v?.type!=="graph")throw Error("Missing graph");
+  expect(v.points.every(p=>p[0]!==10)).toBe(true);
+ });
+ it("keeps algebra machines blank at the output when asked to calculate it",()=>{
+  const v=visualForQuestion("ks3-phase-7-2-5");
+  expect(v?.type).toBe("machine");
+  if(v?.type!=="machine")throw Error("Missing function machine");
+  expect(v.machines).toHaveLength(2);
+  expect(v.machines.map(x=>x.operations)).toEqual([["×2","+5"],["+5","×2"]]);
+  expect(v.machines.map(x=>x.output)).toEqual(["?","?"]);
+ });
+});

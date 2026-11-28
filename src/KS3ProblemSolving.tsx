@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useAccountRole } from "./AuthGate";
+import KS3QuestionVisual from "./KS3QuestionVisual";
+import { visualForQuestion } from "./ks3QuestionVisualData";
 import { saveKS3Worksheet, type SavedKS3Worksheet } from "./ks3SavedWorksheets";
 import KS3ResourceImporter from "./KS3ResourceImporter";
 import KS3BulkSources from "./KS3BulkSources";
@@ -148,6 +150,7 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
           </div>
           {!onlySelected && <p className="ks3-question-meta print-hide">{q.unit} · {q.topic} · {questionPhaseId(q.id) ? `Phase ${year7DepartmentMiniSteps.find(p=>p.id===questionPhaseId(q.id))?.phase}: ` : ""}{q.step} · <span className="ks3-level">{q.difficulty}</span></p>}
           <p className="ks3-prompt">{q.prompt}</p>
+          <KS3QuestionVisual visual={visualForQuestion(q.id)}/>
           {!onlySelected && <div className="ks3-question-actions print-hide">
             <button type="button" className="secondary small" onClick={()=>toggleArray(q.id,setExpandedHints)}>{expandedHints.includes(q.id)?"Hide":"Show"} scaffold</button>
             <button type="button" className="secondary small" onClick={()=>toggleArray(q.id,setExpandedSolutions)}>{expandedSolutions.includes(q.id)?"Hide":"Show"} answer</button>
