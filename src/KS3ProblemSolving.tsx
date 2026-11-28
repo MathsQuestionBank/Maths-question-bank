@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useAccountRole } from "./AuthGate";
 import KS3ResourceImporter from "./KS3ResourceImporter";
 import KS3BulkSources from "./KS3BulkSources";
 import KS3QuestionExtractionReview from "./KS3QuestionExtractionReview";
@@ -35,6 +36,7 @@ const terms: Term[] = ["Autumn", "Spring", "Summer"];
 const difficulties: Difficulty[] = ["Accessible", "Developing", "Challenge"];
 
 export default function KS3ProblemSolving() {
+  const isOwner = useAccountRole() === "owner";
   const [year, setYear] = useState<Year>(7);
   const [term, setTerm] = useState<Term>("Autumn");
   const [block, setBlock] = useState("All blocks");
@@ -50,8 +52,8 @@ export default function KS3ProblemSolving() {
   const visible = onlySelected ? worksheet : filtered;
   const toggle = (id: string) => setSelected(current => current.includes(id) ? current.filter(x => x !== id) : [...current, id]);
   return <><section className="panel ks3-area">
-    <p className="print-hide">White Rose Maths V2 curriculum alignment · KS3 departmental pilot</p>
-    <p className="print-hide">Browse independently written problem-solving questions. Only the first three Year 7 autumn pilot examples are available so far; full V2 small-step mapping and database-backed content are still to be added.</p>
+    <h2 className="print-hide">KS3 question library</h2>
+    <p className="print-hide">Original maths questions aligned with your department’s scheme of learning. This is an early pilot: only three example questions are currently available. White Rose source files are privately staged for teacher review, not yet published as individual questions.</p>
     <div className="filter-grid print-hide">
       <label>Year group<select value={year} onChange={e => { setYear(Number(e.target.value) as Year); setBlock("All blocks"); setOnlySelected(false); }}>{years.map(y => <option key={y} value={y}>Year {y}</option>)}</select></label>
       <label>Term<select value={term} onChange={e => { setTerm(e.target.value as Term); setBlock("All blocks"); setOnlySelected(false); }}>{terms.map(t => <option key={t}>{t}</option>)}</select></label>
@@ -64,7 +66,7 @@ export default function KS3ProblemSolving() {
       <button type="button" className="secondary small" disabled={!selected.length} onClick={() => { setOnlySelected(true); window.setTimeout(() => window.print(), 50); }}>Print selected questions</button>
       <button type="button" className="secondary small" disabled={!selected.length} onClick={() => setSelected([])}>Clear selection</button>
     </div>
-    {!visible.length && <p>No pilot questions match this view yet. Try Year 7 · Autumn, or select questions first.</p>}
+    {!visible.length && <p>No questions match these filters yet. The Year 7 resources are still being prepared and reviewed.</p>}
     {visible.map((q, index) => <article key={q.id} style={{padding:"16px 0", borderTop:"1px solid var(--border, #ddd)"}}>
       <div style={{display:"flex", justifyContent:"space-between", gap:12, alignItems:"center"}}>
         <strong>Question {index + 1} · {q.marks} marks</strong>
@@ -76,5 +78,5 @@ export default function KS3ProblemSolving() {
       {showSolutions[q.id] && <p className="print-hide"><strong>Worked solution: </strong>{q.solution}</p>}
     </article>)}
     <p className="print-hide" style={{fontSize:12}}>Pilot content is original to MathsQuestionBank. White Rose alignment is a curriculum reference, not an endorsement or licence to reproduce its teaching materials.</p>
-  </section><KS3BulkSources/><KS3QuestionExtractionReview/><KS3ResourceImporter/></>;
+  </section>{isOwner && <details className="panel ks3-admin-tools print-hide" style={{marginTop:20,padding:20}}><summary style={{cursor:"pointer",fontWeight:700,fontSize:17}}>KS3 administration — source uploads and question review</summary><p style={{marginTop:14}}>Owner-only tools. Your 45 Year 7 source files are already stored privately; there is no need to upload the ZIP again. Extracted questions will remain drafts until reviewed and explicitly published.</p><KS3BulkSources/><KS3QuestionExtractionReview/><KS3ResourceImporter/></details>}</>;
 }
