@@ -49,7 +49,7 @@ export default function KS3ProblemSolving() {
       {!onlySelected && <div className="print-hide ks3-library-intro">
         <h2>KS3 Question Library</h2>
         <p>Browse original problems organised around your department's learning sequence. Select the questions you need and print a student worksheet or a teacher copy with answers.</p>
-        <p className="hint">Year 7 starter collection: <strong>{allYear7Questions.length} original questions</strong> across <strong>{year7Units.length} topics</strong>, with accessible, developing and challenge tasks. ${year7DepartmentMiniSteps.length} school teaching phases now have a starting question. White Rose resources are still held privately for separate review; they are not included in these questions.</p>
+        <p className="hint">Year 7 starter collection: <strong>{allYear7Questions.length} original questions</strong> across <strong>{year7Units.length} topics</strong>, with accessible, developing and challenge tasks. <strong>{year7DepartmentMiniSteps.length} teaching mini-steps</strong> now have a starting question. White Rose resources are still held privately for separate review; they are not included in these questions.</p>
       </div>}
       {!onlySelected && <div className="ks3-filters print-hide">
         <label>Year group
