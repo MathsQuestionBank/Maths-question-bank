@@ -46,10 +46,10 @@ test("source-backed bracket filters agree between bank and Insights, without cha
  await expect(cards.first()).toContainText('bracket source content checked');
  await cards.first().getByRole('button',{name:'+ Add',exact:true}).click();await expect(page.locator('.v62-basket .count')).toHaveText('1');
  await page.getByRole('combobox',{name:'Skill',exact:true}).selectOption('All');
- await page.getByRole('textbox',{name:'Search questions, topics or skills',exact:true}).fill('double brackets');await expect(cards).toHaveCount(5);
+ await page.getByRole('combobox',{name:'Search questions, topics or skills',exact:true}).fill('double brackets');await expect(cards).toHaveCount(5);
  await expect(cards.locator('.v62-canonical-skills').filter({hasText:'Expand 2 single'})).toHaveCount(0);
  await screenshot(page,info,`${info.project.name}-bank-double-brackets`,'.v62-results');
- await page.getByRole('textbox',{name:'Search questions, topics or skills',exact:true}).fill('');await page.getByRole('combobox',{name:'Skill',exact:true}).selectOption('Expand 2 single brackets and simplify');await expect(cards).toHaveCount(3);
+ await page.getByRole('combobox',{name:'Search questions, topics or skills',exact:true}).fill('');await page.getByRole('combobox',{name:'Skill',exact:true}).selectOption('Expand 2 single brackets and simplify');await expect(cards).toHaveCount(3);
  await page.getByRole('combobox',{name:'Skill',exact:true}).selectOption('Expand single bracket');await expect(cards).toHaveCount(8);
  await page.getByRole('combobox',{name:'Skill',exact:true}).selectOption('original:Expand and simplify two brackets');await expect(cards).toHaveCount(3);await expect(cards.filter({hasText:'needs teacher review'})).toHaveCount(1);
  await expect(page.locator('.v62-basket .count')).toHaveText('1');
