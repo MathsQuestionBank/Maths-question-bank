@@ -1,3 +1,4 @@
+import {useState} from "react";
 import {performanceGrades} from "./gradeBands";
 import {performanceAtGrade,weightedGradePerformance} from "./teacherQuestionStats";
 import type {BankQuestion} from "./questionData";
@@ -10,9 +11,12 @@ function partName(part:Part,index:number):string {
 }
 
 export default function TeacherGradePerformance({parts,tier,selectedGrade,className=""}:{parts:readonly Part[];tier:string;selectedGrade:string;className?:string}){
+ const [mobileCollapsed,setMobileCollapsed]=useState(false);
+ const isQuestion=className==="teacher-stats-question";
  const grades=selectedGrade==="All grades"?performanceGrades(parts,tier):[Number(selectedGrade)];
- return <div className={`builder-question-performance ${className}`.trim()} aria-label="Historic grade performance for this question">
+ return <div className={`builder-question-performance ${className}`.trim()} aria-label="Historic grade performance for this question" data-mobile-collapsed={isQuestion&&mobileCollapsed}>
   <strong>Historic performance — average % of available marks</strong>
+  {isQuestion&&<button type="button" className="text-button teacher-grade-toggle print-hide" aria-expanded={!mobileCollapsed} onClick={()=>setMobileCollapsed(value=>!value)}>{mobileCollapsed?"Show grade performance":"Hide grade performance"}</button>}
   <div className="teacher-grade-rows">
    {grades.map(grade=>{
     const combined=weightedGradePerformance(parts,grade);
@@ -25,6 +29,7 @@ export default function TeacherGradePerformance({parts,tier,selectedGrade,classN
       }):null}
       <span className={parts.length>1?"combined-performance":""}>{parts.length>1?"Combined: ":""}{combined===null?"No data":`${combined}%`}</span>
      </div>
+     {isQuestion&&combined!==null&&Number.isFinite(combined)&&<div className="teacher-grade-bar" aria-hidden="true"><span style={{width:`${Math.max(0,Math.min(100,combined))}%`}}/></div>}
     </div>;
    })}
   </div>

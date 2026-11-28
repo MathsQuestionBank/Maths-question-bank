@@ -83,6 +83,26 @@ test("owner Assessment Builder: multipart, reordering, exports and reopening acc
  await expect(page.locator(".teacher-stats-question").first()).toContainText("Q02A: 40%");
  await expect(page.locator(".teacher-stats-question").first()).toContainText("Q02B: 80%");
  await expect(page.locator(".teacher-stats-question").first()).toContainText("Combined: 60%");
+ // Keep the question and historic results side-by-side on desktop, stacked on mobile.
+ const previewQuestion=page.locator(".paper-question").first();
+ const layout=await previewQuestion.evaluate(node=>{
+  const question=node.querySelector(".paper-row")!.getBoundingClientRect();
+  const stats=node.querySelector(".teacher-stats-question")!.getBoundingClientRect();
+  return {questionRight:question.right,questionBottom:question.bottom,statsLeft:stats.left,statsTop:stats.top,questionWidth:question.width,statsWidth:stats.width};
+ });
+ if((page.viewportSize()?.width??0)>760){
+  expect(layout.questionRight).toBeLessThanOrEqual(layout.statsLeft);
+  expect(layout.questionWidth/layout.statsWidth).toBeCloseTo(2,0);
+  expect(layout.questionWidth).toBeGreaterThan(layout.statsWidth);
+ }else{
+  expect(layout.questionBottom).toBeLessThanOrEqual(layout.statsTop);
+  const toggle=previewQuestion.getByRole("button",{name:"Hide grade performance"});
+  await toggle.click();
+  await expect(previewQuestion.locator(".teacher-grade-rows")).toBeHidden();
+  await previewQuestion.getByRole("button",{name:"Show grade performance"}).click();
+  await expect(previewQuestion.locator(".teacher-grade-rows")).toBeVisible();
+ }
+ await expect(previewQuestion.locator(".teacher-grade-bar").first()).toBeVisible();
  // Opt-in paper renumbering keeps original source references available to teachers.
  await openBuilderMenu(page,".builder-clean-settings");await expect(page.getByRole("checkbox",{name:/Hide original question numbers/})).not.toBeChecked();
  await expect(page.locator(".cover")).toHaveCount(0);
