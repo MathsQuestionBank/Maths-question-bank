@@ -47,7 +47,7 @@ test("unapproved teacher cannot see questions or owner tools",async({page})=>{
 test("approved teacher sees original practice and personal Account, not owner approvals",async({page})=>{
  await signInAsFixture(page,true);
  await page.goto("/");
- await expect(page.getByRole("heading",{name:"Find questions"})).toBeVisible({timeout:12000});
+ await expect(page.getByRole("textbox",{name:"Search questions, topics or skills",exact:true})).toBeVisible({timeout:12000});
  await expect(page.locator(".pilot-explainer")).toHaveCount(0);
  await expect(page.getByText("Solve 3x + 7 = 25.")).toHaveCount(0);
  await page.getByRole("button",{name:"Preview"}).click();
@@ -77,3 +77,14 @@ test("approved teacher sees eligible Edexcel question images and builds a worksh
  await expect(page.locator(".paper-question")).toHaveCount(1);
  await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeEnabled();
 });
+
+ test("main navigation survives reload and browser history",async({page})=>{
+ await signInAsFixture(page,true);await page.goto("/");
+ const nav=page.getByRole("navigation",{name:"Main navigation"});
+ await nav.getByRole("button",{name:"Assessment Builder",exact:true}).click();
+ await expect(page).toHaveURL(/\/assessmentbuilder$/);await page.reload();
+ await expect(nav.getByRole("button",{name:"Assessment Builder",exact:true})).toHaveAttribute("aria-current","page");
+ await nav.getByRole("button",{name:"My Worksheets",exact:true}).click();await expect(page).toHaveURL(/\/myworksheets$/);
+ await page.goBack();await expect(nav.getByRole("button",{name:"Assessment Builder",exact:true})).toHaveAttribute("aria-current","page");
+ await page.goForward();await expect(nav.getByRole("button",{name:"My Worksheets",exact:true})).toHaveAttribute("aria-current","page");
+ });
