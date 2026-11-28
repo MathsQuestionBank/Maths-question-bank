@@ -227,6 +227,8 @@ test("legacy multipart indices heading renumbers as question 1 in a five-questio
  const chosen=[affected,...fixtures.slice(0,4)];const runtime=await openAssessment(page,chosen,false);
  const frame=page.locator(".paper-question .mqb-cropped-image").first();
  await expect(frame).toHaveAttribute("data-image-state","ready");
+ // Use native image resolution for the pixel comparison, as in the other fixture.
+ await frame.evaluate((element,width)=>(element as HTMLElement).style.width=width+"px",affected.layout.imageWidth);
  const before=await captureAlignedPreview(frame);
  const originalPdf=await savePdf(page,testInfo,"multipart-original");
  await openBuilderMenu(page,".builder-clean-settings");await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();await ready(page);
