@@ -55,6 +55,12 @@ export async function openMultipageFixture(page:Page,{mode="both",extra=false,ra
  });
  await page.goto('/');await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'My Worksheets',exact:true}).click();await page.getByRole('button',{name:'Open / Edit',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Assessment preview',exact:true})).toBeVisible();
- await expect(page.getByRole('button',{name:/Print .*save PDF/})).toBeEnabled();
+ await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole('button',{name:/Print .*save PDF/})).toBeEnabled();
  return {writes:()=>writes,rows};
+}
+
+async function openBuilderMenu(page:import("@playwright/test").Page, selector:string){
+ const summary=page.locator(selector+">summary");
+ await summary.waitFor({state:"visible"});
+ if(await page.locator(selector).getAttribute("open")===null)await summary.click();
 }

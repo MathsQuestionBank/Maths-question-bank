@@ -124,7 +124,7 @@ test("target Grade 4 performance remains available despite tier-derived legacy g
 
 test("question bank filters student-result performance, including groups outside tier display conventions",async({page})=>{
  await openFixture(page,false);const cards=page.locator(".v62-result-card");
- await page.getByRole("group",{name:"Tier",exact:true}).getByRole("button",{name:"Higher",exact:true}).click();await page.getByRole("button",{name:/More filters/}).click();await page.getByRole("combobox",{name:"Skill",exact:true}).selectOption("Simultaneous equations");
+ await page.getByRole("group",{name:"Tier",exact:true}).getByRole("button",{name:"Higher",exact:true}).click();await openBankFilters(page);await page.getByRole("combobox",{name:"Skill",exact:true}).selectOption("Simultaneous equations");
  await page.getByRole("combobox",{name:"Target grade",exact:true}).selectOption("7");
  await expect(cards).toHaveCount(2);await expect(cards.first()).toContainText("G7: 25%");
  await page.getByRole("combobox",{name:"Historical average marks",exact:true}).selectOption({label:"25–<45% average marks"});await expect(cards).toHaveCount(2);
@@ -156,3 +156,5 @@ test("canonical skills aggregate whole questions while exposing original labels 
  if(testInfo.project.name==="mobile-chromium"){await page.setViewportSize({width:320,height:800});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)}
  expect(state.counts()).toEqual(before);expect(state.counts().writes).toBe(0);expect(state.counts().imageRequests).toBe(0);
 });
+
+async function openBankFilters(page:import("@playwright/test").Page){const button=page.getByRole("button",{name:/More filters/});if(await button.getAttribute("aria-expanded")!=="true")await button.click();}

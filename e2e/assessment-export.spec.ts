@@ -65,11 +65,11 @@ async function openSavedFixture(page:Page,rows:Row[],ids:string[],configuration:
  return {getSaved:()=>saved,getIds:()=>links.map(item=>item.question_id)};
 }
 async function waitForAutomaticNumbering(page:Page){
- await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeEnabled({timeout:15000});
+ await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeEnabled({timeout:15000});
  await expect(page.locator(".assessment-mask-review")).toHaveCount(0);
 }
 async function inspectPdf(page:Page,testInfo:TestInfo,name:string){
- await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeEnabled();
+ await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeEnabled();
  await page.locator(".paper img").evaluateAll(images=>Promise.all(images.map(image=>(image as HTMLImageElement).decode())));
  const pdf=await page.pdf({format:"A4",printBackground:true,preferCSSPageSize:true});
  const path=testInfo.outputPath(`${name}.pdf`);
@@ -115,7 +115,7 @@ test("matching student, teacher and marking PDFs preserve grouped content, sourc
  const originalPaper=await inspectPdf(page,testInfo,"original-paper-numbering");
  expect(originalPaper.text).toContain("Question 17");
  expect(originalPaper.text).toContain("Question 21");
- await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();
+ await openBuilderMenu(page,".builder-clean-settings");await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();
  await waitForAutomaticNumbering(page);
  await expect(page.locator(".mqb-auto-number-mask")).toHaveCount(3);
  await expect(page.locator(".mqb-original-number-mask")).toHaveCount(0);
@@ -128,7 +128,7 @@ test("matching student, teacher and marking PDFs preserve grouped content, sourc
  expect(student.text).toContain("Question 1");
  expect(student.text).toContain("Question 4");
  await page.locator(".paper").screenshot({path:testInfo.outputPath("student-numbering.png")});
- await page.getByRole("button",{name:"Teacher copy",exact:true}).click();
+ await openBuilderMenu(page,".builder-clean-export");await page.getByRole("button",{name:"Teacher copy",exact:true}).click();
  await expect(page.locator(".assessment-source")).toHaveCount(4);
  await expect(page.locator(".assessment-source").first()).toContainText("Edexcel | June 2023 | Higher | Paper 1 | Original Q17");
  await expect(page.locator(".assessment-source").last()).toContainText("Shadow Set A | Based on:");
@@ -143,7 +143,7 @@ test("matching student, teacher and marking PDFs preserve grouped content, sourc
  expect(sheet.pages.at(-1)).toContain("Source references");
  await page.getByLabel("Teacher source references").selectOption("none");
  await expect(page.locator(".assessment-source")).toHaveCount(0);
- await page.getByRole("button",{name:"Mark scheme only",exact:true}).click();
+ await openBuilderMenu(page,".builder-clean-export");await page.getByRole("button",{name:"Mark scheme only",exact:true}).click();
  await waitForAutomaticNumbering(page);
  await expect(page.locator(".mark-scheme-item")).toHaveCount(4);
  await expect(page.locator(".mark-scheme-item img")).toHaveCount(4); // both distinct multipart marking images
@@ -156,7 +156,7 @@ test("matching student, teacher and marking PDFs preserve grouped content, sourc
  expect(marks.text).not.toContain("linked-original.svg");
  expect(marks.text).toContain("Question 4");
  await page.locator(".paper").screenshot({path:testInfo.outputPath("matching-mark-scheme.png")});
- await page.getByRole("button",{name:"Questions + mark scheme",exact:true}).click();
+ await openBuilderMenu(page,".builder-clean-export");await page.getByRole("button",{name:"Questions + mark scheme",exact:true}).click();
  await page.getByRole("combobox",{name:"Move question 4 to position"}).selectOption("1");
  await page.getByRole("button",{name:/Remove question 3 from assessment/}).click(); // remove other-paper after moving shadow
  await expect(page.locator(".paper-question")).toHaveCount(3);
@@ -166,7 +166,7 @@ test("matching student, teacher and marking PDFs preserve grouped content, sourc
  expect(saved.getSaved().configuration).toMatchObject({renumberStudentQuestions:true,exportMode:"both",teacherSourceMode:"none"});
  await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"My Worksheets"}).click();
  await page.getByRole("button",{name:"Open / Edit",exact:true}).click();
- await expect(page.getByRole("checkbox",{name:/Hide original question numbers/})).toBeChecked();
+ await openBuilderMenu(page,".builder-clean-settings");await expect(page.getByRole("checkbox",{name:/Hide original question numbers/})).toBeChecked();
  await expect(page.locator(".paper-question .assessment-question-number")).toHaveText(["Question 1","Question 2","Question 3"]);
  await waitForAutomaticNumbering(page);
  await expect(page.locator(".paper-question .mqb-auto-number-text")).toHaveText(["1","2"]);
@@ -177,12 +177,12 @@ test("matching student, teacher and marking PDFs preserve grouped content, sourc
  expect(reopened.text.indexOf("questions/shadow.svg")).toBeLessThan(reopened.text.indexOf("questions/a.svg"));
  await page.screenshot({path:testInfo.outputPath("assessment-builder.png"),fullPage:true});
  await testInfo.attach("assessment-builder.png",{path:testInfo.outputPath("assessment-builder.png"),contentType:"image/png"});
- await page.getByRole("checkbox",{name:/Hide original question numbers/}).uncheck();
+ await openBuilderMenu(page,".builder-clean-settings");await page.getByRole("checkbox",{name:/Hide original question numbers/}).uncheck();
  await page.getByRole("button",{name:"Save changes to my account",exact:true}).click();
  await expect.poll(()=>saved.getSaved().configuration.renumberStudentQuestions).toBe(false);
  await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"My Worksheets"}).click();
  await page.getByRole("button",{name:"Open / Edit",exact:true}).click();
- await expect(page.getByRole("checkbox",{name:/Hide original question numbers/})).not.toBeChecked();
+ await openBuilderMenu(page,".builder-clean-settings");await expect(page.getByRole("checkbox",{name:/Hide original question numbers/})).not.toBeChecked();
  await expect(page.locator(".paper-question .assessment-question-number")).toHaveText(["Question 21","Question 17","Question Original unknown"]);
  // Reopening the same decoded sources must never reset a cached onLoad result.
  for(let reopen=0;reopen<3;reopen++){
@@ -190,7 +190,7 @@ test("matching student, teacher and marking PDFs preserve grouped content, sourc
   await page.getByRole("button",{name:"Open / Edit",exact:true}).click();
   await expect(page.locator('.paper [data-image-state="loading"],.paper [data-image-state="error"]')).toHaveCount(0);
   await expect(page.locator('.paper [data-image-state="ready"]')).toHaveCount(5);
-  await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeEnabled();
+  await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeEnabled();
  }
 });
 
@@ -208,20 +208,20 @@ test("single original question and long combined A4 papers have no empty pages o
   const questionPage=combined.pages.find(text=>text.includes(`Practice item ${id}:`))!;
   expect(questionPage).toContain(`Question ${index}`); // heading and question stay together
  }
- await page.getByRole("checkbox",{name:"Include cover page",exact:true}).uncheck();
+ await openBuilderMenu(page,".builder-clean-settings");await page.getByRole("checkbox",{name:"Include cover page",exact:true}).uncheck();
  const withoutCover=await inspectPdf(page,testInfo,"long-a4-no-cover");
  expect(withoutCover.pages.length).toBe(combined.pages.length-1);
  // Leave one question to exercise removal and the smallest printable paper.
  for(let index=15;index>1;index--)await page.getByRole("button",{name:new RegExp(`^Remove question ${index} from assessment:`)}).click();
- await page.getByRole("button",{name:"Questions only",exact:true}).click();
+ await openBuilderMenu(page,".builder-clean-export");await page.getByRole("button",{name:"Questions only",exact:true}).click();
  await page.evaluate(()=>{(window as unknown as {printCalls:number}).printCalls=0;window.print=()=>{(window as unknown as {printCalls:number}).printCalls++}});
- await page.getByRole("button",{name:/Print .*save PDF/}).click();
+ await openBuilderMenu(page,".builder-clean-export");await page.getByRole("button",{name:/Print .*save PDF/}).click();
  await expect.poll(()=>page.evaluate(()=>(window as unknown as {printCalls:number}).printCalls)).toBe(1);
  const single=await inspectPdf(page,testInfo,"single-question");
  expect(single.pages).toHaveLength(1);
  expect(single.text).toContain("Practice item 01:");
  expect(single.text).not.toContain("Mark scheme");
- await page.getByRole("checkbox",{name:/Hide original question numbers/}).uncheck();
+ await openBuilderMenu(page,".builder-clean-settings");await page.getByRole("checkbox",{name:/Hide original question numbers/}).uncheck();
  const originalNumbered=await inspectPdf(page,testInfo,"single-original-numbering");
  expect(originalNumbered.text).toContain("Question 1");
 });
@@ -230,19 +230,19 @@ test("failed image requests block exporting instead of printing an incomplete as
  const row=exam("broken","EDX-H-JUNE2023-1H-Q17","Q17","1H",3);
  await openSavedFixture(page,[row],[row.id],{},true);
  await expect(page.locator(".paper").getByRole("alert")).toContainText("Image failed to load");
- await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeDisabled();
+ await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeDisabled();
 });
 
 
 test("missing saved references remain saved and block incomplete PDF exports",async({page})=>{
  const saved=await openSavedFixture(page,[original("available",1)],["available","unavailable-question"],{renumberStudentQuestions:true});
- await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeDisabled();
+ await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeDisabled();
  await expect(page.locator(".export-warning")).toContainText("1 saved question reference(s) are unavailable");
  await page.getByRole("button",{name:"Save changes to my account",exact:true}).click();
  await expect.poll(()=>saved.getIds()).toEqual(["available","unavailable-question"]);
  await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"My Worksheets"}).click();
  await page.getByRole("button",{name:"Open / Edit",exact:true}).click();
- await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeDisabled();
+ await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeDisabled();
  await expect(page.locator(".export-warning")).toContainText("1 saved question reference(s) are unavailable");
 });
 
@@ -257,7 +257,7 @@ test("unsupported maths-only layouts offer advanced adjustment without covering 
  await page.getByRole("spinbutton",{name:"Number cover width for question 1",exact:true}).fill("25");
  await page.getByRole("spinbutton",{name:"Number cover depth for question 1",exact:true}).fill("12");
  await expect(page.locator(".paper .mqb-original-number-mask")).toHaveCount(0);
- await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeDisabled();
+ await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeDisabled();
  const draftColor=await page.locator(".builder-mask-editor .mqb-original-number-mask").evaluate(node=>getComputedStyle(node).backgroundColor);
  expect(draftColor).toMatch(/^rgba\(/); // mathematics remains visible through draft guides
  await page.screenshot({path:testInfo.outputPath("manual-cover-review.png"),fullPage:true});
@@ -273,3 +273,9 @@ test("unsupported maths-only layouts offer advanced adjustment without covering 
  await waitForAutomaticNumbering(page);
  await expect(page.locator(".paper .mqb-original-number-mask,.paper .mqb-auto-number-mask")).toHaveCount(0);
 });
+
+async function openBuilderMenu(page:import("@playwright/test").Page, selector:string){
+ const summary=page.locator(selector+">summary");
+ await summary.waitFor({state:"visible"});
+ if(await page.locator(selector).getAttribute("open")===null)await summary.click();
+}

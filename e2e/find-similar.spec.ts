@@ -87,7 +87,7 @@ test("empty-basket comparison previews whole questions, pages beyond three and a
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await panel.getByRole("button",{name:"Return to Question Bank",exact:true}).click();await expect(panel).toHaveCount(0);await expect(state.original.getByRole("button",{name:"Find Similar",exact:true})).toBeFocused();await expect(basket.locator(".count")).toHaveText("2");await expect(state.original.getByRole("button",{name:"+ Add",exact:true})).toBeVisible();
  await page.getByRole("button",{name:"Open assessment builder →",exact:true}).click();await expect(page.locator(".paper-question")).toHaveCount(2);await expect(page.locator(".paper-question").first()).toContainText("Included parts:");await expect(page.locator(".paper-question").first()).toContainText("2023_3H_Q8b");
- await page.getByRole("button",{name:"Questions + mark scheme",exact:true}).click();await expect(page.locator(".mark-scheme-item img")).toHaveCount(3);expect(state.writes).toEqual([]);
+ await openBuilderMenu(page,".builder-clean-export");await page.getByRole("button",{name:"Questions + mark scheme",exact:true}).click();await expect(page.locator(".mark-scheme-item img")).toHaveCount(3);expect(state.writes).toEqual([]);
 });
 
 test("target student grade and practice level refresh recommendations and expose missing historical data safely",async({page})=>{
@@ -131,3 +131,9 @@ test("comparison cards stay readable on desktop tablet and small mobile, retaini
   await first.locator(".targeted-preview-tabs").scrollIntoViewIfNeeded();await screenshot(page,info,`similar-${size.width}px-preview`);
  }
 });
+
+async function openBuilderMenu(page:import("@playwright/test").Page, selector:string){
+ const summary=page.locator(selector+">summary");
+ await summary.waitFor({state:"visible"});
+ if(await page.locator(selector).getAttribute("open")===null)await summary.click();
+}
