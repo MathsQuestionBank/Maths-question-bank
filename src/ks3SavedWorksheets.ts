@@ -1,0 +1,59 @@
+import { supabase } from "./supabase";
+import { year7OriginalQuestions } from "./ks3OriginalYear7Questions";
+import { year7ReasoningExpansion } from "./ks3Year7ReasoningExpansion";
+import { year7MiniStepQuestions } from "./ks3Year7DepartmentMiniSteps";
+
+const knownQuestionIds = new Set([...year7OriginalQuestions,...year7ReasoningExpansion,...year7MiniStepQuestions].map(q=>q.id));
+
+export type SavedKS3Worksheet = {
+  id:string;
+  title:string;
+  year_group:number;
+  question_ids:string[];
+  include_scaffolds:boolean;
+  created_at:string;
+  updated_at:string;
+};
+async function signedInUser(){
+  const {data:{user},error}=await supabase.auth.getUser();
+  if(error||!user)throw new Error("Please sign in before saving or loading worksheets.");
+  return user.id;
+}
+export function validateKS3QuestionIds(ids:string[]){
+  if(ids.length===0||ids.length>250||new Set(ids).size!==ids.length||ids.some(id=>!knownQuestionIds.has(id)))
+    throw new Error("Worksheet selection includes missing, duplicate or unsupported KS3 questions.");
+}
+export async function listKS3Worksheets():Promise<SavedKS3Worksheet[]>{
+  const userId=await signedInUser();
+  const {data,error}=await supabase.from("ks3_saved_worksheets").select("id,title,year_group,question_ids,include_scaffolds,created_at,updated_at")
+    .eq("created_by",userId).order("updated_at",{ascending:false});
+  if(error)throw new Error("Could not load KS3 worksheets: "+error.message);
+  return (data||[]) as SavedKS3Worksheet[];
+}
+export async function saveKS3Worksheet(args:{id?:string;title:string;questionIds:string[];includeScaffolds:boolean}):Promise<SavedKS3Worksheet>{
+  const userId=await signedInUser();
+  const title=args.title.trim();
+  if(!title||title.length>150)throw new Error("Give the worksheet a title up to 150 characters.");
+  validateKS3QuestionIds(args.questionIds);
+  const fields={title,question_ids:args.questionIds,include_scaffolds:args.includeScaffolds,year_group:7};
+  const query=args.id
+    ?supabase.from("ks3_saved_worksheets").update({...fields,updated_at:new Date().toISOString()}).eq("id",args.id).eq("created_by",userId)
+    :supabase.from("ks3_saved_worksheets").insert({...fields,created_by:userId});
+  const {data,error}=await query.select("id,title,year_group,question_ids,include_scaffolds,created_at,updated_at").single();
+  if(error||!data)throw new Error("Could not save KS3 worksheet: "+(error?.message||"Record not returned"));
+  return data as SavedKS3Worksheet;
+}
+export async function deleteKS3Worksheet(id:string){
+  const userId=await signedInUser();
+  const {error}=await supabase.from("ks3_saved_worksheets").delete().eq("id",id).eq("created_by",userId);
+  if(error)throw new Error("Could not delete KS3 worksheet: "+error.message);
+}
+export async function renameKS3Worksheet(id:string,title:string){
+  const userId=await signedInUser();
+  if(!title.trim()||title.trim().length>150)throw new Error("Enter a worksheet name up to 150 characters.");
+  const {data,error}=await supabase.from("ks3_saved_worksheets")
+    .update({title:title.trim(),updated_at:new Date().toISOString()})
+    .eq("id",id).eq("created_by",userId)
+    .select("id").single();
+  if(error||!data)throw new Error("Could not rename KS3 worksheet: "+(error?.message||"Not found"));
+}
