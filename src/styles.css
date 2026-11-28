@@ -1002,3 +1002,13 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
 /* Mini-step follows department scheme sequence; keep filters compact on desktop. */
 @media(min-width:1200px){.ks3-filters{grid-template-columns:minmax(105px,.55fr) minmax(185px,1.1fr) minmax(260px,1.75fr) minmax(145px,.7fr) minmax(185px,1fr)}}
 @media(min-width:950px) and (max-width:1199px){.ks3-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* KS3 worksheet settings and optional student hints */
+.ks3-preview-settings{display:flex;align-items:end;gap:14px;flex-wrap:wrap;margin:0 0 16px;padding:16px;border:1px solid #dce4e9;border-radius:8px;background:#f7fafb}
+.ks3-preview-settings>label:first-child{display:flex;flex-direction:column;gap:6px;min-width:230px;flex:1;font-size:13px;font-weight:650}
+.ks3-preview-settings input[type="text"],.ks3-preview-settings input:not([type]){width:100%;min-height:39px;padding:8px 10px;border:1px solid #b9c9d2;border-radius:5px}
+.ks3-scaffold-option{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:650;padding-bottom:9px}
+.ks3-preview-settings [role="status"],.ks3-preview-settings [role="alert"]{width:100%;margin:0}
+.ks3-student-scaffold{line-height:1.5;padding:10px 14px;margin:12px 0;background:#f7fafb;border-left:3px solid #698c99}
+.ks3-question-browser .ks3-student-scaffold{display:none}
+@media print{.ks3-preview-settings{display:none!important}.ks3-student-scaffold{border:1px solid #aab7bd!important;background:transparent!important;padding:8px 10px!important;break-inside:avoid}}
