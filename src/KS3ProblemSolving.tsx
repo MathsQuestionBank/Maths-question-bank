@@ -91,12 +91,12 @@ export default function KS3ProblemSolving() {
             <strong>Question {index+1} · {q.marks} marks</strong>
             {!onlySelected && <label className="print-hide"><input type="checkbox" checked={selected.includes(q.id)} onChange={()=>toggle(q.id)}/> Include in worksheet</label>}
           </div>
-          {!onlySelected && <p className="ks3-question-meta print-hide">{q.unit} · {q.topic} · {q.step} · <span className="ks3-level">{q.difficulty}</span></p>
+          {!onlySelected && <p className="ks3-question-meta print-hide">{q.unit} · {q.topic} · {q.step} · <span className="ks3-level">{q.difficulty}</span></p>}
           <p className="ks3-prompt">{q.prompt}</p>
           {!onlySelected && <div className="ks3-question-actions print-hide">
             <button type="button" className="secondary small" onClick={()=>toggleArray(q.id,setExpandedHints)}>{expandedHints.includes(q.id)?"Hide":"Show"} scaffold</button>
             <button type="button" className="secondary small" onClick={()=>toggleArray(q.id,setExpandedSolutions)}>{expandedSolutions.includes(q.id)?"Hide":"Show"} answer</button>
-          </div>
+          </div>}
           {!onlySelected && expandedHints.includes(q.id)&&<p className="ks3-scaffold print-hide"><strong>Scaffold:</strong> {q.scaffold}</p>}
           {!onlySelected && expandedSolutions.includes(q.id)&&<p className="ks3-solution print-hide"><strong>Answer:</strong> {q.solution}</p>}
           {teacherCopy && <p className="ks3-print-solution"><strong>Answer:</strong> {q.solution}</p>}
