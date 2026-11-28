@@ -3,7 +3,7 @@ import {CroppedImage,type CroppedImageProps} from "./CropEditor";
 import {prepareImagePagination,type ImagePagination} from "./assessmentImagePagination";
 
 type Props=CroppedImageProps&{continuationLabel:string;firstPageHeightMm?:number};
-/** The same unchanged source/crop/overlays are clipped into contiguous viewports.
+/** Print slices share the same source, crop and overlays as the screen preview.
  * Translation, masks and SVG numbering all retain the original full-width
  * coordinate system; no source pixels or stored crop records are changed. */
 export default function AssessmentImage({continuationLabel,firstPageHeightMm=215,...props}:Props){
@@ -31,7 +31,7 @@ export default function AssessmentImage({continuationLabel,firstPageHeightMm=215
   return {automaticNumbering:{...layout,numberRects:layout.numberRects.filter(intersects),totalRects:totals},maskOnlyTotalIndices};
  };
  return <div className={`assessment-paged-image${paginated?" is-paginated":""}`} data-pagination-state={plan?"ready":"loading"}>
-  {!paginated&&<div className="assessment-source-image"><CroppedImage {...props} onImageReady={onImageReady}/></div>}
+  <div className="assessment-source-image"><CroppedImage {...props} onImageReady={onImageReady}/></div>
   {paginated&&<>
    {plan.warning&&<p className="assessment-pagination-warning print-hide" role="status">{plan.warning}</p>}
    <div className={`assessment-image-slices${plan.slices.some(slice=>slice.inlineWithPrevious)?" is-compact":""}`}>{plan.slices.map((slice,index)=><div className={`assessment-image-page${index&&!slice.inlineWithPrevious?" is-continuation":""}${slice.inlineWithPrevious?" is-compact-followup":""}`} key={index}>
