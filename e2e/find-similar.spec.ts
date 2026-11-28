@@ -49,7 +49,7 @@ async function fixture(page:Page,{delay=false,unknown=false,long=false}={}){
   const number=record.question_number.match(/\d+/)![0],text=mark?`Fixture solution ${record.id}: x = 4, y = 3. Award ${record.marks} marks.`:asset.includes("original")?"Fixture original: (a) Solve 2x + y = 11 and x - y = 1. (b) Check the solution.":`Fixture ${record.id}: ${record.question_number.endsWith("b")?"(b) Check the solution.":"(a) Solve 2x + y = 11 and x - y = 1."}`;
   return route.fulfill({contentType:"image/svg+xml",body:`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="170"><rect width="900" height="170" fill="white"/><text x="10" y="25" font-size="20">${number}</text><text x="60" y="60" font-size="18">${text}</text><path d="M60 100h780 M60 130h780" stroke="#999"/><text x="575" y="158" font-size="15">${mark?"":`(Total for Question ${number} is ${record.metadata.numbering_positions.question.totalRects[0].marks} marks)`}</text></svg>`});
  });
- await page.goto("/");await expect(page.getByRole("textbox",{name:"Search questions, topics or skills",exact:true})).toBeVisible();await expect(page.locator(".v62-result-card")).toHaveCount(rows.length-1); // default hides unreviewed shadow
+ await page.goto("/");await expect(page.getByLabel("Search questions, topics or skills",{exact:true})).toBeVisible();await expect(page.locator(".v62-result-card")).toHaveCount(rows.length-1); // default hides unreviewed shadow
  const original=page.locator(".v62-result-card").filter({hasText:"Q14a"});
  return {original,rows,requested,writes,release};
 }
