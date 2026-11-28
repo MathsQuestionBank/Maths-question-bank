@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useAccountRole } from "./AuthGate";
 import KS3ResourceImporter from "./KS3ResourceImporter";
 import KS3BulkSources from "./KS3BulkSources";
@@ -27,7 +27,7 @@ export default function KS3ProblemSolving() {
   const picked = year7OriginalQuestions.filter(q => selected.includes(q.id));
   const visible = onlySelected ? picked : filtered;
   const toggle = (id:string) => setSelected(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);
-  const toggleArray = (id:string,setter:React.Dispatch<React.SetStateAction<string[]>>) =>
+  const toggleArray = (id:string,setter:Dispatch<SetStateAction<string[]>>) =>
     setter(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);
   const print = (withSolutions:boolean) => {
     if (!selected.length) return;
