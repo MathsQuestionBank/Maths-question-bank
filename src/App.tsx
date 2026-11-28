@@ -1,3 +1,4 @@
+import KS3ProblemSolving from "./KS3ProblemSolving";
 import {buildQuestionSkillIndex,matchesQuestionSkill,matchesQuestionKeywords,displayedQuestionSkills} from "./questionSkillSearch";
 import {bracketReviewFor} from "./bracketSkillClassification";
 import MultipartAuditExporter from "./MultipartAuditExporter";
@@ -33,8 +34,8 @@ import { reconcileAssessments } from "./assessmentReconciliation";
 import { saveVersionedAssessment, deleteVersionedAssessment } from "./versionedAssessments";
 import { loadAccountFolders, createAccountFolder, changeAccountFolder } from "./accountFolders";
 
-type Page = "home" | "bank" | "builder" | "saved" | "qualifications" | "further" | "statistics" | "account" | "import" | "insights" | "review" | "audit-export";
-const pagePaths: Record<Page,string> = {home:"/home",bank:"/",builder:"/assessmentbuilder",saved:"/myworksheets",qualifications:"/qualifications",further:"/furthermaths",statistics:"/statistics",account:"/account",import:"/import",insights:"/insights",review:"/review","audit-export":"/audit-export"};
+type Page = "ks3" | "home" | "bank" | "builder" | "saved" | "qualifications" | "further" | "statistics" | "account" | "import" | "insights" | "review" | "audit-export";
+const pagePaths: Record<Page,string> = {ks3:"/ks3",home:"/home",bank:"/",builder:"/assessmentbuilder",saved:"/myworksheets",qualifications:"/qualifications",further:"/furthermaths",statistics:"/statistics",account:"/account",import:"/import",insights:"/insights",review:"/review","audit-export":"/audit-export"};
 function pageFromPath(path:string,isOwner:boolean):Page {
  const normalized=path.replace(/\/+$/,"")||"/";
  const page=(Object.keys(pagePaths) as Page[]).find(key=>pagePaths[key]===normalized)??"bank";
@@ -43,7 +44,7 @@ function pageFromPath(path:string,isOwner:boolean):Page {
 
 type Question = BankQuestion;
 const groups=["Algebra","Geometry","Number","Probability","Ratio","Statistics"];
-const navigation:{page:Page;label:string}[]=[{page:"bank",label:"Question Bank"},{page:"builder",label:"Assessment Builder"},{page:"saved",label:"My Worksheets"},{page:"further",label:"Further Maths"},{page:"statistics",label:"Statistics"},{page:"account",label:"Account"}];
+const navigation:{page:Page;label:string}[]=[{page:"bank",label:"Question Bank"},{page:"ks3",label:"KS3 Problem Solving"},{page:"builder",label:"Assessment Builder"},{page:"saved",label:"My Worksheets"},{page:"further",label:"Further Maths"},{page:"statistics",label:"Statistics"},{page:"account",label:"Account"}];
 const tiles:{page:Page;icon:string;name:string;desc:string}[]=[
 {page:"bank",icon:"⌕",name:"Enhanced Skills Mapped Question Bank",desc:"Search GCSE questions by skill, topic, student-grade performance and assessment objective."},
 {page:"builder",icon:"▤",name:"Assessment Builder",desc:"Select questions and create printable assessments and mark schemes."},
@@ -443,7 +444,7 @@ return <div className="site">
 <nav className="site-nav" aria-label="Main navigation">{navigation.map(item=><button type="button" key={item.page} aria-current={page===item.page||(["import","review","insights","audit-export"].includes(page)&&item.page==="account")?"page":undefined} onClick={()=>navigate(item.page)}>{item.label}</button>)}</nav>
 <main className="main">
 {page==="home"?<><section className="hero"><span className="eyebrow">MATHS QUESTION BANK</span><h1>Find questions. Build better assessments.</h1><p>Choose a tool to get started.</p></section><h2 className="dashboard-title">What would you like to do?</h2><div className="dashboard-grid">{tiles.map(t=><button className="dashboard-tile" key={t.page} onClick={()=>navigate(t.page)}><span className="tile-icon">{t.icon}</span><strong>{t.name}</strong><span>{t.desc}</span><span className="tile-arrow">Explore →</span></button>)}</div><div className="notice"><strong>Early preview:</strong> The mapped exam-question metadata is now in your private Supabase database. Import your existing V6.2 ZIP using the owner-only Import Exam Papers tool to add question images and mark schemes securely.</div><section className="owner-info"><h2>Owner tools</h2><div className="dashboard-grid"><button className="dashboard-tile" onClick={()=>navigate("import")}><span className="tile-icon">⇧</span><strong>Import Exam Papers</strong><span>Upload your V6.2 ZIP securely to private storage.</span><span className="tile-arrow">Open →</span></button><button className="dashboard-tile" onClick={()=>navigate("review")}><span className="tile-icon">✓</span><strong>Review image crops</strong><span>Check imported question images and mark schemes.</span><span className="tile-arrow">Open →</span></button><button className="dashboard-tile" onClick={()=>navigate("insights")}><span className="tile-icon">▥</span><strong>Question Bank Insights</strong><span>Review question, grade and enhanced skills coverage.</span><span className="tile-arrow">Open →</span></button></div></section></>:
-<>{page!=="bank"&&page!=="builder"&&<div className="page-top"><button className="back-link" onClick={()=>navigate("bank")}>← Question Bank</button><h1>{page==="saved"?"My Worksheets":page==="qualifications"?"More Qualifications":page==="further"?"Further Maths":page==="statistics"?"GCSE Statistics":page==="account"?"Account":page==="import"?"Import Exam Papers":page==="review"?"Review image crops":page==="audit-export"?"Multipart audit export":"Question Bank Insights"}</h1></div>}
+<>{page!=="bank"&&page!=="builder"&&<div className="page-top"><button className="back-link" onClick={()=>navigate("bank")}>← Question Bank</button><h1>{page==="saved"?"My Worksheets":page==="ks3"?"KS3 Problem Solving":page==="qualifications"?"More Qualifications":page==="further"?"Further Maths":page==="statistics"?"GCSE Statistics":page==="account"?"Account":page==="import"?"Import Exam Papers":page==="review"?"Review image crops":page==="audit-export"?"Multipart audit export":"Question Bank Insights"}</h1></div>}
 {page==="bank"&&<><div className="panel wide-filters compact-bank-filters" aria-label="Find questions">
 <div className="cb-search"><input aria-label="Search questions, topics or skills" placeholder="Search questions, topics or skills…" value={query} onChange={e=>{setQuery(e.target.value);setSkill("All")}} list="cb-skills"/><datalist id="cb-skills">{questionSkillIndex.labels.map(label=><option key={label} value={label}/>)}</datalist><button type="button" className="cb-problem" aria-pressed={ao==="AO3"} onClick={()=>setAo(ao==="AO3"?"All":"AO3")}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M9 18h6m-5 3h4M8 15c0-2-3-3-3-7a7 7 0 0 1 14 0c0 4-3 5-3 7l-1 1H9z"/></svg>Problem solving</button></div>
 <div className="cb-main"><div className="cb-group"><span className="cb-label" id="cb-tier">Tier</span><div className="cb-tier" role="group" aria-labelledby="cb-tier">{["All","Foundation","Higher"].map(t=><button type="button" key={t} aria-pressed={tier===t} onClick={()=>setTier(t)}>{t}</button>)}</div></div>
@@ -551,6 +552,7 @@ return <div className="site">
 </div>)}
 </section>}
 </section>}
+{page==="ks3"&&<KS3ProblemSolving/>}
 {page==="further"&&<section className="panel saved-panel"><h2>Further Mathematics</h2><p>Dedicated question bank planned. Questions will be added when appropriately licensed or original content is available.</p></section>}
 {page==="statistics"&&<section className="panel saved-panel"><h2>GCSE Statistics</h2><p>Dedicated question bank planned. Questions will be added when appropriately licensed or original content is available.</p></section>}
 {page==="qualifications"&&<div className="dashboard-grid"><div className="dashboard-tile static-tile"><span className="tile-icon">∑</span><strong>Further Mathematics</strong><span>Dedicated question bank planned. Questions will be added when appropriately licensed or original content is available.</span></div><div className="dashboard-tile static-tile"><span className="tile-icon">▥</span><strong>GCSE Statistics</strong><span>Dedicated question bank planned. Questions will be added when appropriately licensed or original content is available.</span></div></div>}
