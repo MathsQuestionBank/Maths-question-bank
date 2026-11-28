@@ -1012,3 +1012,8 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
 .ks3-student-scaffold{line-height:1.5;padding:10px 14px;margin:12px 0;background:#f7fafb;border-left:3px solid #698c99}
 .ks3-question-browser .ks3-student-scaffold{display:none}
 @media print{.ks3-preview-settings{display:none!important}.ks3-student-scaffold{border:1px solid #aab7bd!important;background:transparent!important;padding:8px 10px!important;break-inside:avoid}}
+
+/* Eight primary areas: keep one row, allow horizontal scroll at narrower widths. */
+.site .site-nav{display:flex;grid-template-columns:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+.site .site-nav button{flex:1 0 max-content;white-space:nowrap;min-width:0;padding-left:12px;padding-right:12px}
+@media(max-width:850px){.site .site-nav button{flex:0 0 auto}}
