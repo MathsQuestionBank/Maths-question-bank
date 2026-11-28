@@ -350,7 +350,8 @@ const total=calculateAssessmentMarks(chosen);
 const exportReadiness=checkAssessmentExport(chosen,exportMode);
 const printAssets=assessmentPrintAssets(chosen,exportMode,renumberStudentQuestions);
 const numbering=useAutomaticNumbering(printAssets,numberingMasks,replaceSourceTotals);
-const pendingPrintReviews=numbering.unsupported;
+const pendingPrintReviews=numbering.unsupported.filter(asset=>asset.kind==="question");
+const markNumberingFallbacks=numbering.unsupported.filter(asset=>asset.kind==="mark");
 const editingMaskAsset=printAssets.find(asset=>asset.maskKey===maskEditorGroupKey);
 useEffect(()=>{
  if(!maskEditorGroupKey)return;
@@ -486,7 +487,7 @@ return <div className="site">
   <label className="check"><input type="checkbox" disabled={!renumberStudentQuestions} checked={replaceSourceTotals} onChange={e=>setReplaceSourceTotals(e.target.checked)}/> Replace original total lines with updated question numbers and marks</label>
   <p className="hint">Sequential numbering automatically locates the printed number and total statement. Verified positions are reused across assessments. Images are processed privately in your browser. Advanced adjustment is available for layouts that cannot be identified safely.</p></div></div></div></details><button className="primary" onClick={()=>navigate("bank")}>+ Add questions</button><button type="button" className="secondary" disabled={!chosen.length||loadingQuestions} onClick={()=>setTargetedOpen(open=>!open)}>Create Targeted Shadow Assessment</button><a className="builder-preview-shortcut" href="#assessment-preview">Preview paper ↓</a></div>
 <div className="print-hide"> {printError&&<p role="alert" className="export-warning">{printError}</p>}
- {renumberStudentQuestions&&printAssets.some(asset=>asset.needsReview)&&<p className="automatic-numbering-status hint" role="status">{numbering.pending.length>0?`Locating original print on ${numbering.pending.length} image(s)… New images are processed once; export becomes available automatically.`:numbering.unsupported.length>0?`${numbering.unsupported.length} image(s) need an advanced adjustment or original numbering.`:Object.values(numbering.results).some(result=>result.status==="manual")?"Numbering ready. Saved adjustments will be reused.":"Automatic numbering ready. Saved positions will be reused."}</p>}
+ {renumberStudentQuestions&&printAssets.some(asset=>asset.needsReview)&&<p className="automatic-numbering-status hint" role="status">{numbering.pending.length>0?`Locating original print on ${numbering.pending.length} image(s)… New images are processed once; export becomes available automatically.`:pendingPrintReviews.length>0?`${pendingPrintReviews.length} question image(s) need an advanced adjustment or original numbering.`:markNumberingFallbacks.length>0?`${markNumberingFallbacks.length} mark scheme image(s) retain their source numbers beneath the assessment headings. Advanced adjustment is optional.`:Object.values(numbering.results).some(result=>result.status==="manual")?"Numbering ready. Saved adjustments will be reused.":"Automatic numbering ready. Saved positions will be reused."}</p>}
  {!exportReady&&(chosen.length>0||unavailableSelected.length>0)&&<div className="export-warning" role="alert"><strong>PDF not ready</strong>
  {(!exportReadiness.ready||!paperImagesReady)&&<p>Some selected question images or mark schemes are unavailable. Wait for the images to finish loading, or check the source records before printing.</p>}
  {exportReadiness.missingQuestions.length>0&&<p>Missing question images: {exportReadiness.missingQuestions.join("; ")}</p>}{exportReadiness.missingMarks.length>0&&<p>Missing mark schemes: {exportReadiness.missingMarks.join("; ")}</p>}

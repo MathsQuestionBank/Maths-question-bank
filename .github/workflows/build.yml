@@ -28,7 +28,7 @@ jobs:
           except subprocess.CalledProcessError:
               files = ['unknown']
           docs_only = bool(files) and all(p.startswith('docs/') or p.lower().endswith('.md') for p in files)
-          specs_only = bool(files) and all(re.fullmatch(r'e2e/[A-Za-z0-9_-]+\\.spec\\.ts',p) for p in files)
+          specs_only = bool(files) and all(re.fullmatch(r'e2e/[A-Za-z0-9_-]+\.spec\.ts',p) for p in files)
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:
               print(f'app={str(not docs_only).lower()}',file=out)
               print(f'full={str(not docs_only and not specs_only).lower()}',file=out)

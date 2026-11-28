@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("./supabase",()=>({supabase:{}}));
 import { renderToStaticMarkup } from "react-dom/server";
 import AssessmentPaper from "./AssessmentPaper";
+import { assessmentPrintAssets } from "./assessmentExport";
 import { buildAssessmentGroups } from "./assessmentGroups";
 import type { BankQuestion } from "./questionData";
 
@@ -24,5 +25,20 @@ describe("multipart text assessment exports",()=>{
   expect(html.match(/class="assessment-question-number">Question 1</g)).toHaveLength(2);
   expect(html).not.toContain("Question 17");
   expect(html.indexOf(questions[0].prompt)).toBeLessThan(html.indexOf(questions[1].prompt));
+ });
+});
+
+describe("mark scheme numbering fallback",()=>{
+ it("preserves the source image and distinguishes its original number from the assessment number",()=>{
+  const question={...part("a","a",2),markSchemeUrl:"https://example.com/mark.png"};
+  const groups=buildAssessmentGroups([question],["a"]);
+  const assets=assessmentPrintAssets(groups,"marks",true);
+  expect(assets).toHaveLength(1);
+  const html=renderToStaticMarkup(<AssessmentPaper groups={groups} allQuestions={[question]} mode="marks" sequential cover={false} title="Assessment" minutes={20} total={2} tier="Higher" calculator="Any" includeName={false} includeClass={false} replaceSourceTotals masks={{}} numberingResults={{[assets[0].maskKey]:{status:"unsupported",reason:"Uncertain source number"}}} onReview={()=>{}} onRemove={()=>{}} teacherSourceMode="inline" performanceGrade="All grades" printTeacherStats={false}/>);
+  expect(html).toContain('Question 1</strong>');
+  expect(html).toContain("Original source question 17");
+  expect(html).toContain("https://example.com/mark.png");
+  expect(html).toContain("Review original print");
+  expect(html).not.toContain("mqb-auto-number-mask");
  });
 });
