@@ -1,5 +1,6 @@
-import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useAccountRole } from "./AuthGate";
+import { saveKS3Worksheet, type SavedKS3Worksheet } from "./ks3SavedWorksheets";
 import KS3ResourceImporter from "./KS3ResourceImporter";
 import KS3BulkSources from "./KS3BulkSources";
 import KS3QuestionExtractionReview from "./KS3QuestionExtractionReview";
@@ -13,7 +14,7 @@ const allYear7Questions = [...year7OriginalQuestions, ...year7ReasoningExpansion
 
 const levels: KS3Level[] = ["Accessible", "Developing", "Challenge"];
 
-export default function KS3ProblemSolving() {
+export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedKS3Worksheet|null}) {
   const owner = useAccountRole() === "owner";
   const [year, setYear] = useState<7|8|9>(7);
   const [unit, setUnit] = useState("all");
@@ -23,6 +24,34 @@ export default function KS3ProblemSolving() {
   const [selected, setSelected] = useState<string[]>([]);
   const [onlySelected, setOnlySelected] = useState(false);
   const [teacherCopy, setTeacherCopy] = useState(false);
+  const [includeScaffolds,setIncludeScaffolds] = useState(false);
+  const [worksheetTitle,setWorksheetTitle] = useState("Year 7 Maths Worksheet");
+  const [editingKS3Id,setEditingKS3Id] = useState<string|null>(null);
+  const [saveBusy,setSaveBusy] = useState(false);
+  const [saveMessage,setSaveMessage] = useState("");
+  const [saveError,setSaveError] = useState("");
+  useEffect(()=>{
+    if(!openWorksheet)return;
+    setSelected(openWorksheet.question_ids);
+    setYear(7);
+    setUnit("all");setMiniStep("all");setLevel("all");setSearch("");
+    setOnlySelected(true);setTeacherCopy(false);
+    setIncludeScaffolds(openWorksheet.include_scaffolds);
+    setWorksheetTitle(openWorksheet.title);
+    setEditingKS3Id(openWorksheet.id);
+    setSaveMessage("");setSaveError("");
+  },[openWorksheet]);
+  const saveToAccount=async()=>{
+    if(!selected.length||saveBusy)return;
+    setSaveBusy(true);setSaveMessage("");setSaveError("");
+    try {
+      const saved=await saveKS3Worksheet({id:editingKS3Id??undefined,title:worksheetTitle,questionIds:selected,includeScaffolds});
+      setEditingKS3Id(saved.id);
+      setSaveMessage("Saved to My Worksheets. You can reopen this KS3 worksheet from your account.");
+    } catch(e){setSaveError(e instanceof Error?e.message:String(e))}
+    finally{setSaveBusy(false)}
+  };
+
   const [expandedHints, setExpandedHints] = useState<string[]>([]);
   const [expandedSolutions, setExpandedSolutions] = useState<string[]>([]);
   const filtered = useMemo(() => allYear7Questions.filter(q =>
@@ -98,8 +127,15 @@ export default function KS3ProblemSolving() {
           <button type="button" className="primary small" onClick={()=>print(teacherCopy)}>Print this worksheet</button>
         </div>
       </div>}
+      {onlySelected && <div className="ks3-preview-settings print-hide">
+        <label>Worksheet title <input aria-label="KS3 worksheet title" maxLength={150} value={worksheetTitle} onChange={e=>setWorksheetTitle(e.target.value)}/></label>
+        <label className="ks3-scaffold-option"><input type="checkbox" checked={includeScaffolds} onChange={e=>setIncludeScaffolds(e.target.checked)}/> Include scaffolds on student worksheets</label>
+        <button type="button" className="primary small" onClick={()=>void saveToAccount()} disabled={saveBusy||!selected.length}>{saveBusy?"Saving…":editingKS3Id?"Update saved KS3 worksheet":"Save to My Worksheets"}</button>
+        {saveMessage&&<p role="status">{saveMessage}</p>}
+        {saveError&&<p role="alert">{saveError}</p>}
+      </div>}
       <div className={onlySelected?"ks3-worksheet-preview":"ks3-question-browser"}>
-      <div className="ks3-print-title"><h2>KS3 Maths — {teacherCopy?"Teacher answers":"Student questions"}</h2><p>Name: _________________________ Class: __________ Date: __________</p></div>
+      <div className="ks3-print-title"><h2>{worksheetTitle} — {teacherCopy?"Teacher answers":"Student questions"}</h2><p>Name: _________________________ Class: __________ Date: __________</p></div>
       {!visible.length && <p className="ks3-empty">{year!==7 ? `Year ${year} questions are not available yet. Year 7 is the first collection.` : onlySelected ? "No questions selected. Return to browsing and tick questions to build a worksheet." : "No questions match these filters. Try another topic or difficulty."}</p>}
       <div className="ks3-question-list">
         {visible.map((q,index)=><article key={q.id} className="ks3-question">
@@ -115,7 +151,8 @@ export default function KS3ProblemSolving() {
           </div>}
           {!onlySelected && expandedHints.includes(q.id)&&<p className="ks3-scaffold print-hide"><strong>Scaffold:</strong> {q.scaffold}</p>}
           {!onlySelected && expandedSolutions.includes(q.id)&&<p className="ks3-solution print-hide"><strong>Answer:</strong> {q.solution}</p>}
-          {teacherCopy && <p className="ks3-print-solution"><strong>Answer:</strong> {q.solution}</p>}
+          {onlySelected && includeScaffolds && <p className="ks3-student-scaffold"><strong>Hint:</strong> {q.scaffold}</p>}
+          {onlySelected && teacherCopy && <p className="ks3-print-solution"><strong>Answer:</strong> {q.solution}</p>}
         </article>)}
       </div>
       </div>
