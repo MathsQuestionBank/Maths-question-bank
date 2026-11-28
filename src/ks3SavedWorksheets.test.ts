@@ -1,4 +1,5 @@
-import {describe,it,expect} from "vitest";
+import {describe,it,expect,vi} from "vitest";
+vi.mock("./supabase",()=>({supabase:{}}));
 import {validateKS3QuestionIds} from "./ks3SavedWorksheets";
 describe("KS3 worksheet save validation",()=>{
  it("accepts original Year 7 questions from the topic and phase collections",()=>{
