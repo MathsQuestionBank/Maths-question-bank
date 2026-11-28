@@ -83,10 +83,10 @@ async function openBuilderMenu(page:import("@playwright/test").Page, selector:st
  test("main navigation survives reload and browser history",async({page})=>{
  await signInAsFixture(page,true);await page.goto("/");
  const nav=page.getByRole("navigation",{name:"Main navigation"});
- await nav.getByRole("button",{name:"Assessment Builder",exact:true}).click();
+ await nav.getByRole("button",{name:"KS4 Assessment Builder",exact:true}).click();
  await expect(page).toHaveURL(/\/assessmentbuilder$/);await page.reload();
- await expect(nav.getByRole("button",{name:"Assessment Builder",exact:true})).toHaveAttribute("aria-current","page");
- await nav.getByRole("button",{name:"My Worksheets",exact:true}).click();await expect(page).toHaveURL(/\/myworksheets$/);
- await page.goBack();await expect(nav.getByRole("button",{name:"Assessment Builder",exact:true})).toHaveAttribute("aria-current","page");
- await page.goForward();await expect(nav.getByRole("button",{name:"My Worksheets",exact:true})).toHaveAttribute("aria-current","page");
+ await expect(nav.getByRole("button",{name:"KS4 Assessment Builder",exact:true})).toHaveAttribute("aria-current","page");
+ await nav.getByRole("button",{name:"KS4 Assessments",exact:true}).click();await expect(page).toHaveURL(/\/myworksheets$/);
+ await page.goBack();await expect(nav.getByRole("button",{name:"KS4 Assessment Builder",exact:true})).toHaveAttribute("aria-current","page");
+ await page.goForward();await expect(nav.getByRole("button",{name:"KS4 Assessments",exact:true})).toHaveAttribute("aria-current","page");
  });
