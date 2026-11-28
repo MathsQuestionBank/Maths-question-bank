@@ -47,7 +47,7 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
     try {
       const saved=await saveKS3Worksheet({id:editingKS3Id??undefined,title:worksheetTitle,questionIds:selected,includeScaffolds});
       setEditingKS3Id(saved.id);
-      setSaveMessage("Saved to My Worksheets. You can reopen this KS3 worksheet from your account.");
+      setSaveMessage("Saved to KS3 Worksheets. You can reopen it from the KS3 Worksheets tab.");
     } catch(e){setSaveError(e instanceof Error?e.message:String(e))}
     finally{setSaveBusy(false)}
   };
@@ -130,7 +130,7 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
       {onlySelected && <div className="ks3-preview-settings print-hide">
         <label>Worksheet title <input aria-label="KS3 worksheet title" maxLength={150} value={worksheetTitle} onChange={e=>setWorksheetTitle(e.target.value)}/></label>
         <label className="ks3-scaffold-option"><input type="checkbox" checked={includeScaffolds} onChange={e=>setIncludeScaffolds(e.target.checked)}/> Include scaffolds on student worksheets</label>
-        <button type="button" className="primary small" onClick={()=>void saveToAccount()} disabled={saveBusy||!selected.length}>{saveBusy?"Saving…":editingKS3Id?"Update saved KS3 worksheet":"Save to My Worksheets"}</button>
+        <button type="button" className="primary small" onClick={()=>void saveToAccount()} disabled={saveBusy||!selected.length}>{saveBusy?"Saving…":editingKS3Id?"Update KS3 worksheet":"Save to KS3 Worksheets"}</button>
         {saveMessage&&<p role="status">{saveMessage}</p>}
         {saveError&&<p role="alert">{saveError}</p>}
       </div>}
