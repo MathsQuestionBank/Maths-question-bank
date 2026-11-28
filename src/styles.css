@@ -998,3 +998,7 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
 .ks3-worksheet-preview .ks3-print-solution{display:block;padding:12px;margin-top:18px;background:#f3f7f9;border-left:3px solid #557d8b;line-height:1.55}
 @media(max-width:600px){.ks3-worksheet-preview{padding:20px 15px}.ks3-preview-toolbar{padding:12px}}
 @media print{.ks3-preview-toolbar{display:none!important}.ks3-worksheet-preview{border:0!important;box-shadow:none!important;padding:0!important;max-width:none;min-height:0}.ks3-worksheet-preview .ks3-print-title{border-bottom:0}.ks3-worksheet-preview .ks3-print-solution{background:transparent;border-left:0;padding:8px 0 0}}
+
+/* Mini-step follows department scheme sequence; keep filters compact on desktop. */
+@media(min-width:1200px){.ks3-filters{grid-template-columns:minmax(105px,.55fr) minmax(185px,1.1fr) minmax(260px,1.75fr) minmax(145px,.7fr) minmax(185px,1fr)}}
+@media(min-width:950px) and (max-width:1199px){.ks3-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
