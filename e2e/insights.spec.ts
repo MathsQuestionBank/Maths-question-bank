@@ -42,7 +42,7 @@ async function openFixture(page:Page,owner=true,delaySigning=false,sparseGrades=
   return reply([]);
  });
  await page.route("**/insights-fixture.png?**",route=>{imageRequests++;return route.fulfill({status:200,contentType:"image/png",body:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/NVcAAAAASUVORK5CYII=","base64")})});
- await page.goto("/");await expect(page.getByRole("textbox",{name:"Search questions, topics or skills",exact:true})).toBeVisible();
+ await page.goto("/");await expect(page.getByLabel("Search questions, topics or skills",{exact:true})).toBeVisible();
  const open=async()=>{await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"Account",exact:true}).click();await page.getByRole("button",{name:"View Insights",exact:true}).click();await expect(page.locator('.insights-dashboard[aria-busy="false"]')).toBeVisible()};
  if(owner)await open();
  return {rows,open,release:()=>{hold=false;release()},counts:()=>({imageRequests,questionQueries,signingCalls,writes})};
