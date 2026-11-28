@@ -1017,3 +1017,22 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
 .site .site-nav{display:flex;grid-template-columns:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
 .site .site-nav button{flex:1 0 max-content;white-space:nowrap;min-width:0;padding-left:12px;padding-right:12px}
 @media(max-width:850px){.site .site-nav button{flex:0 0 auto}}
+
+/* Original KS3 question diagrams: consistent on screen, grayscale safe in print. */
+.ks3-visual{max-width:580px;width:100%;margin:14px 0 18px;break-inside:avoid;page-break-inside:avoid;overflow:visible}
+.ks3-visual-svg{display:block;width:100%;height:auto;max-height:290px;color:#243947;overflow:visible}
+.ks3-coordinate-grid{max-height:360px}
+.ks3-visual-table{border-collapse:collapse;max-width:520px;width:100%;table-layout:fixed;margin:0;background:#fff}
+.ks3-visual-table th,.ks3-visual-table td{border:1px solid #6d7980;padding:9px 11px;min-height:35px;text-align:center;font-size:14px;word-break:normal}
+.ks3-visual-table th{font-weight:700;background:#eef2f4}
+.ks3-visual-table td:empty:after{content:"";display:block;min-height:18px}
+.ks3-visual-strip{display:flex;flex-wrap:nowrap;gap:3px;max-width:540px}
+.ks3-visual-cell{flex:1;min-width:0;min-height:51px;border:1.4px solid #586871;display:flex;align-items:center;justify-content:center;font-size:17px}
+@media(max-width:600px){.ks3-visual-table th,.ks3-visual-table td{padding:7px 4px;font-size:12px}.ks3-visual-cell{min-height:40px}}
+@media print{
+ .ks3-visual{max-width:150mm!important;break-inside:avoid!important;page-break-inside:avoid!important;margin:4mm 0 5mm!important}
+ .ks3-visual-svg{color:#000!important;max-height:74mm!important}
+ .ks3-visual-table th{background:transparent!important}
+ .ks3-visual-table th,.ks3-visual-table td{border-color:#000!important;color:#000!important}
+ .ks3-visual-cell{border-color:#000!important;color:#000!important}
+}
