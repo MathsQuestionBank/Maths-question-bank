@@ -47,7 +47,7 @@ test("unapproved teacher cannot see questions or owner tools",async({page})=>{
 test("approved teacher sees original practice and personal Account, not owner approvals",async({page})=>{
  await signInAsFixture(page,true);
  await page.goto("/");
- await expect(page.getByRole("textbox",{name:"Search questions, topics or skills",exact:true})).toBeVisible({timeout:12000});
+ await expect(page.getByLabel("Search questions, topics or skills",{exact:true})).toBeVisible({timeout:12000});
  await expect(page.locator(".pilot-explainer")).toHaveCount(0);
  await expect(page.getByText("Solve 3x + 7 = 25.")).toHaveCount(0);
  await page.getByRole("button",{name:"Preview"}).click();
