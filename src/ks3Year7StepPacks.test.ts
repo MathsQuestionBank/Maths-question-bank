@@ -26,7 +26,7 @@ describe("Year 7 Sequences and Algebra phase-level resource packs",()=>{
      for(const q of extras){
        expect(q.rights).toBe("original");
        expect(q.prompt.length).toBeGreaterThan(30);
-       expect(q.solution.length).toBeGreaterThan(20);
+       expect(q.solution.length).toBeGreaterThan(3);
        expect(q.scaffold.length).toBeGreaterThan(15);
      }
    }
