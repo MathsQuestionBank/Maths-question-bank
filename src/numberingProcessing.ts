@@ -1,4 +1,5 @@
 import { refineNumberingOcr } from "./refineNumberingOcr";
+import { findMarkTableGrid, markTableNumber } from "./markTableNumbering";
 import { readEmbeddedNumberingLayout } from "./pngNumberingMetadata";
 import { stableImageUrl } from "./imageIdentity";
 import { detectAutomaticNumbering, projectNumberingRect, type AutomaticNumberingLayout, type NumberingWord } from "./automaticNumbering";
@@ -140,7 +141,13 @@ export function processNumbering(asset:AssessmentPrintAsset,footer:boolean,saved
    const resize=(r:{left:number;top:number;width:number;height:number})=>({left:r.left/scale,top:r.top/scale,width:r.width/scale,height:r.height/scale});
    response.data.blocks?.forEach((block,b)=>block.paragraphs.forEach((paragraph,p)=>paragraph.lines.forEach((line,l)=>line.words.forEach(word=>{const value=wordData(word,`${b}:${p}:${l}`);words.push({...value,box:resize(value.box),symbols:value.symbols?.map(symbol=>({...symbol,box:resize(symbol.box)}))})}))));
    let result=detectAutomaticNumbering(words,{width:canvas.width,height:canvas.height,originalNumber:asset.originalNumber!,marks:asset.marks,kind:asset.kind,method:"ocr"});
-   if(result.status==="unsupported"&&result.reason.includes("parent number")){
+   if(result.status==="unsupported"&&asset.kind==="mark"&&result.reason.includes("parent number")){
+    const pixels=canvas.getContext("2d")?.getImageData(0,0,canvas.width,canvas.height).data;
+    const grid=pixels?findMarkTableGrid(pixels,canvas.width,canvas.height):null;
+    const number=grid?markTableNumber(words,grid,asset.originalNumber!):null;
+    if(number)result={status:"ready",layout:{version:1,originalNumber:asset.originalNumber!,imageWidth:canvas.width,imageHeight:canvas.height,numberRects:[{left:(number.left-1)/canvas.width,top:(number.top-1)/canvas.height,width:(number.width+2)/canvas.width,height:(number.height+2)/canvas.height}],totalRects:[],method:"ocr"}};
+   }
+   if(result.status==="unsupported"&&asset.kind==="question"&&result.reason.includes("parent number")){
     const refined=await timed(refineNumberingOcr(worker,canvas,words,asset.originalNumber!),10000,"The isolated source number could not be verified safely.");
     if(refined!==words)result=detectAutomaticNumbering(refined,{width:canvas.width,height:canvas.height,originalNumber:asset.originalNumber!,marks:asset.marks,kind:asset.kind,method:"ocr"});
    }
