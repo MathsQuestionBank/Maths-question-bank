@@ -105,7 +105,7 @@ test("teacher targets three of five questions, previews, generates and saves a s
  await expect(page.locator(".mark-scheme-item .assessment-question-number")).toHaveText(["Question 1","Question 2","Question 3"]);
  await expect(page.locator(".paper-question .mqb-auto-total-text")).toHaveText(["(Total for Question 1 is 5 marks)","(Total for Question 2 is 4 marks)","(Total for Question 3 is 4 marks)"]);
  await expect(page.locator(".mark-scheme-item img")).toHaveCount(4); // both multipart solutions retained
- await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeEnabled();
+ await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeEnabled();
  await screenshot(page,testInfo,"targeted-assessment-and-mark-scheme",".paper");
  if(testInfo.project.name==="chromium"){
   const text=await pdf(page,testInfo,"targeted-shadow-student-and-mark-scheme");
@@ -113,20 +113,20 @@ test("teacher targets three of five questions, previews, generates and saves a s
   expect(text).toContain("Practice r1a: (a) Expand");expect(text).not.toContain("Practice o");
   for(let n=1;n<=3;n++)expect(text).toContain(`Question ${n}`);
   expect(text).toContain("Total for Question 1 is 5 marks");
-  await page.getByRole("button",{name:"Teacher copy",exact:true}).click();
+  await openBuilderMenu(page,".builder-clean-export");await page.getByRole("button",{name:"Teacher copy",exact:true}).click();
   const teacher=await pdf(page,testInfo,"targeted-shadow-teacher-sources");expect(teacher).toContain("Original Q8");expect(teacher).toContain("June 2023");
-  await page.getByRole("button",{name:"Questions + mark scheme",exact:true}).click();
+  await openBuilderMenu(page,".builder-clean-export");await page.getByRole("button",{name:"Questions + mark scheme",exact:true}).click();
  }
  await page.getByRole("button",{name:"Save to my account",exact:true}).click();
  await expect.poll(()=>state.writes.length).toBe(1);
  expect(state.writes[0]).toMatchObject({p_id:null,p_expected_revision:null,p_question_ids:["r1a","r2","r3"],p_configuration:{linkedOriginalAssessmentId:sourceId,renumberStudentQuestions:true,replaceSourceTotals:true,exportMode:"both",targetedShadow:{originalTitle:state.original.title,difficulty:"same",targetStudentGrade:6,matchingBasis:"student-grade-performance-v1",replacements:[{originalIds:["o1a","o1b"],replacementIds:["r1a","r1b"]},{originalIds:["o2"],replacementIds:["r2"]},{originalIds:["o3"],replacementIds:["r3"]}]}}});
  expect(state.saved[0]).toEqual(state.original);expect(state.links().filter(l=>l.assessment_id===sourceId).map(l=>l.question_id)).toEqual(["o1a","o2","o3","o4","o5"]);
  await page.getByRole("button",{name:"Return to original assessment",exact:true}).click();
- await expect(page.locator(".paper-question")).toHaveCount(5);await expect(page.getByRole("checkbox",{name:/Hide original question numbers/})).not.toBeChecked();
+ await expect(page.locator(".paper-question")).toHaveCount(5);await openBuilderMenu(page,".builder-clean-settings");await expect(page.getByRole("checkbox",{name:/Hide original question numbers/})).not.toBeChecked();
  await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"My Worksheets"}).click();
  await page.locator(".library-item").filter({hasText:"Year 10 five-question check — Targeted Shadow"}).getByRole("button",{name:"Open / Edit",exact:true}).click();
  await expect(page.locator(".paper-question")).toHaveCount(3);await expect(page.locator(".targeted-origin-banner")).toContainText("Linked to the original assessment");
- await expect(page.locator(".mark-scheme-item img")).toHaveCount(4);await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeEnabled();
+ await expect(page.locator(".mark-scheme-item img")).toHaveCount(4);await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeEnabled();
  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1);expect(overflow).toBe(false);
 });
 
@@ -229,3 +229,5 @@ test("target student grade is explicit and a change invalidates approvals withou
  await grade.selectOption("7");await expect(article).toContainText("No suitable match");await expect(panel.getByRole("button",{name:"Generate Shadow Assessment",exact:true})).toBeDisabled();
  await grade.selectOption("6");await expect(article.locator(".targeted-suggestion")).toHaveCount(1);await expect(panel.getByRole("button",{name:"Generate Shadow Assessment",exact:true})).toBeDisabled();
 });
+
+async function openBuilderMenu(page:import("@playwright/test").Page, selector:string){const summary=page.locator(selector+">summary");await summary.waitFor({state:"visible"});if(await page.locator(selector).getAttribute("open")===null)await summary.click();}
