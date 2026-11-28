@@ -42,7 +42,7 @@ export default function KS3ProblemSolving() {
         <h2>KS3 Question Library</h2>
         <p>Browse original problems organised around your department's learning sequence. Select the questions you need and print a student worksheet or a teacher copy with answers.</p>
         <p className="hint">Year 7 starter collection: <strong>{year7OriginalQuestions.length} original questions</strong> across <strong>{year7Units.length} topics</strong>, with accessible, developing and challenge tasks. White Rose resources are still held privately for separate review; they are not included in these questions.</p>
-      </div>
+      </div>}
       {!onlySelected && <div className="ks3-filters print-hide">
         <label>Year group
           <select value={year} onChange={e=>{setYear(Number(e.target.value) as 7|8|9);setUnit("all");setOnlySelected(false);}}>
@@ -64,7 +64,7 @@ export default function KS3ProblemSolving() {
         <label>Search
           <input aria-label="Search KS3 questions" placeholder="Search a skill or question…" value={search} onChange={e=>{setSearch(e.target.value);setOnlySelected(false);}}/>
         </label>
-      </div>
+      </div>}
       {!onlySelected && <div className="ks3-toolbar print-hide">
         <strong>{onlySelected ? picked.length : filtered.length} questions shown · {selected.length} selected</strong>
         <button type="button" className="secondary small" disabled={!filtered.length} onClick={()=>setSelected(current=>[...new Set([...current,...filtered.map(q=>q.id)])])}>Add all shown</button>
@@ -72,7 +72,7 @@ export default function KS3ProblemSolving() {
         <button type="button" className="secondary small" disabled={!selected.length} onClick={()=>{setOnlySelected(true);setTeacherCopy(false);}}>Preview worksheet</button>
         <button type="button" className="secondary small" disabled={!selected.length} onClick={()=>print(false)}>Print student copy</button>
         <button type="button" className="secondary small" disabled={!selected.length} onClick={()=>print(true)}>Print teacher copy</button>
-      </div>
+      </div>}
       {onlySelected && <div className="ks3-preview-toolbar print-hide" role="region" aria-label="Worksheet preview controls">
         <div><strong>Worksheet preview</strong><p>{picked.length} selected questions · {picked.reduce((total,q)=>total+q.marks,0)} total marks</p></div>
         <div className="ks3-preview-actions">
