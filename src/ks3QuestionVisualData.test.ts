@@ -23,7 +23,7 @@ describe("KS3 visual assets for Sequences and Algebra",()=>{
   const sequence=visualForQuestion("ks3-phase-7-1-2");
   expect(sequence).toMatchObject({type:"table"});
   if(sequence?.type!=="table")throw Error("Table missing");
-  expect(sequence.rows.at(-1)?.[1]).toBeNull();
+  expect(sequence.rows[sequence.rows.length-1]?.[1]).toBeNull();
   const missing=visualForQuestion("ks3-step-pack-7-1-3-accessible");
   expect(missing).toMatchObject({type:"strip",values:[12,16,null,24,28]});
   const xgraph=visualForQuestion("ks3-phase-7-2-8");
