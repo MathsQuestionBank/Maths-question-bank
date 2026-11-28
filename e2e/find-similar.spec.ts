@@ -49,7 +49,7 @@ async function fixture(page:Page,{delay=false,unknown=false,long=false}={}){
   const number=record.question_number.match(/\d+/)![0],text=mark?`Fixture solution ${record.id}: x = 4, y = 3. Award ${record.marks} marks.`:asset.includes("original")?"Fixture original: (a) Solve 2x + y = 11 and x - y = 1. (b) Check the solution.":`Fixture ${record.id}: ${record.question_number.endsWith("b")?"(b) Check the solution.":"(a) Solve 2x + y = 11 and x - y = 1."}`;
   return route.fulfill({contentType:"image/svg+xml",body:`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="170"><rect width="900" height="170" fill="white"/><text x="10" y="25" font-size="20">${number}</text><text x="60" y="60" font-size="18">${text}</text><path d="M60 100h780 M60 130h780" stroke="#999"/><text x="575" y="158" font-size="15">${mark?"":`(Total for Question ${number} is ${record.metadata.numbering_positions.question.totalRects[0].marks} marks)`}</text></svg>`});
  });
- await page.goto("/");await expect(page.getByRole("heading",{name:"Find questions",exact:true})).toBeVisible();await expect(page.locator(".v62-result-card")).toHaveCount(rows.length-1); // default hides unreviewed shadow
+ await page.goto("/");await expect(page.getByRole("heading",{name:"Results",exact:true})).toBeVisible();await expect(page.locator(".v62-result-card")).toHaveCount(rows.length-1); // default hides unreviewed shadow
  const original=page.locator(".v62-result-card").filter({hasText:"Q14a"});
  return {original,rows,requested,writes,release};
 }
@@ -121,7 +121,7 @@ test("unknown calculator metadata explains no match without relaxing compatibili
 });
 
 test("comparison cards stay readable on desktop tablet and small mobile, retaining explicit bank grade preference",async({page},info)=>{
- const state=await fixture(page,{long:true});await page.getByRole("combobox",{name:"Target student grade",exact:true}).selectOption("6");await open(page,state.original);const panel=dialog(page);await expect(panel.getByRole("combobox",{name:"Similar questions target student grade",exact:true})).toHaveValue("6");
+ const state=await fixture(page,{long:true});await page.getByRole("combobox",{name:"Target grade",exact:true}).selectOption("6");await open(page,state.original);const panel=dialog(page);await expect(panel.getByRole("combobox",{name:"Similar questions target student grade",exact:true})).toHaveValue("6");
  const sizes=info.project.name==="chromium"?[{width:1440,height:1100},{width:900,height:1100}]:[{width:393,height:851},{width:320,height:800}];
  for(const size of sizes){
   await page.setViewportSize(size);const cards=panel.locator(".targeted-suggestion"),first=cards.first();await expect(cards).toHaveCount(3);await expect(panel.locator(".targeted-suggestion:visible")).toHaveCount(size.width<720?1:3);
