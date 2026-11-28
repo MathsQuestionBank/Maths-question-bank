@@ -150,13 +150,13 @@ test("source coordinates automatically replace real Edexcel numbers and totals a
  const frame=page.locator(".paper-question .mqb-cropped-image").first();
  await expect(frame).toHaveAttribute("data-image-state","ready");
  await frame.evaluate((element,width)=>(element as HTMLElement).style.width=width+"px",reported.layout.imageWidth);
- const before=await frame.screenshot();await saveImage(testInfo,"q14-original-preview.png",before);
+ const before=await captureAlignedPreview(frame);await saveImage(testInfo,"q14-original-preview.png",before);
  const originalPdf=await savePdf(page,testInfo,"real-edexcel-original");
  await openBuilderMenu(page,".builder-clean-settings");await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();await ready(page);
  await expect(page.locator(".paper-question .assessment-question-number")).toHaveText(ordered.map((_,index)=>`Question ${index+1}`));
  await expect(page.locator(".mqb-auto-total-text")).toHaveText(ordered.map((fixture,index)=>`(Total for Question ${index+1} is ${fixture.marks} ${fixture.marks===1?"mark":"marks"})`));
  await expect(frame.locator(".mqb-auto-number-text")).toHaveText("1");
- const after=await frame.screenshot();await saveImage(testInfo,"q14-renumbered-preview.png",after);
+ const after=await captureAlignedPreview(frame);await saveImage(testInfo,"q14-renumbered-preview.png",after);
  const targets=[...reported.layout.numberRects,...reported.layout.totalRects.map(total=>total.rect)];
  const previewComparison=compareOutsideTargets(await pixelData(before),await pixelData(after),targets);
  const automaticPdf=await savePdf(page,testInfo,"real-edexcel-automatic-16-layouts");
@@ -227,7 +227,7 @@ test("legacy multipart indices heading renumbers as question 1 in a five-questio
  const chosen=[affected,...fixtures.slice(0,4)];const runtime=await openAssessment(page,chosen,false);
  const frame=page.locator(".paper-question .mqb-cropped-image").first();
  await expect(frame).toHaveAttribute("data-image-state","ready");
- const before=await frame.screenshot();
+ const before=await captureAlignedPreview(frame);
  const originalPdf=await savePdf(page,testInfo,"multipart-original");
  await openBuilderMenu(page,".builder-clean-settings");await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();await ready(page);
  await expect(page.locator(".paper-question")).toHaveCount(5);
@@ -235,7 +235,7 @@ test("legacy multipart indices heading renumbers as question 1 in a five-questio
  await expect(frame.locator(".mqb-auto-number-text")).toHaveText("1");
  await expect(page.locator(".paper-question").first().locator(".mqb-auto-total-text")).toHaveText("(Total for Question 1 is 5 marks)");
  await expect(page.locator(".paper-question").first()).toContainText("2022_3H_Q14a, 2022_3H_Q14b");
- const after=await frame.screenshot(),regions=[...affected.layout.numberRects,...affected.layout.totalRects.map(t=>t.rect)];
+ const after=await captureAlignedPreview(frame),regions=[...affected.layout.numberRects,...affected.layout.totalRects.map(t=>t.rect)];
  compareOutsideTargets(await pixelData(before),await pixelData(after),regions,5);
  const pdf=await savePdf(page,testInfo,"multipart-five-questions-renumbered");
  const prior=await renderPdfFirstImage(originalPdf,affected,page),result=await renderPdfFirstImage(pdf,affected,page);
@@ -257,4 +257,24 @@ async function openBuilderMenu(page:import("@playwright/test").Page, selector:st
  const summary=page.locator(selector+">summary");
  await summary.waitFor({state:"visible"});
  if(await page.locator(selector).getAttribute("open")===null)await summary.click();
+}
+
+// Match the controls' layout in both captures and align the image with the
+// device pixel grid. Opening a settings menu changes the page's fractional
+// vertical origin; comparing anti-aliased pixels at two origins is unreliable.
+async function captureAlignedPreview(frame:ReturnType<Page["locator"]>){
+ const page=frame.page();
+ for(const selector of [".builder-clean-export",".builder-clean-settings"]){
+  if(await page.locator(selector).getAttribute("open")!==null)
+   await page.locator(selector+">summary").click();
+ }
+ await frame.scrollIntoViewIfNeeded();
+ await frame.evaluate(element=>{
+  const node=element as HTMLElement;
+  node.style.removeProperty("translate");
+  const rect=node.getBoundingClientRect();
+  node.style.translate=`${Math.round(rect.left)-rect.left}px ${Math.round(rect.top)-rect.top}px`;
+ });
+ try{return await frame.screenshot();}
+ finally{await frame.evaluate(element=>(element as HTMLElement).style.removeProperty("translate"));}
 }

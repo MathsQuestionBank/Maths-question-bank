@@ -907,6 +907,7 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
 .site .builder-clean-options .builder-choice{border-right:0;border-bottom:1px solid #dce3e9;padding:0 0 12px;flex-basis:100%}
 .site .builder-clean-main .builder-order-sort-fields{grid-template-columns:1fr}
 .site .builder-clean-actions{width:100%}
-.site .builder-clean-export>.builder-section{left:0;right:auto}
+.site .builder-clean-export[open]{flex-basis:100%;width:100%;min-width:0}
+.site .builder-clean-export>.builder-section{position:static;width:100%;margin-top:6px;box-shadow:none}
 }
 }

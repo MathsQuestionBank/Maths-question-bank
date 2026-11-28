@@ -4,24 +4,63 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Determine test scope
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          python - <<'PY'
+          import os, subprocess, re
+          base, head = os.environ['BASE'], os.environ['HEAD']
+          try:
+              files = subprocess.check_output(['git','diff','--name-only',base,head],text=True).splitlines()
+          except subprocess.CalledProcessError:
+              files = ['unknown']
+          docs_only = bool(files) and all(p.startswith('docs/') or p.lower().endswith('.md') for p in files)
+          specs_only = bool(files) and all(re.fullmatch(r'e2e/[A-Za-z0-9_-]+\\.spec\\.ts',p) for p in files)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              print(f'app={str(not docs_only).lower()}',file=out)
+              print(f'full={str(not docs_only and not specs_only).lower()}',file=out)
+              print('specs='+' '.join(files if specs_only else []),file=out)
+          PY
       - uses: actions/setup-node@v4
+        if: steps.scope.outputs.app == 'true'
         with:
           node-version: '20'
-      - run: npm install
+          cache: npm
+      - run: npm ci
+        if: steps.scope.outputs.app == 'true'
       - run: python -m unittest discover -s tools -p 'test_*audit*.py' -v
+        if: steps.scope.outputs.full == 'true'
       - run: npm run test
+        if: steps.scope.outputs.full == 'true'
       - run: npm run build
+        if: steps.scope.outputs.app == 'true'
       - run: npx playwright install --with-deps chromium
+        if: steps.scope.outputs.app == 'true'
       - name: Check private shadow ZIP staging on desktop and mobile
+        if: steps.scope.outputs.full == 'true'
         run: node tools/test-shadow-bundle-upload.mjs
       - run: npm run test:smoke
+        if: steps.scope.outputs.full == 'true'
+      - name: Run changed browser specs only
+        if: steps.scope.outputs.specs != ''
+        env:
+          SPECS: ${{ steps.scope.outputs.specs }}
+        run: npm run test:smoke -- $SPECS
       - name: Upload assessment PDF examples and screenshots
-        if: always()
+        if: failure() && steps.scope.outputs.app == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: assessment-export-evidence
