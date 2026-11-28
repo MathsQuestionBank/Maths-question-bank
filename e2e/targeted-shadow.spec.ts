@@ -57,7 +57,7 @@ async function fixture(page:Page,configure?:(rows:ReturnType<typeof bank>)=>void
   await route.fulfill({contentType:"image/svg+xml",body:`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="210"><rect width="900" height="210" fill="white"/><text x="10" y="25" font-size="20">${n}</text><text x="60" y="60" font-size="17">${text}</text><path d="M60 120h780 M60 155h780" stroke="#999"/><text x="575" y="198" font-size="15">${mark?`Award ${r.marks} marks`:`(Total for Question ${n} is ${total} marks)`}</text></svg>`});
  });
  await page.goto("/");
- await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"My Worksheets"}).click();
+ await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Assessments"}).click();
  await page.getByRole("button",{name:"Open / Edit",exact:true}).click();
  await expect(page.locator(".paper-question")).toHaveCount(5);
  await page.getByRole("button",{name:"Create Targeted Shadow Assessment",exact:true}).click();
@@ -123,7 +123,7 @@ test("teacher targets three of five questions, previews, generates and saves a s
  expect(state.saved[0]).toEqual(state.original);expect(state.links().filter(l=>l.assessment_id===sourceId).map(l=>l.question_id)).toEqual(["o1a","o2","o3","o4","o5"]);
  await page.getByRole("button",{name:"Return to original assessment",exact:true}).click();
  await expect(page.locator(".paper-question")).toHaveCount(5);await openBuilderMenu(page,".builder-clean-settings");await expect(page.getByRole("checkbox",{name:/Hide original question numbers/})).not.toBeChecked();
- await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"My Worksheets"}).click();
+ await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Assessments"}).click();
  await page.locator(".library-item").filter({hasText:"Year 10 five-question check — Targeted Shadow"}).getByRole("button",{name:"Open / Edit",exact:true}).click();
  await expect(page.locator(".paper-question")).toHaveCount(3);await expect(page.locator(".targeted-origin-banner")).toContainText("Linked to the original assessment");
  await expect(page.locator(".mark-scheme-item img")).toHaveCount(4);await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeEnabled();
