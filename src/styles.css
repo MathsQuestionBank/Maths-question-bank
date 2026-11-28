@@ -865,3 +865,48 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
 .cb-sort select{max-width:100%;border:1px solid #cbd7df;border-radius:8px;background:white;color:#233b53;padding:7px 9px;font-size:13px}
 .compact-bank-filters button:focus-visible,.compact-bank-filters summary:focus-visible{outline:2px solid #315f91;outline-offset:3px}
 @media(max-width:650px){.compact-bank-filters{padding:15px;gap:14px}.cb-search{flex-wrap:wrap}.cb-search input:not([type=checkbox]){flex-basis:100%}.cb-main{gap:14px}.cb-topic-group{min-width:0;flex-basis:100%}.cb-actions{margin-left:0}.v62-results .results-heading{flex-wrap:wrap}.cb-info>div{left:auto;right:-50px}.cb-tier button{padding:7px 12px}}
+
+
+/* Compact assessment workspace */
+@media screen {
+.site .builder-clean{display:grid;gap:14px}
+.site .builder-clean-title,.site .builder-clean-options,.site .builder-clean-tools{display:flex;align-items:center;gap:16px;padding:14px 18px;margin:0;flex-wrap:wrap}
+.site .builder-clean-title>label{flex:1;min-width:220px;margin:0}
+.site .builder-clean-title>label input{width:100%;font-size:19px;font-weight:650}
+.site .builder-clean-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.site .builder-clean-actions .builder-save-status{max-width:230px;margin:0;font-size:12px}
+.site .builder-clean-options .builder-choice{flex:1;min-width:250px;margin:0;padding:0 16px 0 0;border:0;border-right:1px solid #dce3e9}
+.site .builder-clean-options .builder-choice-options{display:flex;gap:4px;flex-wrap:wrap}
+.site .builder-clean-options .builder-choice-options button{flex:1;min-width:0}
+.site .builder-clean-options>label{margin:0;min-width:145px;flex:0 1 180px}
+.site .builder-clean-main{display:grid;grid-template-columns:minmax(0, 2.5fr) minmax(220px,1fr);gap:14px;align-items:start}
+.site .builder-clean-main .builder-order-sidebar{position:static;max-height:none;order:0}
+.site .builder-clean-main .builder-order-scroll{max-height:440px;overflow:auto}
+.site .builder-clean-main .builder-order-sort summary{cursor:pointer;font-size:13px;font-weight:650}
+.site .builder-clean-main .builder-order-sort-fields{grid-template-columns:1fr 1fr;margin-top:12px}
+.site .builder-clean-summary{padding:18px;margin:0}
+.site .builder-clean-summary h3,.site .builder-clean-summary h4{margin:0 0 12px}
+.site .builder-clean-summary p{display:flex;justify-content:space-between;gap:12px;margin:8px 0}
+.site .builder-clean-summary hr{border:0;border-top:1px solid #dce3e9;margin:14px 0}
+.site .builder-clean-tools{align-items:flex-start}
+.site .builder-clean-tools .builder-preview-shortcut{margin-left:auto;align-self:center;display:inline-block}
+.site .builder-clean-settings{max-width:100%}
+.site .builder-clean-settings[open]{flex-basis:100%}
+.site .builder-clean-settings>summary,.site .builder-clean-export>summary{cursor:pointer;list-style:none;border:1px solid #cbd5df;border-radius:5px;padding:10px 14px;font-weight:650;font-size:13px}
+.site .builder-clean-export>summary{background:#243947;color:#fff;border-color:#243947}
+.site .builder-clean-export{position:relative}
+.site .builder-clean-export>.builder-section{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:min(340px,82vw);background:#fff;border:1px solid #dce3e9;border-radius:8px;padding:16px;box-shadow:0 8px 26px #24394720}
+.site .builder-clean-export .export-mode-options{display:grid;grid-template-columns:1fr;gap:5px}
+.site .builder-clean-export .primary.full{margin-top:10px}
+.site .builder-clean-settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:16px;padding:12px;border:1px solid #e2e8ed;border-radius:6px}
+.site .builder-clean-settings-grid .builder-section{min-width:0}
+.site .builder-clean .builder-layout{display:block;margin:0}
+.site .builder-clean .builder-preview-head .builder-eyebrow{display:none}
+@media(max-width:800px){
+.site .builder-clean-main,.site .builder-clean-settings-grid{grid-template-columns:1fr}
+.site .builder-clean-options .builder-choice{border-right:0;border-bottom:1px solid #dce3e9;padding:0 0 12px;flex-basis:100%}
+.site .builder-clean-main .builder-order-sort-fields{grid-template-columns:1fr}
+.site .builder-clean-actions{width:100%}
+.site .builder-clean-export>.builder-section{left:0;right:auto}
+}
+}
