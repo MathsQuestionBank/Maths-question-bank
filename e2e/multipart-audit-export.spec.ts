@@ -37,7 +37,7 @@ async function setup(page:Page,options:{owner?:boolean;approved?:boolean;signedI
   return reply([]);
  });
  await page.goto("/");
- const open=async()=>{await expect(page.getByRole("heading",{name:"Results",exact:true})).toBeVisible();await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"Account",exact:true}).click();await page.getByRole("button",{name:"Export multipart audit images",exact:true}).click();await expect(page.getByRole("combobox",{name:"Examination paper",exact:true})).toBeEnabled();await page.getByRole("combobox",{name:"Examination paper",exact:true}).selectOption(paper.id);await expect(page.locator('.multipart-audit-export[aria-busy="false"]')).toBeVisible()};
+ const open=async()=>{await expect(page.getByLabel("Search questions, topics or skills",{exact:true})).toBeVisible();await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"Account",exact:true}).click();await page.getByRole("button",{name:"Export multipart audit images",exact:true}).click();await expect(page.getByRole("combobox",{name:"Examination paper",exact:true})).toBeEnabled();await page.getByRole("combobox",{name:"Examination paper",exact:true}).selectOption(paper.id);await expect(page.locator('.multipart-audit-export[aria-busy="false"]')).toBeVisible()};
  return {rows,png,open,release,started:()=>downloadsStarted,revoke:()=>{owner=false},counts:()=>({writes,downloads,paperReads,roleChecks}),fetched};
 }
 
@@ -59,7 +59,7 @@ test("owner exports a complete original-byte multipart ZIP with a correct privat
 });
 
 test("approved teachers cannot open the owner export, even with forged owner user_metadata",async({page})=>{
- const state=await setup(page,{owner:false});await expect(page.getByRole("heading",{name:"Results",exact:true})).toBeVisible();await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"Account",exact:true}).click();await expect(page.getByRole("button",{name:"Export multipart audit images",exact:true})).toHaveCount(0);await expect(page.locator(".multipart-audit-export")).toHaveCount(0);expect(state.counts().paperReads).toBe(0);expect(state.counts().downloads).toBe(0);
+ const state=await setup(page,{owner:false});await expect(page.getByLabel("Search questions, topics or skills",{exact:true})).toBeVisible();await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"Account",exact:true}).click();await expect(page.getByRole("button",{name:"Export multipart audit images",exact:true})).toHaveCount(0);await expect(page.locator(".multipart-audit-export")).toHaveCount(0);expect(state.counts().paperReads).toBe(0);expect(state.counts().downloads).toBe(0);
 });
 
 test("signed-out accounts have no audit export controls",async({page})=>{
@@ -71,7 +71,7 @@ test("unapproved accounts have no audit controls",async({page})=>{
 });
 
 test("a stale owner UI cannot load export records when the live owner check fails",async({page})=>{
- const state=await setup(page);state.revoke();await expect(page.getByRole("heading",{name:"Results",exact:true})).toBeVisible();await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"Account",exact:true}).click();await page.getByRole("button",{name:"Export multipart audit images",exact:true}).click();await expect(page.locator(".multipart-audit-export").getByRole("alert")).toContainText("approved owner session");expect(state.counts().paperReads).toBe(0);expect(state.counts().downloads).toBe(0);
+ const state=await setup(page);state.revoke();await expect(page.getByLabel("Search questions, topics or skills",{exact:true})).toBeVisible();await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"Account",exact:true}).click();await page.getByRole("button",{name:"Export multipart audit images",exact:true}).click();await expect(page.locator(".multipart-audit-export").getByRole("alert")).toContainText("approved owner session");expect(state.counts().paperReads).toBe(0);expect(state.counts().downloads).toBe(0);
 });
 
 test("failed downloads are retried once and never produce a partial ZIP or expose raw errors",async({page})=>{

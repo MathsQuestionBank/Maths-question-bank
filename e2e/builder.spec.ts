@@ -19,7 +19,7 @@ const makeToken=()=>{
 };
 
 async function waitForAutomaticNumbering(page:import("@playwright/test").Page){
- await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeEnabled({timeout:15000});
+ await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeEnabled({timeout:15000});
  await expect(page.locator(".assessment-mask-review")).toHaveCount(0);
 }
 
@@ -67,15 +67,16 @@ test("owner Assessment Builder: multipart, reordering, exports and reopening acc
  await expect(basket).not.toContainText("EDX-H-JUNE2022-1H-Q02");
  await page.getByRole("button",{name:"Open assessment builder →"}).click();
  await expect(page.getByRole("heading",{name:"Assessment preview"})).toBeVisible();
- await expect(page.getByRole("heading",{name:"Put your assessment together"})).toBeVisible();
- await expect(page.getByRole("heading",{name:"Configure your paper"})).toBeVisible();
- await expect(page.getByRole("heading",{name:"Save your work"})).toBeVisible();
+ await expect(page.getByRole("heading",{name:/Assessment questions/})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Assessment Builder",exact:true})).toHaveCount(0);
+ await expect(page.locator(".builder-clean-settings>summary")).toBeVisible();
+ await expect(page.getByLabel("Assessment title")).toBeVisible();
  await expect(page.getByRole("button",{name:"Save to my account",exact:true})).toHaveCount(1);
- await expect(page.locator(".builder-overview-stats")).toContainText("13");
+ await expect(page.locator(".builder-clean-summary")).toContainText("13");
  const order=page.locator(".assessment-order-row");
  await expect(order).toHaveCount(3);
  await expect(order.first()).toContainText(/November 2022 1H - Q02[ab] - Fractions/);
- await expect(order.first()).not.toContainText("EDX-H-JUNE2022-1H-Q02");
+ await expect(order.first()).toContainText("EDX-H-JUNE2022-1H-Q02");
  await expect(page.locator(".paper-question")).toHaveCount(3);
  await expect(page.locator(".teacher-stats-question").first()).toContainText("Q02");
  await expect(page.locator(".teacher-stats-question").first()).toContainText("Combined:");
@@ -83,9 +84,12 @@ test("owner Assessment Builder: multipart, reordering, exports and reopening acc
  await expect(page.locator(".teacher-stats-question").first()).toContainText("Q02B: 80%");
  await expect(page.locator(".teacher-stats-question").first()).toContainText("Combined: 60%");
  // Opt-in paper renumbering keeps original source references available to teachers.
- await expect(page.getByRole("checkbox",{name:/Hide original question numbers/})).not.toBeChecked();
+ await openBuilderMenu(page,".builder-clean-settings");await expect(page.getByRole("checkbox",{name:/Hide original question numbers/})).not.toBeChecked();
+ await expect(page.locator(".cover")).toHaveCount(0);
+ await expect(page.getByRole("checkbox",{name:"Include cover page",exact:true})).not.toBeChecked();
+ await page.getByRole("checkbox",{name:"Include cover page",exact:true}).check();
  await expect(page.locator(".mqb-auto-number-mask")).toHaveCount(0);
- await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();
+ await openBuilderMenu(page,".builder-clean-settings");await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();
  await waitForAutomaticNumbering(page);
  await expect(page.locator(".mqb-auto-number-mask")).toHaveCount(3);
  await expect(page.locator(".mqb-auto-total-mask")).toHaveCount(3);
@@ -117,31 +121,27 @@ test("owner Assessment Builder: multipart, reordering, exports and reopening acc
  await expect(page.locator(".mqb-auto-total-text").first()).toContainText("Total for Question 1 is 4 marks");
  await expect(page.locator(".paper-question").first()).toContainText("EDX-H-JUNE2022-1H-Q02");
  // Automatic replacements need no cover confirmation, including footer toggles.
- await page.getByRole("checkbox",{name:/Replace original total lines/}).uncheck();
+ await openBuilderMenu(page,".builder-clean-settings");await page.getByRole("checkbox",{name:/Replace original total lines/}).uncheck();
  await expect(page.locator(".mqb-auto-total-mask")).toHaveCount(0);
  await expect(page.locator(".assessment-renumber-total")).toHaveCount(0);
- await page.getByRole("checkbox",{name:/Replace original total lines/}).check();
+ await openBuilderMenu(page,".builder-clean-settings");await page.getByRole("checkbox",{name:/Replace original total lines/}).check();
  await waitForAutomaticNumbering(page);
  await expect(page.locator(".mqb-auto-total-mask")).toHaveCount(3);
 
- await expect(page.getByText("13 marks").first()).toBeVisible();
+ await expect(page.locator(".builder-clean-summary")).toContainText("13");
  await order.first().getByRole("combobox").selectOption("3");
  await expect(order.last()).toContainText("Q02");
- await expect(page.locator(".builder-config")).toBeVisible();
+ await expect(page.locator(".builder-clean-options")).toBeVisible();
  const panelCoordinates=await page.evaluate(()=>{
-  const config=document.querySelector(".builder-config")!.getBoundingClientRect();
+  const config=document.querySelector(".builder-clean-options")!.getBoundingClientRect();
   const preview=document.querySelector(".builder-preview-section")!.getBoundingClientRect();
   const sidebar=document.querySelector(".builder-order-sidebar")!.getBoundingClientRect();
   return {configBottom:config.bottom,previewTop:preview.top,previewRight:preview.right,sidebarLeft:sidebar.left,sidebarTop:sidebar.top,sidebarBottom:sidebar.bottom};
  });
  expect(panelCoordinates.configBottom).toBeLessThanOrEqual(panelCoordinates.previewTop);
- if((page.viewportSize()?.width||0)>780){
-  expect(panelCoordinates.previewRight).toBeLessThanOrEqual(panelCoordinates.sidebarLeft);
- }else{
-  expect(panelCoordinates.configBottom).toBeLessThanOrEqual(panelCoordinates.sidebarTop);
-  expect(panelCoordinates.sidebarBottom).toBeLessThanOrEqual(panelCoordinates.previewTop);
- }
- await page.getByRole("combobox",{name:"Sort questions by grade"}).selectOption("8");
+ expect(panelCoordinates.configBottom).toBeLessThanOrEqual(panelCoordinates.sidebarTop);
+ expect(panelCoordinates.sidebarBottom).toBeLessThanOrEqual(panelCoordinates.previewTop);
+ await openBuilderMenu(page,".builder-order-sort");await page.getByRole("combobox",{name:"Sort questions by grade"}).selectOption("8");
  await page.getByRole("button",{name:"Sort questions",exact:true}).click();
  await expect(order.nth(0)).toContainText("Q11");
  await expect(order.nth(1)).toContainText("Q02");
@@ -163,7 +163,7 @@ test("owner Assessment Builder: multipart, reordering, exports and reopening acc
  for(const [label,expectQuestions,expectMarks] of [
   ["Questions only",3,0],["Mark scheme only",0,3],["Questions + mark scheme",3,3]
  ] as const){
-  await page.getByRole("button",{name:label,exact:true}).click();
+  await openBuilderMenu(page,".builder-clean-export");await page.getByRole("button",{name:label,exact:true}).click();
   await expect(page.locator(".paper-question")).toHaveCount(expectQuestions);
   await expect(page.locator(".mark-scheme-item")).toHaveCount(expectMarks);
   await waitForAutomaticNumbering(page);
@@ -175,21 +175,21 @@ test("owner Assessment Builder: multipart, reordering, exports and reopening acc
   if(label==="Mark scheme only")await expect(page.locator(".cover")).toHaveCount(0);
  }
  await page.setViewportSize({width:390,height:844});
- await expect(page.getByRole("link",{name:/View preview/})).toBeVisible();
+ await expect(page.getByRole("link",{name:/Preview paper/})).toBeVisible();
  await expect(page.getByRole("complementary",{name:"Question order"})).toBeVisible();
  await expect(page.getByRole("combobox",{name:"Sort questions by grade"})).toBeVisible();
- await expect(page.getByRole("heading",{name:"Configure your paper"})).toBeVisible();
+ await expect(page.locator(".builder-clean-settings>summary")).toBeVisible();
  const mobileSizing=await page.evaluate(()=>({page:document.documentElement.scrollWidth,screen:window.innerWidth}));
  expect(mobileSizing.page).toBeLessThanOrEqual(mobileSizing.screen);
  await page.setViewportSize({width:1280,height:900});
  await page.getByRole("button",{name:"Save to my account",exact:true}).click();
- await page.getByRole("button",{name:"← Question Bank"}).click();
+ await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"Question Bank",exact:true}).click();
  await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"My Worksheets"}).click();
  await page.getByRole("button",{name:"Open / Edit",exact:true}).click();
  await expect(page.getByLabel("Assessment title")).toHaveValue("Test assessment");
- await expect(page.getByRole("button",{name:"Questions + mark scheme",exact:true})).toHaveAttribute("aria-pressed","true");
- await expect(page.getByRole("checkbox",{name:/Hide original question numbers/})).toBeChecked();
- await expect(page.getByRole("checkbox",{name:/Replace original total lines/})).toBeChecked();
+ await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole("button",{name:"Questions + mark scheme",exact:true})).toHaveAttribute("aria-pressed","true");
+ await openBuilderMenu(page,".builder-clean-settings");await expect(page.getByRole("checkbox",{name:/Hide original question numbers/})).toBeChecked();
+ await openBuilderMenu(page,".builder-clean-settings");await expect(page.getByRole("checkbox",{name:/Replace original total lines/})).toBeChecked();
  await expect(page.locator(".mqb-auto-total-text")).toHaveCount(3);
  await expect(page.locator(".mqb-auto-total-mask").first()).toHaveCSS("height",/\d+px/);
 
@@ -203,7 +203,7 @@ test("owner Assessment Builder: multipart, reordering, exports and reopening acc
  await expect(page.locator(".builder-order-sidebar .assessment-order-row")).toHaveCount(2);
  await expect(page.locator(".paper-question")).toHaveCount(2);
  await expect(page.locator(".mark-scheme-item")).toHaveCount(2);
- await expect(page.locator(".builder-overview-stats")).toContainText("9");
+ await expect(page.locator(".builder-clean-summary")).toContainText("9");
  await expect(page.locator(".cover")).toContainText("Total marks: 9");
  await expect(page.locator(".builder-order-sidebar .assessment-order-row").filter({hasText:"Q02"})).toHaveCount(0);
  await page.getByRole("button",{name:"Save changes to my account"}).click();
@@ -245,7 +245,7 @@ test("renumbering preserves existing Edexcel number and total when already in or
  await expect(page.getByText("2 question records match your filters")).toBeVisible({timeout:15000});
  await page.getByRole("button",{name:"Add all filtered results"}).click();
  await page.getByRole("button",{name:"Open assessment builder →"}).click();
- await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();
+ await openBuilderMenu(page,".builder-clean-settings");await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();
  // Same paper, same order: original printed text is already correct and must
  // NOT have a white overlay that would cut off working/answer lines.
  await expect(page.locator(".paper-question")).toHaveCount(2);
@@ -261,3 +261,9 @@ test("renumbering preserves existing Edexcel number and total when already in or
  await expect(page.locator(".mqb-auto-total-mask")).toHaveCount(2);
  await expect(page.locator(".mqb-auto-total-text").first()).toContainText("Total for Question 1 is 1 mark");
 });
+
+async function openBuilderMenu(page:import("@playwright/test").Page, selector:string){
+ const summary=page.locator(selector+">summary");
+ await summary.waitFor({state:"visible"});
+ if(await page.locator(selector).getAttribute("open")===null)await summary.click();
+}

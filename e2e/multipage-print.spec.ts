@@ -46,7 +46,7 @@ test('short and tall cumulative frequency images print at the same readable scal
  await page.emulateMedia({media:'screen'});
  await page.locator('#assessment-preview').screenshot({path:info.outputPath('readable-preview.png')});await info.attach('readable-preview',{path:info.outputPath('readable-preview.png'),contentType:'image/png'});
  await page.evaluate(()=>{(window as unknown as {prints:number}).prints=0;window.print=()=>{(window as unknown as {prints:number}).prints++}});
- await page.getByRole('button',{name:/Print .*save PDF/}).click();await expect.poll(()=>page.evaluate(()=>(window as unknown as {prints:number}).prints)).toBe(1);
+ await openBuilderMenu(page,".builder-clean-export");await page.getByRole('button',{name:/Print .*save PDF/}).click();await expect.poll(()=>page.evaluate(()=>(window as unknown as {prints:number}).prints)).toBe(1);
  const pages=await inspectPdf(page,info,'cumulative-frequency-combined');
  expect(pages).toHaveLength(6);
  const all=pages.flatMap(p=>p.strings),short=all.find(s=>s.text.includes('Read the cumulative'))!,long=all.find(s=>s.text.includes('Grouped travel'))!;
@@ -57,7 +57,7 @@ test('short and tall cumulative frequency images print at the same readable scal
  expect(longGraphPages).toHaveLength(2); // question and corresponding marking page
  for(const p of longGraphPages){expect(p.bounds.maxX-p.bounds.minX).toBeGreaterThan(350);expect(p.bounds.maxY-p.bounds.minY).toBeGreaterThan(340);expect(p.bounds.minX).toBeGreaterThan(40);expect(p.bounds.maxX).toBeLessThan(555);}
  const again=await inspectPdf(page,info,'cumulative-frequency-repeated');expect(again.map(p=>p.text)).toEqual(pages.map(p=>p.text));
- await page.getByRole('button',{name:'Mark scheme only',exact:true}).click();await expect(page.getByRole('button',{name:/Print .*save PDF/})).toBeEnabled();
+ await openBuilderMenu(page,".builder-clean-export");await page.getByRole('button',{name:'Mark scheme only',exact:true}).click();await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole('button',{name:/Print .*save PDF/})).toBeEnabled();
  const marking=await inspectPdf(page,info,'cumulative-frequency-marking');expect(marking).toHaveLength(3);expect(marking.map(p=>p.text).join(' ')).toContain('Long marking guidance');
  expect(state.writes()).toBe(0);
 });
@@ -66,7 +66,7 @@ test('multiple source images keep their order, marks and numbering when a tall m
  test.skip(info.project.name!=='chromium','Chrome desktop PDF regression');
  await openMultipageFixture(page,{mode:'questions',extra:true});
  await expect(page.locator('.paper-question').last().locator('.assessment-image-block')).toHaveCount(2);
- await expect(page.getByRole('button',{name:/Print .*save PDF/})).toBeEnabled();
+ await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole('button',{name:/Print .*save PDF/})).toBeEnabled();
  const pages=await inspectPdf(page,info,'multiple-source-images'),text=pages.map(p=>p.text).join(' ');
  expect(text.match(/Additional source image: part \(d\)/g)).toHaveLength(1);
  expect(text.indexOf('(c) Estimate')).toBeLessThan(text.indexOf('Additional source image'));
@@ -79,7 +79,7 @@ test('multi-page preview remains responsive on mobile and does not require manua
  await page.setViewportSize({width:320,height:800});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await expect(page.locator('.paper-question .assessment-image-page')).toHaveCount(2);
- await expect(page.getByRole('button',{name:/Print .*save PDF/})).toBeEnabled();expect(state.writes()).toBe(0);
+ await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole('button',{name:/Print .*save PDF/})).toBeEnabled();expect(state.writes()).toBe(0);
 });
 
 
@@ -103,12 +103,14 @@ test('teacher sources, cover page and original numbering preserve readable multi
  await openMultipageFixture(page,{mode:'teacher'});
  const inline=await inspectPdf(page,info,'cumulative-frequency-teacher');expect(inline).toHaveLength(3);
  expect(inline.map(p=>p.text).join(' ').match(/Source: Edexcel/g)).toHaveLength(2);
- await page.getByRole('checkbox',{name:'Include cover page',exact:true}).check();
- await expect(page.getByRole('button',{name:/Print .*save PDF/})).toBeEnabled();
+ await openBuilderMenu(page,".builder-clean-settings");await page.getByRole('checkbox',{name:'Include cover page',exact:true}).check();
+ await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole('button',{name:/Print .*save PDF/})).toBeEnabled();
  const covered=await inspectPdf(page,info,'cumulative-frequency-cover');expect(covered).toHaveLength(4);
- await page.getByRole('checkbox',{name:/Hide original question numbers/}).uncheck();
- await expect(page.getByRole('button',{name:/Print .*save PDF/})).toBeEnabled();
+ await openBuilderMenu(page,".builder-clean-settings");await page.getByRole('checkbox',{name:/Hide original question numbers/}).uncheck();
+ await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole('button',{name:/Print .*save PDF/})).toBeEnabled();
  const original=await inspectPdf(page,info,'cumulative-frequency-original-numbers');
  expect(original.map(p=>p.text).join(' ')).toContain('Question 11');
  expect(original.map(p=>p.text).join(' ')).toContain('Total for Question 11 is 6 marks');
 });
+
+async function openBuilderMenu(page:import("@playwright/test").Page, selector:string){const summary=page.locator(selector+">summary");await summary.waitFor({state:"visible"});if(await page.locator(selector).getAttribute("open")===null)await summary.click();}

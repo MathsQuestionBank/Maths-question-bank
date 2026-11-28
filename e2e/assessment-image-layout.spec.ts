@@ -35,7 +35,7 @@ test("tall cropped question and marking images retain both ends on A4",async({pa
  await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"My Worksheets"}).click();
  await page.getByRole("button",{name:"Open / Edit",exact:true}).click();
  await expect(page.locator(".paper .assessment-paged-image")).toHaveCount(2);
- await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeEnabled();
+ await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeEnabled();
  await page.locator(".paper img").evaluateAll(images=>Promise.all(images.map(image=>(image as HTMLImageElement).decode())));
  await page.setViewportSize({width:680,height:1000});await page.emulateMedia({media:"print"});
  const metrics=await page.locator('.paper').evaluate(paper=>Array.from(paper.querySelectorAll('.paper-inline-fields,.paper-question,.mark-scheme,.mark-scheme-item,.assessment-question-heading,.assessment-image-page,.assessment-image-viewport')).map(el=>({class:el.className,top:el.getBoundingClientRect().top,height:el.getBoundingClientRect().height,break:getComputedStyle(el).breakInside})));
@@ -73,3 +73,9 @@ test("tall cropped question and marking images retain both ends on A4",async({pa
  expect(pageTexts.join(" ")).toContain("Marking guidance: x = 6");
  await document.destroy();
 });
+
+async function openBuilderMenu(page:import("@playwright/test").Page, selector:string){
+ const summary=page.locator(selector+">summary");
+ await summary.waitFor({state:"visible"});
+ if(await page.locator(selector).getAttribute("open")===null)await summary.click();
+}
