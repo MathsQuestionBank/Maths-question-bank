@@ -71,13 +71,13 @@ async function openAssessment(page:Page,chosen:Fixture[],sourcePositions:boolean
 }
 const printButton=(page:Page)=>page.getByRole("button",{name:/Print .*save PDF/});
 async function ready(page:Page){
- await expect(printButton(page)).toBeEnabled({timeout:120000});
+ await openBuilderMenu(page,".builder-clean-export");await expect(printButton(page)).toBeEnabled({timeout:120000});
  await expect(page.locator(".assessment-mask-review")).toHaveCount(0);
  await expect(page.getByRole("button",{name:"Confirm covers avoid question content",exact:true})).toHaveCount(0);
  await expect(page.locator(".automatic-numbering-status")).toContainText("Automatic numbering ready");
 }
 async function savePdf(page:Page,testInfo:TestInfo,name:string){
- await expect(printButton(page)).toBeEnabled({timeout:120000});
+ await openBuilderMenu(page,".builder-clean-export");await expect(printButton(page)).toBeEnabled({timeout:120000});
  const pdf=await page.pdf({format:"A4",printBackground:true,preferCSSPageSize:true});
  const path=testInfo.outputPath(name+".pdf");await writeFile(path,pdf);await testInfo.attach(name+".pdf",{path,contentType:"application/pdf"});return pdf;
 }
@@ -152,7 +152,7 @@ test("source coordinates automatically replace real Edexcel numbers and totals a
  await frame.evaluate((element,width)=>(element as HTMLElement).style.width=width+"px",reported.layout.imageWidth);
  const before=await frame.screenshot();await saveImage(testInfo,"q14-original-preview.png",before);
  const originalPdf=await savePdf(page,testInfo,"real-edexcel-original");
- await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();await ready(page);
+ await openBuilderMenu(page,".builder-clean-settings");await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();await ready(page);
  await expect(page.locator(".paper-question .assessment-question-number")).toHaveText(ordered.map((_,index)=>`Question ${index+1}`));
  await expect(page.locator(".mqb-auto-total-text")).toHaveText(ordered.map((fixture,index)=>`(Total for Question ${index+1} is ${fixture.marks} ${fixture.marks===1?"mark":"marks"})`));
  await expect(frame.locator(".mqb-auto-number-text")).toHaveText("1");
@@ -174,7 +174,7 @@ test("all 16 real legacy Foundation and Higher images are OCR-renumbered without
  test.setTimeout(180000);await page.setViewportSize({width:1600,height:1800});
  const legacy=ordered;
  const runtime=await openAssessment(page,legacy,false);
- await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();await ready(page);
+ await openBuilderMenu(page,".builder-clean-settings");await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();await ready(page);
  await expect(page.locator(".mqb-auto-number-text")).toHaveText(legacy.map((_,index)=>String(index+1)));
  const statements=legacy.map((fixture,index)=>`(Total for Question ${index+1} is ${fixture.marks} ${fixture.marks===1?"mark":"marks"})`);
  await expect(page.locator(".mqb-auto-total-text")).toHaveText(statements);
@@ -196,7 +196,7 @@ test("additional crops keep source positions aligned and accept an already-cropp
  test.setTimeout(120000);
  const short=fixtures.find(fixture=>fixture.id==="june-2022-1f-q01")!;
  await openAssessment(page,[reported,short],true,{[reported.id]:{left:10,right:3,top:0,bottom:2},[short.id]:{left:0,right:4,top:5,bottom:2}});
- await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();await ready(page);
+ await openBuilderMenu(page,".builder-clean-settings");await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();await ready(page);
  const questions=page.locator(".paper-question");
  await expect(questions.first().locator(".mqb-auto-number-mask")).toHaveCount(0);
  await expect(questions.first().locator(".mqb-auto-total-text")).toHaveText("(Total for Question 1 is 5 marks)");
@@ -214,7 +214,7 @@ test("additional crops keep source positions aligned and accept an already-cropp
 test("new publication PNG positions work automatically without database metadata or OCR",async({page},testInfo)=>{
  test.setTimeout(120000);
  const runtime=await openAssessment(page,[reported],"embedded");
- await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();await ready(page);
+ await openBuilderMenu(page,".builder-clean-settings");await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();await ready(page);
  await expect(page.locator(".mqb-auto-number-text")).toHaveText("1");
  await expect(page.locator(".mqb-auto-total-text")).toHaveText("(Total for Question 1 is 5 marks)");
  expect(runtime.ocrRequests(),"Source positions inside a new PNG should avoid OCR and a schema migration").toBe(0);
@@ -229,7 +229,7 @@ test("legacy multipart indices heading renumbers as question 1 in a five-questio
  await expect(frame).toHaveAttribute("data-image-state","ready");
  const before=await frame.screenshot();
  const originalPdf=await savePdf(page,testInfo,"multipart-original");
- await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();await ready(page);
+ await openBuilderMenu(page,".builder-clean-settings");await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();await ready(page);
  await expect(page.locator(".paper-question")).toHaveCount(5);
  await expect(page.locator(".paper-question .assessment-question-number")).toHaveText(chosen.map((_,i)=>`Question ${i+1}`));
  await expect(frame.locator(".mqb-auto-number-text")).toHaveText("1");
@@ -252,3 +252,9 @@ test("legacy multipart indices heading renumbers as question 1 in a five-questio
  await expect(page.locator(".mqb-auto-number-text")).toHaveText(["1","2","3","4","5"]);
  await expect(page.locator(".mqb-auto-total-text")).toHaveText(chosen.map((fixture,i)=>`(Total for Question ${i+1} is ${fixture.marks} ${fixture.marks===1?"mark":"marks"})`));
 });
+
+async function openBuilderMenu(page:import("@playwright/test").Page, selector:string){
+ const summary=page.locator(selector+">summary");
+ await summary.waitFor({state:"visible"});
+ if(await page.locator(selector).getAttribute("open")===null)await summary.click();
+}
