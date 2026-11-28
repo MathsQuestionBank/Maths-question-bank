@@ -850,7 +850,7 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
 .compact-bank-filters .cb-bottom select{margin-top:0;padding:8px 12px;border-radius:8px}
 .cb-bottom .cb-group>label:not(:first-child){margin:0}
 .cb-bottom .cb-group>label:first-child select{margin-top:6px}
-.cb-actions{margin-left:auto;gap:14px;align-self:flex-end}
+.cb-actions{margin-left:0;gap:14px;align-self:flex-end}
 .cb-text{background:transparent;border:0;padding:9px 4px}
 .cb-text:hover{text-decoration:underline}
 .cb-count{display:inline-block;margin-left:5px;background:#edf0f4;padding:2px 6px;border-radius:999px}
