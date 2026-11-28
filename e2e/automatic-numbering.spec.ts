@@ -147,15 +147,15 @@ test.beforeEach(async({},testInfo)=>test.skip(testInfo.project.name!=="chromium"
 test("source coordinates automatically replace real Edexcel numbers and totals across 16 layouts",async({page},testInfo)=>{
  test.setTimeout(180000);await page.setViewportSize({width:1600,height:1800});
  const runtime=await openAssessment(page,ordered,true);
- const frame=page.locator(".paper-question .mqb-cropped-image").first();
+ const frame=page.locator(".paper-question .assessment-source-image .mqb-cropped-image").first();
  await expect(frame).toHaveAttribute("data-image-state","ready");
  await frame.evaluate((element,width)=>(element as HTMLElement).style.width=width+"px",reported.layout.imageWidth);
  const before=await captureAlignedPreview(frame);await saveImage(testInfo,"q14-original-preview.png",before);
  const originalPdf=await savePdf(page,testInfo,"real-edexcel-original");
  await openBuilderMenu(page,".builder-clean-settings");await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();await ready(page);
  await expect(page.locator(".paper-question .assessment-question-number")).toHaveText(ordered.map((_,index)=>`Question ${index+1}`));
- await expect(page.locator(".mqb-auto-total-text")).toHaveText(ordered.map((fixture,index)=>`(Total for Question ${index+1} is ${fixture.marks} ${fixture.marks===1?"mark":"marks"})`));
- await expect(frame.locator(".mqb-auto-number-text")).toHaveText("1");
+ await expect(page.locator(".mqb-auto-total-text:visible")).toHaveText(ordered.map((fixture,index)=>`(Total for Question ${index+1} is ${fixture.marks} ${fixture.marks===1?"mark":"marks"})`));
+ await expect(frame.locator(".mqb-auto-number-text:visible")).toHaveText("1");
  const after=await captureAlignedPreview(frame);await saveImage(testInfo,"q14-renumbered-preview.png",after);
  const targets=[...reported.layout.numberRects,...reported.layout.totalRects.map(total=>total.rect)];
  const previewComparison=compareOutsideTargets(await pixelData(before),await pixelData(after),targets);
@@ -175,9 +175,9 @@ test("all 16 real legacy Foundation and Higher images are OCR-renumbered without
  const legacy=ordered;
  const runtime=await openAssessment(page,legacy,false);
  await openBuilderMenu(page,".builder-clean-settings");await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();await ready(page);
- await expect(page.locator(".mqb-auto-number-text")).toHaveText(legacy.map((_,index)=>String(index+1)));
+ await expect(page.locator(".mqb-auto-number-text:visible")).toHaveText(legacy.map((_,index)=>String(index+1)));
  const statements=legacy.map((fixture,index)=>`(Total for Question ${index+1} is ${fixture.marks} ${fixture.marks===1?"mark":"marks"})`);
- await expect(page.locator(".mqb-auto-total-text")).toHaveText(statements);
+ await expect(page.locator(".mqb-auto-total-text:visible")).toHaveText(statements);
  expect(runtime.ocrRequests(),"A real legacy bitmap must exercise self-hosted OCR").toBeGreaterThan(0);
  const pdf=await savePdf(page,testInfo,"real-legacy-q14-automatic");
  const raster=await renderPdfFirstImage(pdf,reported,page);
@@ -189,7 +189,7 @@ test("all 16 real legacy Foundation and Higher images are OCR-renumbered without
  await expect(page.locator(".builder-save-status")).toHaveText("Saved to your account");
  const requests=runtime.ocrRequests();await page.reload();await runtime.open();await ready(page);
  expect(runtime.ocrRequests(),"Successful image processing should be reused without starting OCR again").toBe(requests);
- await expect(page.locator(".mqb-auto-total-text")).toHaveText(statements);
+ await expect(page.locator(".mqb-auto-total-text:visible")).toHaveText(statements);
 });
 
 test("additional crops keep source positions aligned and accept an already-cropped-out number",async({page},testInfo)=>{
@@ -198,9 +198,9 @@ test("additional crops keep source positions aligned and accept an already-cropp
  await openAssessment(page,[reported,short],true,{[reported.id]:{left:10,right:3,top:0,bottom:2},[short.id]:{left:0,right:4,top:5,bottom:2}});
  await openBuilderMenu(page,".builder-clean-settings");await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();await ready(page);
  const questions=page.locator(".paper-question");
- await expect(questions.first().locator(".mqb-auto-number-mask")).toHaveCount(0);
- await expect(questions.first().locator(".mqb-auto-total-text")).toHaveText("(Total for Question 1 is 5 marks)");
- await expect(questions.nth(1).locator(".mqb-auto-number-text")).toHaveText("2");
+ await expect(questions.first().locator(".mqb-auto-number-mask:visible")).toHaveCount(0);
+ await expect(questions.first().locator(".mqb-auto-total-text:visible")).toHaveText("(Total for Question 1 is 5 marks)");
+ await expect(questions.nth(1).locator(".mqb-auto-number-text:visible")).toHaveText("2");
  const coverage=await questions.nth(1).evaluate(node=>{
   const frame=node.querySelector(".mqb-cropped-image")!.getBoundingClientRect(),cover=node.querySelector(".mqb-auto-number-mask")!.getBoundingClientRect();
   return {left:(cover.left-frame.left)/frame.width,top:(cover.top-frame.top)/frame.height};
@@ -215,8 +215,8 @@ test("new publication PNG positions work automatically without database metadata
  test.setTimeout(120000);
  const runtime=await openAssessment(page,[reported],"embedded");
  await openBuilderMenu(page,".builder-clean-settings");await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();await ready(page);
- await expect(page.locator(".mqb-auto-number-text")).toHaveText("1");
- await expect(page.locator(".mqb-auto-total-text")).toHaveText("(Total for Question 1 is 5 marks)");
+ await expect(page.locator(".mqb-auto-number-text:visible")).toHaveText("1");
+ await expect(page.locator(".mqb-auto-total-text:visible")).toHaveText("(Total for Question 1 is 5 marks)");
  expect(runtime.ocrRequests(),"Source positions inside a new PNG should avoid OCR and a schema migration").toBe(0);
  await savePdf(page,testInfo,"real-edexcel-png-embedded-source-positions");
 });
@@ -225,17 +225,25 @@ test("new publication PNG positions work automatically without database metadata
 test("legacy multipart indices heading renumbers as question 1 in a five-question assessment",async({page},testInfo)=>{
  test.setTimeout(180000);await page.setViewportSize({width:1600,height:1800});
  const chosen=[affected,...fixtures.slice(0,4)];const runtime=await openAssessment(page,chosen,false);
- const frame=page.locator(".paper-question .mqb-cropped-image").first();
+ const frame=page.locator(".paper-question .assessment-source-image .mqb-cropped-image").first();
  await expect(frame).toHaveAttribute("data-image-state","ready");
- // Use native image resolution for the pixel comparison, as in the other fixture.
- await frame.evaluate((element,width)=>(element as HTMLElement).style.width=width+"px",affected.layout.imageWidth);
+ // Wait for print analysis before capturing the screen rendition. Its full
+ // source image, including the footer, must still fit in the questions column.
+ await expect(page.locator(".paper-question .assessment-paged-image").first()).toHaveAttribute("data-pagination-state","ready");
+ const dimensions=await frame.evaluate(element=>{
+  const image=element.querySelector("img")!;
+  return {width:element.clientWidth,height:element.clientHeight,columnWidth:element.closest(".paper-row")!.clientWidth,
+   sourceRatio:image.naturalWidth/image.naturalHeight};
+ });
+ expect(dimensions.width).toBeLessThanOrEqual(dimensions.columnWidth);
+ expect(dimensions.height).toBeCloseTo(dimensions.width/dimensions.sourceRatio,0);
  const before=await captureAlignedPreview(frame);
  const originalPdf=await savePdf(page,testInfo,"multipart-original");
  await openBuilderMenu(page,".builder-clean-settings");await page.getByRole("checkbox",{name:/Hide original question numbers/}).check();await ready(page);
  await expect(page.locator(".paper-question")).toHaveCount(5);
  await expect(page.locator(".paper-question .assessment-question-number")).toHaveText(chosen.map((_,i)=>`Question ${i+1}`));
- await expect(frame.locator(".mqb-auto-number-text")).toHaveText("1");
- await expect(page.locator(".paper-question").first().locator(".mqb-auto-total-text")).toHaveText("(Total for Question 1 is 5 marks)");
+ await expect(frame.locator(".mqb-auto-number-text:visible")).toHaveText("1");
+ await expect(frame.locator(".mqb-auto-total-text")).toHaveText("(Total for Question 1 is 5 marks)");
  await expect(page.locator(".paper-question").first()).toContainText("2022_3H_Q14a, 2022_3H_Q14b");
  const after=await captureAlignedPreview(frame),regions=[...affected.layout.numberRects,...affected.layout.totalRects.map(t=>t.rect)];
  compareOutsideTargets(await pixelData(before),await pixelData(after),regions,5);
@@ -251,8 +259,8 @@ test("legacy multipart indices heading renumbers as question 1 in a five-questio
  await expect(page.locator(".builder-save-status")).toHaveText("Saved to your account");
  const requests=runtime.ocrRequests();await page.reload();await runtime.open();await ready(page);
  expect(runtime.ocrRequests()).toBe(requests);
- await expect(page.locator(".mqb-auto-number-text")).toHaveText(["1","2","3","4","5"]);
- await expect(page.locator(".mqb-auto-total-text")).toHaveText(chosen.map((fixture,i)=>`(Total for Question ${i+1} is ${fixture.marks} ${fixture.marks===1?"mark":"marks"})`));
+ await expect(page.locator(".mqb-auto-number-text:visible")).toHaveText(["1","2","3","4","5"]);
+ await expect(page.locator(".mqb-auto-total-text:visible")).toHaveText(chosen.map((fixture,i)=>`(Total for Question ${i+1} is ${fixture.marks} ${fixture.marks===1?"mark":"marks"})`));
 });
 
 async function openBuilderMenu(page:import("@playwright/test").Page, selector:string){
