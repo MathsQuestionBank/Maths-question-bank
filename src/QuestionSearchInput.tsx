@@ -1,14 +1,14 @@
 import {useEffect,useId,useMemo,useState} from "react";
 import {suggestQuestionSkills,type QuestionSkillIndex} from "./questionSkillSearch";
 
-export default function QuestionSearchInput({value,onChange,index}:{value:string;onChange:(value:string)=>void;index:QuestionSkillIndex}){
+export default function QuestionSearchInput({value,onChange,index,suggestionQuery=value,onChoose=onChange}:{value:string;onChange:(value:string)=>void;index:QuestionSkillIndex;suggestionQuery?:string;onChoose?:(value:string)=>void}){
  const id=useId();
  const [open,setOpen]=useState(false);
  const [active,setActive]=useState(-1);
- const suggestions=useMemo(()=>suggestQuestionSkills(value,index),[value,index]);
+ const suggestions=useMemo(()=>suggestQuestionSkills(suggestionQuery,index),[suggestionQuery,index]);
  const visible=open&&suggestions.length>0;
  useEffect(()=>setActive(-1),[value,index]);
- const choose=(label:string)=>{onChange(label);setOpen(false);setActive(-1);};
+ const choose=(label:string)=>{onChoose(label);setOpen(false);setActive(-1);};
  return <div className="cb-search-field">
   <input aria-label="Search questions, topics or skills" placeholder="Search questions, topics or skills…" value={value} role="combobox" aria-autocomplete="list" aria-expanded={visible} aria-controls={visible?id:undefined} aria-activedescendant={visible&&active>=0?id+"-"+active:undefined} autoComplete="off"
    onChange={e=>{onChange(e.target.value);setOpen(true);setActive(-1);}}
