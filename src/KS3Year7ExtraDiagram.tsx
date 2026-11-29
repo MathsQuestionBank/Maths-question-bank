@@ -35,13 +35,21 @@ function Venn({v}:{v:VennVisual}){
   <text x="25" y="39" fontSize="13" fill="currentColor">Total: {v.total??"?"}</text>
   <circle cx="225" cy="147" r="91" stroke="currentColor" strokeWidth="1.5" fill="none"/>
   <circle cx="329" cy="147" r="91" stroke="currentColor" strokeWidth="1.5" fill="none"/>
-  <text x="183" y="63" textAnchor="middle" fontSize="13" fill="currentColor">{v.left}</text>
-  <text x="370" y="63" textAnchor="middle" fontSize="13" fill="currentColor">{v.right}</text>
+  <text x="183" y="48" textAnchor="middle" fontSize="13" fill="currentColor">{v.left}</text>
+  <text x="370" y="48" textAnchor="middle" fontSize="13" fill="currentColor">{v.right}</text>
   {v.overlapLabel&&<text x="277" y="152" textAnchor="middle" fontSize="13" fill="currentColor">{v.overlapLabel}</text>}
   <text x="187" y="152" textAnchor="middle" fontSize="14" fill="currentColor">?</text>
   <text x="370" y="152" textAnchor="middle" fontSize="14" fill="currentColor">?</text>
   <text x="480" y="218" textAnchor="middle" fontSize="14" fill="currentColor">?</text>
  </svg>;
+}
+function captionLines(caption:string):string[]{
+  return caption.split(" ").reduce<string[]>((lines,word)=>{
+    const last=lines.length-1;
+    if(last<0||lines[last].length+word.length+1>30)lines.push(word);
+    else lines[last]+=" "+word;
+    return lines;
+  },[]);
 }
 function Pie({v}:{v:PieVisual}){
  const center=112,r=84;
@@ -57,7 +65,7 @@ function Pie({v}:{v:PieVisual}){
     <line x1={center} y1={center} x2={center} y2={center-r} stroke="currentColor" strokeWidth="1.1"/>
     <line x1={center} y1={center} x2={endX} y2={endY} stroke="currentColor" strokeWidth="1.1"/>
   </>}
-  {v.caption&&<text x="228" y="117" fontSize="12" fill="currentColor">{v.caption}</text>}
+  {v.caption&&captionLines(v.caption).map((line,i)=><text key={i} x="228" y={104+i*19} fontSize="12" fill="currentColor">{line}</text>)}
  </svg>;
 }
 function Geometry({v}:{v:GeometryVisual}){
@@ -91,13 +99,13 @@ function Geometry({v}:{v:GeometryVisual}){
   <text x="80" y="165" fontSize="11" fill="currentColor">Starting segment only — not to scale. Construct your own triangle.</text>
  </svg>;
  const angles=[32,90,145,180,250];
- return <svg className="ks3-visual-svg" viewBox="0 0 600 125" role="img" aria-label={v.label}>
+ return <svg className="ks3-visual-svg" viewBox="0 0 600 150" role="img" aria-label={v.label}>
   {angles.map((angle,i)=>{
    const cx=60+i*120,cy=73,theta=angle*Math.PI/180;
    return <g key={angle}>
     <path d={`M ${cx+35} ${cy} L ${cx} ${cy} L ${cx+35*Math.cos(theta)} ${cy-35*Math.sin(theta)}`}
       fill="none" stroke="currentColor" strokeWidth="1.5"/>
-    <text x={cx} y="111" textAnchor="middle" fontSize="13" fill="currentColor">{angle}°</text>
+    <text x={cx} y="132" textAnchor="middle" fontSize="13" fill="currentColor">{angle}°</text>
    </g>;
   })}
   <text x="8" y="14" fontSize="11" fill="currentColor">Illustrations not to scale; use the labelled angle sizes</text>
