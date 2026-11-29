@@ -2,7 +2,7 @@ import type {Year8Question} from "./ks3Year8OpeningQuestions";
 /** Original second-set practice for Year 8 units 8.5–8.8 (all department mini-phases). */
 export const year8DeepPractice5to8:Year8Question[]=[
   {
-    "id": "ks3-extra-8-5-1-1",
+    "id": "ks3-phase-8-5-1-4",
     "year": 8,
     "unit": "8.5",
     "topic": "Representing data",
@@ -15,7 +15,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-5-1-2",
+    "id": "ks3-phase-8-5-1-5",
     "year": 8,
     "unit": "8.5",
     "topic": "Representing data",
@@ -28,7 +28,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-5-1-3",
+    "id": "ks3-phase-8-5-1-6",
     "year": 8,
     "unit": "8.5",
     "topic": "Representing data",
@@ -41,7 +41,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-5-2-1",
+    "id": "ks3-phase-8-5-2-4",
     "year": 8,
     "unit": "8.5",
     "topic": "Representing data",
@@ -54,7 +54,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-5-2-2",
+    "id": "ks3-phase-8-5-2-5",
     "year": 8,
     "unit": "8.5",
     "topic": "Representing data",
@@ -67,7 +67,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-5-2-3",
+    "id": "ks3-phase-8-5-2-6",
     "year": 8,
     "unit": "8.5",
     "topic": "Representing data",
@@ -80,7 +80,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-5-3-1",
+    "id": "ks3-phase-8-5-3-4",
     "year": 8,
     "unit": "8.5",
     "topic": "Representing data",
@@ -93,7 +93,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-5-3-2",
+    "id": "ks3-phase-8-5-3-5",
     "year": 8,
     "unit": "8.5",
     "topic": "Representing data",
@@ -106,7 +106,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-5-3-3",
+    "id": "ks3-phase-8-5-3-6",
     "year": 8,
     "unit": "8.5",
     "topic": "Representing data",
@@ -119,7 +119,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-5-4-1",
+    "id": "ks3-phase-8-5-4-4",
     "year": 8,
     "unit": "8.5",
     "topic": "Representing data",
@@ -132,7 +132,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-5-4-2",
+    "id": "ks3-phase-8-5-4-5",
     "year": 8,
     "unit": "8.5",
     "topic": "Representing data",
@@ -145,7 +145,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-5-4-3",
+    "id": "ks3-phase-8-5-4-6",
     "year": 8,
     "unit": "8.5",
     "topic": "Representing data",
@@ -158,7 +158,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-6-1-1",
+    "id": "ks3-phase-8-6-1-4",
     "year": 8,
     "unit": "8.6",
     "topic": "Tables and probability",
@@ -171,7 +171,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-6-1-2",
+    "id": "ks3-phase-8-6-1-5",
     "year": 8,
     "unit": "8.6",
     "topic": "Tables and probability",
@@ -184,7 +184,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-6-1-3",
+    "id": "ks3-phase-8-6-1-6",
     "year": 8,
     "unit": "8.6",
     "topic": "Tables and probability",
@@ -197,7 +197,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-6-2-1",
+    "id": "ks3-phase-8-6-2-4",
     "year": 8,
     "unit": "8.6",
     "topic": "Tables and probability",
@@ -210,7 +210,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-6-2-2",
+    "id": "ks3-phase-8-6-2-5",
     "year": 8,
     "unit": "8.6",
     "topic": "Tables and probability",
@@ -223,7 +223,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-6-2-3",
+    "id": "ks3-phase-8-6-2-6",
     "year": 8,
     "unit": "8.6",
     "topic": "Tables and probability",
@@ -236,7 +236,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-6-3-1",
+    "id": "ks3-phase-8-6-3-4",
     "year": 8,
     "unit": "8.6",
     "topic": "Tables and probability",
@@ -249,7 +249,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-6-3-2",
+    "id": "ks3-phase-8-6-3-5",
     "year": 8,
     "unit": "8.6",
     "topic": "Tables and probability",
@@ -262,7 +262,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-6-3-3",
+    "id": "ks3-phase-8-6-3-6",
     "year": 8,
     "unit": "8.6",
     "topic": "Tables and probability",
@@ -275,7 +275,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-7-1-1",
+    "id": "ks3-phase-8-7-1-4",
     "year": 8,
     "unit": "8.7",
     "topic": "Brackets, equations and inequalities",
@@ -288,7 +288,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-7-1-2",
+    "id": "ks3-phase-8-7-1-5",
     "year": 8,
     "unit": "8.7",
     "topic": "Brackets, equations and inequalities",
@@ -301,7 +301,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-7-1-3",
+    "id": "ks3-phase-8-7-1-6",
     "year": 8,
     "unit": "8.7",
     "topic": "Brackets, equations and inequalities",
@@ -314,7 +314,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-7-2-1",
+    "id": "ks3-phase-8-7-2-4",
     "year": 8,
     "unit": "8.7",
     "topic": "Brackets, equations and inequalities",
@@ -327,7 +327,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-7-2-2",
+    "id": "ks3-phase-8-7-2-5",
     "year": 8,
     "unit": "8.7",
     "topic": "Brackets, equations and inequalities",
@@ -340,7 +340,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-7-2-3",
+    "id": "ks3-phase-8-7-2-6",
     "year": 8,
     "unit": "8.7",
     "topic": "Brackets, equations and inequalities",
@@ -353,7 +353,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-7-3-1",
+    "id": "ks3-phase-8-7-3-4",
     "year": 8,
     "unit": "8.7",
     "topic": "Brackets, equations and inequalities",
@@ -366,7 +366,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-7-3-2",
+    "id": "ks3-phase-8-7-3-5",
     "year": 8,
     "unit": "8.7",
     "topic": "Brackets, equations and inequalities",
@@ -379,7 +379,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-7-3-3",
+    "id": "ks3-phase-8-7-3-6",
     "year": 8,
     "unit": "8.7",
     "topic": "Brackets, equations and inequalities",
@@ -392,7 +392,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-7-4-1",
+    "id": "ks3-phase-8-7-4-4",
     "year": 8,
     "unit": "8.7",
     "topic": "Brackets, equations and inequalities",
@@ -405,7 +405,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-7-4-2",
+    "id": "ks3-phase-8-7-4-5",
     "year": 8,
     "unit": "8.7",
     "topic": "Brackets, equations and inequalities",
@@ -418,7 +418,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-7-4-3",
+    "id": "ks3-phase-8-7-4-6",
     "year": 8,
     "unit": "8.7",
     "topic": "Brackets, equations and inequalities",
@@ -431,7 +431,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-8-1-1",
+    "id": "ks3-phase-8-8-1-4",
     "year": 8,
     "unit": "8.8",
     "topic": "Sequences",
@@ -444,7 +444,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-8-1-2",
+    "id": "ks3-phase-8-8-1-5",
     "year": 8,
     "unit": "8.8",
     "topic": "Sequences",
@@ -457,20 +457,20 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-8-1-3",
+    "id": "ks3-phase-8-8-1-6",
     "year": 8,
     "unit": "8.8",
     "topic": "Sequences",
     "step": "Compare two sequence rules",
     "difficulty": "Challenge",
     "marks": 4,
-    "prompt": "Sequence A starts 4 and increases by 5. Sequence B has nth term 3n+10. Find the first position where B exceeds A.",
-    "solution": "A nth term=5n−1. B=3n+10. B>A when 3n+10>5n−1, so n<5.5; first position n=1 (B=13>A=4).",
-    "scaffold": "Compare the sequences starting at n=1; read 'first' carefully.",
+    "prompt": "Sequence A starts 4 and increases by 5. Sequence B has nth term 3n+10. Find the first position where A exceeds B.",
+    "solution": "A nth term=5n−1. B=3n+10. A>B when 5n−1>3n+10, so 2n>11; first position n=6 (A=29, B=28).",
+    "scaffold": "Compare the nth terms and find the smallest whole-number n satisfying the inequality.",
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-8-2-1",
+    "id": "ks3-phase-8-8-2-4",
     "year": 8,
     "unit": "8.8",
     "topic": "Sequences",
@@ -483,7 +483,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-8-2-2",
+    "id": "ks3-phase-8-8-2-5",
     "year": 8,
     "unit": "8.8",
     "topic": "Sequences",
@@ -496,7 +496,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-8-2-3",
+    "id": "ks3-phase-8-8-2-6",
     "year": 8,
     "unit": "8.8",
     "topic": "Sequences",
@@ -509,7 +509,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-8-3-1",
+    "id": "ks3-phase-8-8-3-4",
     "year": 8,
     "unit": "8.8",
     "topic": "Sequences",
@@ -522,7 +522,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-8-3-2",
+    "id": "ks3-phase-8-8-3-5",
     "year": 8,
     "unit": "8.8",
     "topic": "Sequences",
@@ -535,7 +535,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "rights": "original"
   },
   {
-    "id": "ks3-extra-8-8-3-3",
+    "id": "ks3-phase-8-8-3-6",
     "year": 8,
     "unit": "8.8",
     "topic": "Sequences",
