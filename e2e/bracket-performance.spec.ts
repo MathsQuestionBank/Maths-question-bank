@@ -104,3 +104,23 @@ test("search autocomplete supports keyboard selection and dismissal",async({page
  await input.fill("double brackets");await expect(suggestions).toBeVisible();
  await input.press("Escape");await expect(suggestions).toHaveCount(0);
 });
+
+test("natural search filters work with manual controls and autocomplete",async({page})=>{
+ await openBracketFixture(page,false);
+ const input=page.getByRole("combobox",{name:"Search questions, topics or skills"});
+ const cards=page.locator(".v62-result-card");
+ await input.fill("Foundation non-calculator double brackets");
+ await expect(cards).toHaveCount(5);
+ await expect(page.getByRole("group",{name:"Tier",exact:true}).getByRole("button",{name:"Foundation",exact:true})).toHaveAttribute("aria-pressed","true");
+ await expect(page.getByRole("button",{name:"Remove search filter Non-calculator",exact:true})).toBeVisible();
+ await input.press("ArrowDown");await input.press("Enter");
+ await expect(input).toHaveValue("Foundation non-calculator Expand double brackets and simplify");
+ await expect(cards).toHaveCount(5);
+ await page.getByRole("button",{name:"Remove search filter Non-calculator",exact:true}).click();
+ await expect(input).toHaveValue("Foundation Expand double brackets and simplify");
+ await page.getByRole("group",{name:"Tier",exact:true}).getByRole("button",{name:"All",exact:true}).click();
+ await expect(input).toHaveValue("Expand double brackets and simplify");
+ await page.getByRole("button",{name:"Reset",exact:true}).click();
+ await expect(input).toHaveValue("");
+ await expect(cards).toHaveCount(23);
+});
