@@ -26,7 +26,7 @@ describe("Year 8 complete differentiated scheme resources",()=>{
   const levels=["Accessible","Developing","Challenge"];
   for(const phase of year8DepartmentMiniSteps){
    const qs=all.filter(q=>year8QuestionPhaseId(q.id)===phase.id);
-   expect(qs.length,phase.id).toBeGreaterThanOrEqual(3);
+   expect(qs.length,phase.id).toBeGreaterThanOrEqual(6);
    expect(new Set(qs.map(q=>q.difficulty)),phase.id).toEqual(new Set(levels));
    expect(qs.every(q=>q.unit===phase.unit&&q.year===8&&q.rights==="original"&&q.prompt.length>=12&&q.solution.length>=3&&q.scaffold.length>=12),phase.id).toBe(true);
   }
