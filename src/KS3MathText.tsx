@@ -31,11 +31,30 @@ export function parseKS3MathText(source:string):KS3MathToken[]{
   if(last<source.length)tokens.push({type:"text",value:source.slice(last)});
   return tokens.length?tokens:[{type:"text",value:source}];
 }
+function renderOrdinaryMath(value:string,keyPrefix:string):ReactNode{
+ return parseKS3MathText(value).map((part,i)=>part.type==="text"
+  ?<span key={keyPrefix+i}>{part.value}</span>
+  :<span key={keyPrefix+i} className="ks3-math-fraction" role="math" aria-label={`${part.numerator} over ${part.denominator}`}>
+    <span className="ks3-math-fraction-numerator" aria-hidden="true">{part.numerator}</span>
+    <span className="ks3-math-fraction-denominator" aria-hidden="true">{part.denominator}</span>
+   </span>);
+}
+/** Preserve regular inline stacked fractions, but render a parenthesised fractional
+ * power such as 16^(3/4) as an actual raised stacked exponent. */
 export default function KS3MathText({text}:{text:string}):ReactNode{
-  return parseKS3MathText(text).map((part,i)=>part.type==="text"
-    ?<span key={i}>{part.value}</span>
-    :<span key={i} className="ks3-math-fraction" role="math" aria-label={`${part.numerator} over ${part.denominator}`}>
-      <span className="ks3-math-fraction-numerator" aria-hidden="true">{part.numerator}</span>
-      <span className="ks3-math-fraction-denominator" aria-hidden="true">{part.denominator}</span>
-     </span>);
+ const tokens:ReactNode[]=[];
+ const powers=/(\\d+(?:\\.\\d+)?)\\^\\((\\d+)\\/(\\d+)\\)/g;
+ let last=0,index=0;
+ for(const match of text.matchAll(powers)){
+  const start=match.index??0;
+  if(start>last)tokens.push(<span key={`before-${index}`}>{renderOrdinaryMath(text.slice(last,start),`a-${index}-`)}</span>);
+  tokens.push(<span key={`power-${index}`} className="ks3-math-power" role="math" aria-label={`${match[1]} to the power of ${match[2]} over ${match[3]}`}>
+   <span className="ks3-math-power-base" aria-hidden="true">{match[1]}</span><sup className="ks3-math-fraction-exponent" aria-hidden="true">
+    {renderOrdinaryMath(`${match[2]}/${match[3]}`,`e-${index}-`)}
+   </sup>
+  </span>);
+  last=start+match[0].length;index++;
+ }
+ if(last<text.length)tokens.push(<span key="tail">{renderOrdinaryMath(text.slice(last),"tail-")}</span>);
+ return tokens.length?tokens:renderOrdinaryMath(text,"simple-");
 }
