@@ -4,7 +4,8 @@ import {year7OriginalQuestions} from "./ks3OriginalYear7Questions";
 import {year7ReasoningExpansion} from "./ks3Year7ReasoningExpansion";
 import {year7MiniStepQuestions} from "./ks3Year7DepartmentMiniSteps";
 import {year7StepPacks} from "./ks3Year7StepPacks";
-const all=[...year7OriginalQuestions,...year7ReasoningExpansion,...year7MiniStepQuestions,...year7StepPacks];
+import {year7EqualityFdpPacks} from "./ks3Year7EqualityFdpPacks";
+const all=[...year7OriginalQuestions,...year7ReasoningExpansion,...year7MiniStepQuestions,...year7StepPacks,...year7EqualityFdpPacks];
 describe("KS3 visual assets for Sequences and Algebra",()=>{
  it("each asset belongs to a real question and has a useful accessible description",()=>{
   const known=new Set(all.map(q=>q.id));
