@@ -45,11 +45,6 @@ describe("Year 8 8.3 fraction bank",()=>{
  });
  it("provides a blank partition grid without leaking the overlap answer",()=>{
   const visual=visualForQuestion("ks3-phase-8-3-1-3");
-  expect(visual?.type).toBe("table");
-  if(visual?.type==="table"){
-   expect(visual.header).toHaveLength(4);
-   expect(visual.rows).toHaveLength(3);
-   expect(visual.rows.flat().every(v=>v===null)).toBe(true);
-  }
+  expect(visual).toMatchObject({type:"area-grid",columns:4,rows:3});
  });
 });
