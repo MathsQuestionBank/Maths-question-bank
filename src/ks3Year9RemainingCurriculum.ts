@@ -1,6 +1,7 @@
+import {year9ExactObjectives} from "./ks3Year9ExactObjectives";
 import type {Year9Unit} from "./ks3Year9Curriculum";
 /** Phase intentions and first matching learning objective transcribed from the school's 2026-27 workbook. Additional objectives are retained in the workbook and can be expanded in subsequent review; these are not exhaustive lists. */
-export const year9RemainingCurriculum:Year9Unit[]=[
+const year9RemainingCurriculumSource:Year9Unit[]=[
   {
     "code": "9.2",
     "topic": "Forming and solving equations",
@@ -514,3 +515,6 @@ export const year9RemainingCurriculum:Year9Unit[]=[
     ]
   }
 ];
+
+/** Attach the complete original workbook objectives to every teaching phase. */
+export const year9RemainingCurriculum:Year9Unit[]=year9RemainingCurriculumSource.map(u=>({...u,phases:u.phases.map(p=>({...p,objectives:year9ExactObjectives[p.id]??p.objectives}))}));
