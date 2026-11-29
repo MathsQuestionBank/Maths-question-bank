@@ -11,7 +11,7 @@ export function buildQuestionSkillIndex(questions:BankQuestion[]) {
   const old=names.get(skill.id),order=(s:string)=>(s===s.toUpperCase()?"1":"0")+s;
   if(!old||order(skill.label).localeCompare(order(old),"en-GB")<0)names.set(skill.id,skill.label);
  }
- return {memberships,originals,labels:[...names.values()].sort((a,b)=>a.localeCompare(b))};
+ return {memberships,originals,names,labels:[...names.values()].sort((a,b)=>a.localeCompare(b))};
 }
 export type QuestionSkillIndex=ReturnType<typeof buildQuestionSkillIndex>;
 export function matchesQuestionSkill(q:BankQuestion,selected:string,index:QuestionSkillIndex) {
@@ -62,6 +62,43 @@ function oneEdit(a:string,b:string){
  let i=0;while(i<short.length&&short[i]===long[i])i++;
  return short.slice(i)===long.slice(i+1);
 }
+const normalizedFamilies=gcseSearchFamilies.map(group=>group.map(normalize));
+const familyIndex=new Map<string,string[]>();
+for(const group of normalizedFamilies)for(const term of group)familyIndex.set(term,[...(familyIndex.get(term)||[]),...group]);
+function searchAliases(term:string):string[]{
+ const family=familyIndex.get(term)||[];
+ const qualified=/\b(simultaneous linear|simultaneous quadratic|linear and quadratic|sine graph|cosine graph|tangent graph|interior angles|exterior angles|compound interest|percentage depreciation|instantaneous acceleration|upper bound|lower bound|positive correlation|negative correlation|rounding to decimal places|rounding to significant figures|rounding whole numbers|non monic quadratic|sector area)\b/.test(term);
+ const extra=qualified?[]:family;
+ const aliases=vocabulary.find(group=>group.includes(term))||[];
+ // Broad similarity queries may retrieve the family; specific triangle/solid queries must retain their qualifiers.
+ const broad=term==="similar"||term==="similarity"||term==="similar shapes"||term==="similar figures";
+ const alternatives=aliases[0]==="similarity"&&!broad?[]:aliases;
+ return [...new Set([...alternatives,...extra].filter(Boolean))];
+}
+/** Rank existing skill labels, not invented categories. No question/image requests. */
+export function suggestQuestionSkills(query:string,index:QuestionSkillIndex,limit=12):string[]{
+ const term=normalize(query);if(!term)return [];
+ const bracket=bracketSearchIntent(query);
+ const exact=resolveInsightSkill(query);
+ const aliases=searchAliases(term);
+ // Only expand incomplete vocabulary when no complete family has matched.
+ const partial=term.length>=3&&!aliases.length&&!primeFactorTerms.includes(term)&&!familyIndex.has(term)&&!vocabulary.some(group=>group.includes(term))
+  ? [...gcseSearchFamilies,...vocabulary,[...primeFactorTerms]].filter(group=>group.some(alias=>normalize(alias).startsWith(term))).flatMap(group=>group.map(normalize))
+  : [];
+ return [...index.names].map(([id,label])=>{
+  const fields=[label,...(index.originals.get(id)||[])].map(normalize);
+  const prime=primeFactorScore(term,fields);
+  let score=0;
+  if(bracket)score=id===bracket.id?100:0;
+  else if(prime!==null)score=prime;
+  else if(id===exact.id)score=100;
+  else if(fields.some(f=>contains(f,term)))score=90;
+  else if(fields.some(f=>f.includes(term)))score=80;
+  else if(aliases.some(alias=>fields.some(f=>contains(f,alias))))score=75;
+  else if(partial.some(alias=>fields.some(f=>contains(f,alias))))score=55;
+  return {label,score};
+ }).filter(item=>item.score>0).sort((a,b)=>b.score-a.score||a.label.localeCompare(b.label,"en-GB")).slice(0,limit).map(item=>item.label);
+}
 export function questionKeywordScore(q:BankQuestion,query:string,index:QuestionSkillIndex){
  const raw=query.trim();if(!raw)return 1;
  const memberships=index.memberships.get(q.id)||[];
@@ -76,14 +113,7 @@ export function questionKeywordScore(q:BankQuestion,query:string,index:QuestionS
  if(fields.some(f=>f===term))return 100;
  if(fields.some(f=>contains(f,term)))return 90;
  // Only expand an entire query, not a fragment of a more specific skill.
- const families=gcseSearchFamilies.filter(group=>group.some(alias=>normalize(alias)===term));
- const qualified=/\b(simultaneous linear|simultaneous quadratic|linear and quadratic|sine graph|cosine graph|tangent graph|interior angles|exterior angles|compound interest|percentage depreciation|instantaneous acceleration|upper bound|lower bound|positive correlation|negative correlation|rounding to decimal places|rounding to significant figures|rounding whole numbers|non monic quadratic|sector area)\b/.test(term);
- const extra=qualified?[]:families.flatMap(group=>group.map(normalize));
- const aliases=vocabulary.find(group=>group.includes(term))||[];
- // Broad similarity queries may retrieve the family; specific triangle/solid queries must retain their qualifiers.
- const broad=term==="similar"||term==="similarity"||term==="similar shapes"||term==="similar figures";
- const alternatives=aliases[0]==="similarity"&&!broad?[]:aliases;
- if([...alternatives,...extra].some(alias=>alias&&fields.some(f=>contains(f,alias))))return 75;
+ if(searchAliases(term).some(alias=>fields.some(f=>contains(f,alias))))return 75;
  const tokens=words(term);
  if(fields.some(f=>tokens.every(t=>words(f).includes(t))))return 65;
  if(fields.some(f=>f.includes(term))||memberships.some(skill=>insightSkillMatchesText(skill,raw,index.originals.get(skill.id))))return 55;

@@ -1046,3 +1046,9 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
  .ks3-geometry-diagram{max-height:79mm!important;overflow:visible!important}
  .ks3-geometry-diagram .ks3-angle-unknown{fill:#000!important}
 }
+
+.cb-search-field{position:relative;flex:1;min-width:0;display:flex}
+.cb-suggestions{position:absolute;top:calc(100% + 5px);left:0;right:0;z-index:30;list-style:none;margin:0;padding:5px;background:#fff;color:#172033;border:1px solid #dbe2eb;border-radius:12px;box-shadow:0 8px 24px #17203322;max-height:260px;overflow:auto}
+.cb-suggestions li{padding:9px 12px;border-radius:7px;font-size:14px;line-height:1.4;cursor:pointer;overflow-wrap:anywhere}
+.cb-suggestions li:hover,.cb-suggestions li[aria-selected=true]{background:#edf3fa}
+@media(max-width:650px){.cb-search-field{flex-basis:100%}}

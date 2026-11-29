@@ -1,6 +1,6 @@
 import {describe,it,expect} from "vitest";
 import type {BankQuestion} from "./questionData";
-import {buildQuestionSkillIndex,matchesQuestionKeywords,questionKeywordScore} from "./questionSkillSearch";
+import {buildQuestionSkillIndex,matchesQuestionKeywords,questionKeywordScore,suggestQuestionSkills} from "./questionSkillSearch";
 const q=(id:string,extra:Partial<BankQuestion>={}):BankQuestion=>({id,sourceId:`EDX-F-JUNE2022-1F-Q${id}`,questionNumber:id,examBoard:"Edexcel",paperCode:"1F",topic:"Algebra",skill:"Expanding brackets",tier:"Foundation",sourceTier:"Foundation",calculator:false,sourceCalculator:false,grade:4,marks:2,series:"June 2022",ao:"AO1",challenge:"Standard",prompt:"",answer:"",tags:[],gradePerformance:{4:90},questionPath:`${id}/q.png`,markSchemePath:`${id}/m.png`,imageCrops:{question:{top:0,bottom:0,left:0,right:0},mark:{top:0,bottom:0,left:0,right:0}},cropReview:{question:"approved",mark:"approved"},...extra});
 describe("mathematical keyword search",()=>{
  const all=[q("1",{skill:"Complete a formal geometric proof of similarity of two given triangles"}),q("2",{skill:"Relationships between lengths, areas and volumes in similar figures"}),q("3",{skill:"Congruent triangles"}),q("4",{skill:"Calculate the highest common factor"}),q("5",{skill:"Trigonometry in right angled triangles"})];
@@ -58,4 +58,26 @@ describe("GCSE teacher vocabulary",()=>{
  it("does not confuse probability trees with frequency trees",()=>{expect(matches("probability tree diagrams")).not.toContain("118");expect(matches("frequency tree diagrams")).not.toContain("117");});
  it("broad bounds searches include error intervals",()=>expect(matches("bounds")).toEqual(expect.arrayContaining(["110","112"])));
  it("preserves explicit sine and tangent graph queries",()=>{expect(matches("sine graph")).not.toContain("122");expect(matches("tangent graph")).not.toContain("121");});
+});
+
+describe("teacher autocomplete",()=>{
+ const labels=["Express a number as a product of prime factors","Find an LCM from prime factorisations","Complete a prime factor tree","Factorise a quadratic expression","Calculate an original price from a percentage decrease","Draw a histogram with unequal class intervals","Draw a frequency polygon from grouped data","Sketch the sine graph","Sketch a tangent graph and its asymptotes"];
+ const index=buildQuestionSkillIndex(labels.map((skill,i)=>q(String(201+i),{skill})));
+ it("suggests existing prime factor skills in relevance order",()=>{
+  const result=suggestQuestionSkills("prime factorisation",index);
+  expect(result).toEqual(expect.arrayContaining(labels.slice(0,3)));
+  expect(result.indexOf(labels[0])).toBeLessThan(result.indexOf(labels[1]));
+  expect(result).not.toContain(labels[3]);
+ });
+ it("supports partial aliases and nonliteral vocabulary",()=>{
+  expect(suggestQuestionSkills("reverse perc",index)).toContain(labels[4]);
+  expect(suggestQuestionSkills("frequency density",index)).toContain(labels[5]);
+  expect(suggestQuestionSkills("frequency density",index)).not.toContain(labels[6]);
+ });
+ it("retains specific skill intent and limits the menu",()=>{
+  expect(suggestQuestionSkills("sine graph",index)).toContain(labels[7]);
+  expect(suggestQuestionSkills("sine graph",index)).not.toContain(labels[8]);
+  expect(suggestQuestionSkills("prime factorisation",index,1)).toHaveLength(1);
+  expect(suggestQuestionSkills("",index)).toEqual([]);
+ });
 });
