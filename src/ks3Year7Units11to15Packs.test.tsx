@@ -87,7 +87,7 @@ describe("Year 7 final 7.11–7.15 differentiated packs",()=>{
   for(const id of ["ks3-step-pack-7-12-1-developing","ks3-step-pack-7-12-1-challenge","ks3-step-pack-7-12-2-accessible","ks3-step-pack-7-12-2-challenge"]){
    const markup=renderToStaticMarkup(<KS3Year7LateGeometry visual={ks3LateGeometryVisuals[id]}/>);
    expect(markup).toContain("x°");
-   expect((markup.match(/stroke-width="2(?:\\.2)?"/g)??[]).length).toBeGreaterThanOrEqual(2);
+   expect((markup.match(/stroke-width="2(?:[.]2)?"/g)??[]).length).toBeGreaterThanOrEqual(2);
   }
  });
 });
