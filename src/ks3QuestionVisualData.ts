@@ -64,7 +64,7 @@ const V:Record<string,KS3QuestionVisual>={
  "ks3-step-pack-7-11-3-developing":table("Polygon properties",["Shape","Straight sides","Vertices"],[["Unnamed polygon",6,6]]),
  "ks3-step-pack-7-11-4-accessible":{type:"geometry",kind:"construction",label:"Seven centimetre starting segment AB; construct the missing two sides with a compass"},
  "ks3-step-pack-7-11-4-challenge":table("Investigate side lengths",["Length 1","Length 2","Length 3"],[["4 cm","6 cm","11 cm"]]),
- "ks3-step-pack-7-11-5-accessible":table("Survey frequencies for a pie chart",["Travel","Bus","Walking","Cycling"],[["Pupils",5,10,5]]),
+ "ks3-step-pack-7-11-5-accessible":{type:"pie",blank:true,label:"Blank full circle ready for bus, walking and cycling sectors",caption:"20 pupils · Bus 5 · Walking 10 · Cycling 5"},
  "ks3-step-pack-7-11-5-developing":table("Survey frequencies and missing sector angles",["Activity","Frequency","Pie sector"],[["Football",15,null],["Basketball",20,null],["Swimming",null,null],["Total",60,"360°"]]),
  // 7.13 Place-value patterns and mental-strategy tables.
  "ks3-step-pack-7-13-2-accessible":table("Scale a known fact",["Fact","Product"],[["7 × 8",56],["70 × 8",null],["7 × 0.8",null]]),
