@@ -3,7 +3,7 @@ import JSZip from "jszip";
 import {buildGradeBoundaryWorkbook} from "./gradeBoundaryWorkbook";
 import type {BankQuestion} from "./questionData";
 import type {AssessmentGroup} from "./assessmentGroups";
-const q={id:"a",tier:"Higher",series:"June 2024",paperCode:"1H",questionNumber:"Q01",examBoard:"Edexcel",marks:4,skill:"Ratio & proportion",boundaryPerformance:{raw:{"9":3.8,"8":3.2},tier:"Higher",series:"June 2024",paper:"1H",question:"Q1",marks:4,common:false}} as BankQuestion;
+const q:BankQuestion={id:"a",topic:"Ratio",grade:0,calculator:false,ao:"AO1",challenge:"Standard",prompt:"Test question",answer:"Test answer",tags:[],gradePerformance:{},imageCrops:{question:{top:0,right:0,bottom:0,left:0},mark:{top:0,right:0,bottom:0,left:0}},cropReview:{question:"unreviewed",mark:"unreviewed"},tier:"Higher",series:"June 2024",paperCode:"1H",questionNumber:"Q01",examBoard:"Edexcel",marks:4,skill:"Ratio & proportion",boundaryPerformance:{raw:{"9":3.8,"8":3.2},tier:"Higher",series:"June 2024",paper:"1H",question:"Q1",marks:4,common:false}};
 const group={key:"a",question:q,parts:[q],marks:4,label:"Q1"} as AssessmentGroup;
 describe("boundary Excel export",()=>{
  it("includes raw data, exact midpoint, and formulas with incomplete data guards",async()=>{
