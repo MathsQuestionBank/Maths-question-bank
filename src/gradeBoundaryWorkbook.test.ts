@@ -56,4 +56,14 @@ describe("boundary Excel export",()=>{
   expect(sheet).toContain('NOT(ISBLANK(B3))');
   expect(sheet).toContain('MOD(B3,1)=0');
  });
+ it("embeds stable IDs and versioned column references in QLA exports",async()=>{
+ const zip=await JSZip.loadAsync(await buildGradeBoundaryWorkbook([group],[q],"Higher","Test",true,12));
+ const manifest=await zip.file("xl/worksheets/sheet4.xml")!.async("string");
+ expect(manifest).toContain("MQB QLA schema");
+ expect(manifest).toContain("Student rows");
+ expect(manifest).toContain("Question ID");
+ expect(manifest).toContain('r="B6"');
+ expect(manifest).toContain(">a</t>");
+ expect(manifest).toContain("Q1 · Ratio &amp; proportion");
+ });
 });
