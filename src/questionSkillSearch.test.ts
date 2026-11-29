@@ -11,3 +11,42 @@ describe("mathematical keyword search",()=>{
  it("recognises common abbreviations",()=>{expect(matches("HCF")).toEqual(["4"]);expect(matches("trig")).toEqual(["5"]);});
  it("recognises a single transposed letter",()=>{expect(matches("similairty")).toContain("1");});
 });
+
+describe("GCSE teacher vocabulary",()=>{
+ const all=[
+ q("101",{skill:"Round to two significant figures"}),
+ q("102",{skill:"Calculate an original price from a percentage decrease"}),
+ q("103",{skill:"Compare unit prices for best value"}),
+ q("104",{skill:"Apply index laws to algebraic terms"}),
+ q("105",{skill:"Rationalise a surd denominator"}),
+ q("106",{skill:"Evaluate a number machine"}),
+ q("107",{skill:"Draw a box plot from summary statistics"}),
+ q("108",{skill:"Estimate an interquartile range"}),
+ q("109",{skill:"Draw a histogram with unequal class intervals"}),
+ q("110",{skill:"Calculate a lower bound for a quotient"}),
+ q("111",{skill:"Draw a frequency polygon from grouped data"}),
+ q("112",{skill:"Complete an error interval after rounding"}),
+ q("113",{skill:"Find an angle using right-triangle trigonometry"}),
+ q("114",{skill:"Describe correlation on a scatter graph"}),
+ q("115",{skill:"Draw an ordered stem-and-leaf diagram"}),
+ q("116",{skill:"Use the product rule for counting"}),
+ q("117",{skill:"Complete an independent-events probability tree"}),
+ q("118",{skill:"Complete a frequency tree"}),
+ q("119",{skill:"Solve simultaneous linear and quadratic equations"}),
+ q("120",{skill:"Solve simultaneous linear equations"}),
+ q("121",{skill:"Sketch the sine graph"}),
+ q("122",{skill:"Sketch a tangent graph and its asymptotes"})
+ ];
+ const index=buildQuestionSkillIndex(all);
+ const matches=(term:string)=>all.filter(item=>matchesQuestionKeywords(item,term,index)).map(item=>item.id);
+ it.each([
+ ["sig figs","101"],["reverse percentages","102"],["best buys","103"],["laws of indices","104"],
+ ["rationalising the denominator","105"],["function machine","106"],["box and whisker plot","107"],
+ ["IQR","108"],["frequency density","109"],["limits of accuracy","110"],
+ ["SOHCAHTOA","113"],["scatter plot","114"],["stem and leaf plot","115"],["counting principle","116"]
+ ])("finds stored GCSE wording for %s",(term,id)=>expect(matches(term)).toContain(id));
+ it("does not confuse histograms with frequency polygons",()=>expect(matches("frequency density")).not.toContain("111"));
+ it("does not confuse probability trees with frequency trees",()=>{expect(matches("probability tree diagrams")).not.toContain("118");expect(matches("frequency tree diagrams")).not.toContain("117");});
+ it("broad bounds searches include error intervals",()=>expect(matches("bounds")).toEqual(expect.arrayContaining(["110","112"])));
+ it("preserves explicit sine and tangent graph queries",()=>{expect(matches("sine graph")).not.toContain("122");expect(matches("tangent graph")).not.toContain("121");});
+});
