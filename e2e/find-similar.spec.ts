@@ -37,8 +37,8 @@ async function fixture(page:Page,{delay=false,unknown=false,long=false}={}){
   if(path.startsWith("/rest/v1/profiles"))return reply([{role:"member",approved:true}]);
   if(path.startsWith("/rest/v1/questions")){if(method!=="GET")writes.push(path);return reply(rows)}
   if(path.includes("/storage/v1/object/sign/")){
-   if(delay)await gate;
-   const {paths}=route.request().postDataJSON();return reply(paths.map((path:string)=>path==="marks/unavailable.svg"?{path,error:"Fixture missing link"}:{path,signedURL:`/similar-fixture.svg?asset=${encodeURIComponent(path)}`}));
+   const {paths}=route.request().postDataJSON();
+   if(delay&&paths.length>1)await gate;return reply(paths.map((path:string)=>path==="marks/unavailable.svg"?{path,error:"Fixture missing link"}:{path,signedURL:`/similar-fixture.svg?asset=${encodeURIComponent(path)}`}));
   }
   if(method!=="GET")writes.push(path);
   return reply([]);
@@ -137,3 +137,17 @@ async function openBuilderMenu(page:import("@playwright/test").Page, selector:st
  await summary.waitFor({state:"visible"});
  if(await page.locator(selector).getAttribute("open")===null)await summary.click();
 }
+
+
+test("bank preview loads individual private images while bulk signing is pending",async({page})=>{
+ const state=await fixture(page,{delay:true});
+ try{
+  const button=state.original.getByRole("button",{name:"Preview",exact:true});
+  await expect(button).toBeEnabled();await button.click();
+  const preview=page.getByRole("dialog",{name:"Question preview",exact:true});
+  await expect(preview.locator("img")).toBeVisible();
+  await expect.poll(()=>state.requested.has("questions/original.svg")).toBe(true);
+  await preview.getByRole("button",{name:"Mark scheme",exact:true}).click();
+  await expect.poll(()=>state.requested.has("marks/oa.svg")).toBe(true);
+ }finally{state.release()}
+});

@@ -12,6 +12,15 @@ describe("mathematical keyword search",()=>{
  it("recognises a single transposed letter",()=>{expect(matches("similairty")).toContain("1");});
 });
 
+describe("prime factor search family",()=>{
+ const all=[q("11",{skill:"Express a number as a product of prime factors"}),q("12",{skill:"Find an LCM from prime factorisations"}),q("13",{skill:"Complete a prime factor tree"}),q("14",{skill:"Find the HCF using prime factorization"}),q("15",{skill:"Factorise a quadratic expression"}),q("16",{skill:"Identify prime numbers"}),q("17",{skill:"Find the lowest common multiple by listing multiples"})];
+ const index=buildQuestionSkillIndex(all);
+ const matches=(term:string)=>all.filter(item=>matchesQuestionKeywords(item,term,index)).map(item=>item.id);
+ it.each(["prime factorisation","prime factorization","product of prime factors","prime factor trees","factor tree","prime factors"])("expands %s without unrelated results",term=>expect(matches(term)).toEqual(["11","12","13","14"]));
+ it("ranks direct questions above HCF and LCM applications",()=>expect(questionKeywordScore(all[0],"prime factorisation",index)).toBeGreaterThan(questionKeywordScore(all[1],"prime factorisation",index)));
+ it("retains specific HCF and LCM qualifiers",()=>{expect(matches("LCM from prime factors")).toEqual(["12"]);expect(matches("HCF using prime factorisation")).toEqual(["14"]);});
+});
+
 describe("GCSE teacher vocabulary",()=>{
  const all=[
  q("101",{skill:"Round to two significant figures"}),
