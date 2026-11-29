@@ -737,9 +737,7 @@ export const gcseSearchFamilies: readonly (readonly string[])[] = [
   "sectors",
   "sector",
   "sector area",
-  "areas of sectors of circles",
-  "arc length",
-  "arc lengths"
+  "areas of sectors of circles"
  ],
  [
   "density",
@@ -762,22 +760,6 @@ export const gcseSearchFamilies: readonly (readonly string[])[] = [
   "probability scale",
   "0 1 probability scale",
   "probability number line"
- ],
- [
-  "expected frequency",
-  "expected number of outcomes",
-  "estimate a frequency"
- ],
- [
-  "with replacement",
-  "selection with replacement",
-  "replacement"
- ],
- [
-  "grouped median",
-  "median class",
-  "estimate the median from grouped data",
-  "class containing the median"
  ],
  [
   "compare distributions",
@@ -875,5 +857,31 @@ export const gcseSearchFamilies: readonly (readonly string[])[] = [
   "counterexample",
   "counterexamples",
   "disprove by counterexample"
+ ],
+ [
+  "arc length",
+  "arc lengths",
+  "length of an arc"
+ ],
+ [
+  "median class",
+  "class containing the median"
+ ],
+ [
+  "estimated median",
+  "estimate the median from grouped data",
+  "median from grouped data"
+ ],
+ [
+  "expected frequency",
+  "expected number of outcomes"
+ ],
+ [
+  "sampling with replacement",
+  "selection with replacement"
+ ],
+ [
+  "sampling without replacement",
+  "selection without replacement"
  ]
 ];
