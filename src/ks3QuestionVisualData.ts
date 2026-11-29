@@ -1,3 +1,5 @@
+import type { DiagramVisual } from "./ks3Year7VisualRollout";
+import { year7ExtraVisuals } from "./ks3Year7VisualRollout";
 /**
  * Original data-driven visuals. Visuals are always present on the student
  * question; solutions are separate and never encoded in hidden SVG labels.
@@ -8,7 +10,7 @@ export type TableVisual={type:"table";label:string;header:string[];rows:(string|
 export type GraphVisual={type:"graph";label:string;xMax:number;yMax:number;yStep:number;points:[number,number][];xLabel:string;yLabel:string};
 export type MachineVisual={type:"machine";label:string;machines:{name?:string;input:string;operations:string[];output:string}[]};
 export type StripVisual={type:"strip";label:string;values:(number|null)[]};
-export type KS3QuestionVisual=PatternVisual|TableVisual|GraphVisual|MachineVisual|StripVisual;
+export type KS3QuestionVisual=PatternVisual|TableVisual|GraphVisual|MachineVisual|StripVisual|DiagramVisual;
 const table=(label:string,header:string[],rows:(string|number|null)[][]):TableVisual=>({type:"table",label,header,rows});
 const machine=(label:string,...machines:MachineVisual["machines"]):MachineVisual=>({type:"machine",label,machines});
 const graph=(label:string,xMax:number,yMax:number,yStep:number,points:[number,number][]):GraphVisual=>({type:"graph",label,xMax,yMax,yStep,points,xLabel:"Term number",yLabel:"Term value"});
@@ -61,5 +63,5 @@ const V:Record<string,KS3QuestionVisual>={
  "ks3-reasoning-7-2-2":machine("Reverse the machine",{input:"?",operations:["+4","×5"],output:"55"}),
  "ks3-reasoning-7-2-3":machine("Compare equivalent machines",{name:"A",input:"n",operations:["×3","+6"],output:"?"},{name:"B",input:"n",operations:["+2","×3"],output:"?"})
 };
-export const ks3Visuals=V;
-export const visualForQuestion=(id:string):KS3QuestionVisual|undefined=>V[id];
+export const ks3Visuals:Record<string,KS3QuestionVisual>={...V,...year7ExtraVisuals};
+export const visualForQuestion=(id:string):KS3QuestionVisual|undefined=>ks3Visuals[id];
