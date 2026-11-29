@@ -1,11 +1,12 @@
+import {year8RemainingObjectives} from "./ks3Year8RemainingObjectives";
 /** Year 8 department SoL 2026–27 topic and teaching phase sequence.
- * The 56 phase intentions follow the supplied workbook. Objectives are transcribed
- * for 8.1–8.3; subsequent topics await objective transcription.
+ * The 56 phase intentions follow the supplied workbook. Objectives are transcribed for all 56 phases; remaining-unit objectives
+ * are attached without modifying the original subject order.
  * This is curriculum metadata only, not copied publisher questions.
  */
 export type Year8Phase={id:string;phase:number;intention:string;objectives:string[]};
 export type Year8Unit={code:string;topic:string;phases:Year8Phase[]};
-export const year8Curriculum:Year8Unit[]=[
+const year8CurriculumCore:Year8Unit[]=[
   {
     "code": "8.1",
     "topic": "Ratio and scale",
@@ -126,37 +127,37 @@ export const year8Curriculum:Year8Unit[]=[
         "id": "8.4-p1",
         "phase": 1,
         "intention": "To plot coordinates",
-        "objectives": []
+        "objectives": ["Work with coordinates in all four quadrants (need to name quadrilaterals)."]
       },
       {
         "id": "8.4-p2",
         "phase": 2,
         "intention": "To identify and draw lines parallel to the axis",
-        "objectives": []
+        "objectives": ["Identify and draw lines that are parallel to the axes."]
       },
       {
         "id": "8.4-p3",
         "phase": 3,
         "intention": "To identify and draw single step equations",
-        "objectives": []
+        "objectives": ["Recognise and use the line y = x (need formula for area of triangle).","Recognise and use lines of the form y = kx (being able to complete a table of values).","Link y = kx to direct proportion problems.","Explore the gradient of the line y = kx.","Recognise and use lines of the form y = x + a (being able to complete a table of values).","Explore graphs with negative gradient (y = -kx, y = a - x, x + y = a) (being able to complete a table of values)."]
       },
       {
         "id": "8.4-p4",
         "phase": 4,
         "intention": "To plot graphs in the form y=mx+c",
-        "objectives": []
+        "objectives": ["Link graphs to linear sequences (need to know how to find the nth term of a linear sequence).","Plot graphs of the form y = mx + c"]
       },
       {
         "id": "8.4-p5",
         "phase": 5,
         "intention": "To explore non linear graphs",
-        "objectives": []
+        "objectives": ["Explore non-linear graphs (be able to plot quadratic and cubic graphs)."]
       },
       {
         "id": "8.4-p6",
         "phase": 6,
         "intention": "To find the midpoint of line segments",
-        "objectives": []
+        "objectives": ["Find the midpoint of a line segment (both using a line on a graph and without a graph)."]
       }
     ]
   },
@@ -479,5 +480,6 @@ export const year8Curriculum:Year8Unit[]=[
     ]
   }
 ];
+export const year8Curriculum:Year8Unit[]=year8CurriculumCore.map(unit=>({...unit,phases:unit.phases.map(p=>({...p,objectives:year8RemainingObjectives[p.id]??p.objectives}))}));
 export const year8Units=year8Curriculum.map(({code,topic})=>({code,topic}));
 export const year8DepartmentMiniSteps=year8Curriculum.flatMap(({code,phases})=>phases.map(p=>({unit:code,...p})));

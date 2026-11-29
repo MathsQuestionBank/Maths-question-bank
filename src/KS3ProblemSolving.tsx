@@ -17,6 +17,11 @@ import { year7DepartmentMiniSteps, year7MiniStepQuestions, miniStepForQuestionId
 import {year8Units, year8DepartmentMiniSteps} from "./ks3Year8Curriculum";
 import {year8OpeningQuestions,year8QuestionPhaseId} from "./ks3Year8OpeningQuestions";
 import {year8FractionsQuestions} from "./ks3Year8FractionsQuestions";
+import {year8CartesianQuestions} from "./ks3Year8CartesianQuestions";
+import {year8Units5to7Questions} from "./ks3Year8Units5to7Questions";
+import {year8Units8to10Questions} from "./ks3Year8Units8to10Questions";
+import {year8Units11to13Questions} from "./ks3Year8Units11to13Questions";
+import {year8Units14to16Questions} from "./ks3Year8Units14to16Questions";
 
 const topicLookup = new Map(year7Units.map(u=>[u.code,u.topic]));
 const allYear7Questions = [...year7OriginalQuestions, ...year7ReasoningExpansion,
@@ -25,7 +30,7 @@ const allYear7Questions = [...year7OriginalQuestions, ...year7ReasoningExpansion
   ...year7EqualityFdpPacks.map(q=>({...q,topic:topicLookup.get(q.unit)??q.unit})),
   ...year7Units6to10Packs.map(q=>({...q,topic:topicLookup.get(q.unit)??q.unit})),
   ...year7Units11to15Packs.map(q=>({...q,topic:topicLookup.get(q.unit)??q.unit}))];
-const allYear8Questions=[...year8OpeningQuestions,...year8FractionsQuestions];
+const allYear8Questions=[...year8OpeningQuestions,...year8FractionsQuestions,...year8CartesianQuestions,...year8Units5to7Questions,...year8Units8to10Questions,...year8Units11to13Questions,...year8Units14to16Questions];
 const allQuestions=[...allYear7Questions,...allYear8Questions];
 const questionPhaseId=(id:string)=>year8QuestionPhaseId(id)??miniStepForQuestionId(id)??stepPackPhaseId(id)??equalityFdpPackPhaseId(id)??units6to10PhaseId(id)??units11to15PhaseId(id);
 const allPhases=[...year7DepartmentMiniSteps,...year8DepartmentMiniSteps];
@@ -96,7 +101,7 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
       {!onlySelected && <div className="print-hide ks3-library-intro">
         <h2>KS3 Question Library</h2>
         <p>Browse original problems organised around your department's learning sequence. Select the questions you need and print a student worksheet or a teacher copy with answers.</p>
-        <p className="hint">Year 7: <strong>{allYear7Questions.length} original questions</strong> across <strong>{year7Units.length} topics</strong>. Year 8: <strong>{allYear8Questions.length} questions</strong> across <strong>{year8Units.length} curriculum topics</strong> and <strong>{year8DepartmentMiniSteps.length} teaching phases</strong>; question packs for 8.4–8.16 are in development. All questions are independently written; White Rose resources remain private.</p>
+        <p className="hint">Year 7: <strong>{allYear7Questions.length} original questions</strong> across <strong>{year7Units.length} topics</strong>. Year 8: <strong>{allYear8Questions.length} questions</strong> across <strong>{year8Units.length} curriculum topics</strong> and <strong>{year8DepartmentMiniSteps.length} teaching phases</strong>; all 56 Year 8 phases now have differentiated question packs. All questions are independently written; White Rose resources remain private.</p>
       </div>}
       {!onlySelected && <div className="ks3-filters print-hide">
         <label>Year group

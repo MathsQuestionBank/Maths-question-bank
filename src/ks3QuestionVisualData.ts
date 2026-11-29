@@ -1,3 +1,4 @@
+import type {Year8GeometryVisual} from "./KS3Year8Geometry";
 import {ks3LateGeometryVisuals} from "./KS3Year7LateGeometry";
 import type {KS3LateGeometryVisual} from "./KS3Year7LateGeometry";
 import {ks3GeometryQuestionVisuals} from "./ks3GeometryQuestionVisuals";
@@ -11,14 +12,66 @@ import { year7ExtraVisuals } from "./ks3Year7VisualRollout";
  */
 export type PatternVisual={type:"pattern";label:string;counts:number[];growth:number;arrangement:"rows"|"tiles"};
 export type TableVisual={type:"table";label:string;header:string[];rows:(string|number|null)[][]};
+export type CartesianVisual={type:"cartesian";label:string;xMin:number;xMax:number;yMin:number;yMax:number;points:{x:number;y:number;name?:string}[];lines?:{orientation:"vertical"|"horizontal";value:number;label:string}[]};
 export type GraphVisual={type:"graph";label:string;xMax:number;yMax:number;yStep:number;points:[number,number][];xLabel:string;yLabel:string};
 export type MachineVisual={type:"machine";label:string;machines:{name?:string;input:string;operations:string[];output:string}[]};
 export type StripVisual={type:"strip";label:string;values:(number|null)[]};
-export type KS3QuestionVisual=PatternVisual|TableVisual|GraphVisual|MachineVisual|StripVisual|DiagramVisual|KS3GeometryQuestionVisual|KS3LateGeometryVisual;
+export type KS3QuestionVisual=Year8GeometryVisual|CartesianVisual|PatternVisual|TableVisual|GraphVisual|MachineVisual|StripVisual|DiagramVisual|KS3GeometryQuestionVisual|KS3LateGeometryVisual;
 const table=(label:string,header:string[],rows:(string|number|null)[][]):TableVisual=>({type:"table",label,header,rows});
 const machine=(label:string,...machines:MachineVisual["machines"]):MachineVisual=>({type:"machine",label,machines});
 const graph=(label:string,xMax:number,yMax:number,yStep:number,points:[number,number][]):GraphVisual=>({type:"graph",label,xMax,yMax,yStep,points,xLabel:"Term number",yLabel:"Term value"});
 const V:Record<string,KS3QuestionVisual>={
+ "ks3-phase-8-12-2-1":{type:"year8-geometry",kind:"parallel",label:"Two parallel lines and transversal with a given acute angle of 63 degrees"},
+ "ks3-phase-8-13-1-2":{type:"year8-geometry",kind:"trapezium",label:"Trapezium with parallel sides 8 cm and 14 cm and perpendicular height 5 cm"},
+ "ks3-phase-8-13-2-2":{type:"year8-geometry",kind:"corner-cut",label:"L shaped compound polygon from 12 by 8 outer rectangle and 4 by 3 removed corner"},
+ "ks3-phase-8-13-3-3":{type:"year8-geometry",kind:"annulus",label:"Two concentric circles with inner radius 4 m and outer radius 7 m"},
+ "ks3-phase-8-12-6-2":{type:"year8-geometry",kind:"perpendicular-bisector",label:"Unbisected 7 cm line segment AB for construction"},
+
+
+ // Year 8 8.5: charts use accurate scales; task-completion points remain blank.
+ "ks3-phase-8-5-2-1":{...graph("Plot revision hours against scores",6,80,10,[]),xLabel:"Hours of revision",yLabel:"Score"},
+ "ks3-phase-8-5-2-2":{...graph("Plot observations before estimating the trend",7,50,10,[]),xLabel:"x",yLabel:"y"},
+ "ks3-phase-8-5-2-3":{...graph("Plot six pairs and identify an outlier",7,35,5,[]),xLabel:"x",yLabel:"y"},
+ "ks3-phase-8-5-3-1":table("Complete the ungrouped frequency table",["Score","Frequency"],[[1,null],[2,null],[3,null],[4,null]]),
+ "ks3-phase-8-5-3-2":table("Grouped scores and midpoints",["Interval","Frequency","Midpoint"],[["0 ≤ x < 10",4,null],["10 ≤ x < 20",6,null],["20 ≤ x < 30",5,null]]),
+ "ks3-phase-8-5-4-1":table("Complete the travel two-way table",["","Walk","Cycle","Total"],[["Girls",7,null,12],["Boys",4,null,10],["Total",null,null,null]]),
+ "ks3-phase-8-5-4-2":table("Complete the pupil preferences",["","Tea","Other","Total"],[["Year 8",11,null,18],["Year 9",null,null,null],["Total",24,null,40]]),
+ "ks3-phase-8-6-1-3":table("Two fair four-sided dice: fill each sum",["Die A / Die B","1","2","3","4"],[[1,null,null,null,null],[2,null,null,null,null],[3,null,null,null,null],[4,null,null,null,null]]),
+ "ks3-phase-8-6-2-3":table("Pupils wearing glasses",["","Glasses","No glasses","Total"],[["Girls",8,null,20],["Boys",3,null,12],["Total",null,null,32]]),
+ "ks3-phase-8-7-1-3":table("Rectangle perimeter dimensions",["Length","Width","Perimeter"],[["3x + 2","x − 1",30]]),
+ // Unit 8.12 mathematical givens, no answer values.
+ "ks3-phase-8-12-1-2":table("Triangle angles given",["Angle A","Angle B","Angle C"],[["2x°","3x°","4x°"]]),
+ "ks3-phase-8-12-2-2":table("Co-interior angles on parallel lines",["Angle 1","Angle 2"],[["(4x+10)°","(2x+20)°"]]),
+ "ks3-phase-8-12-3-2":table("Parallelogram angle given",["Known interior angle","Opposite angle","Adjacent angle"],[["72°",null,null]]),
+ "ks3-phase-8-12-4-2":table("Regular polygon exterior-angle data",["Exterior angle","Number of sides","Interior angle"],[["24°",null,null]]),
+ // Unit 8.13: labelled dimensions are data only; students still calculate.
+ // Reflection axes have equal unit lengths in x and y; unknown images are not plotted.
+ "ks3-phase-8-14-2-1":{type:"cartesian",label:"Point P for reflection in the y-axis",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[{x:3,y:2,name:"P"}]},
+ "ks3-phase-8-14-2-2":{type:"cartesian",label:"Original triangle for y-axis reflection",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[{x:1,y:1,name:"A"},{x:4,y:1,name:"B"},{x:2,y:3,name:"C"}]},
+ "ks3-phase-8-14-2-3":{type:"cartesian",label:"Original triangle and mirror line x equals one",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[{x:-2,y:1,name:"A"},{x:-1,y:4,name:"B"},{x:2,y:1,name:"C"}],lines:[{orientation:"vertical",value:1,label:"x = 1"}]},
+ "ks3-phase-8-15-2-2":{type:"pie",blank:true,label:"Blank full circle for travel pie chart sectors",caption:"40 pupils: walk 12, bus 18, car 10"},
+
+ // Year 8 8.4: axes cover all four quadrants with units matched to the task.
+ "ks3-phase-8-4-1-1":{type:"cartesian",label:"Coordinate grid for four quadrant identification",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[{x:3,y:2,name:"A"},{x:-4,y:1,name:"B"},{x:-2,y:-3,name:"C"},{x:5,y:-2,name:"D"}]},
+ "ks3-phase-8-4-1-2":{type:"cartesian",label:"Blank four quadrant grid for plotting rectangle vertices",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[]},
+ "ks3-phase-8-4-1-3":{type:"cartesian",label:"Plot the missing fourth parallelogram vertex",xMin:-6,xMax:6,yMin:-5,yMax:5,points:[{x:-4,y:-2,name:"A"},{x:1,y:-2,name:"B"},{x:3,y:2,name:"C"}]},
+ "ks3-phase-8-4-2-1":{type:"cartesian",label:"Reference point for horizontal and vertical lines",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[{x:2,y:-3,name:"P"}]},
+ "ks3-phase-8-4-2-2":{type:"cartesian",label:"Blank coordinate grid for two axis parallel lines",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[]},
+ "ks3-phase-8-4-2-3":{type:"cartesian",label:"Blank grid for rectangular area between four lines",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[]},
+ "ks3-phase-8-4-3-1":{type:"cartesian",label:"Blank grid to draw y equals x from a table",xMin:-5,xMax:5,yMin:-5,yMax:5,points:[]},
+ "ks3-phase-8-4-3-2":{type:"cartesian",label:"Blank four quadrant grid for y equals two x",xMin:-5,xMax:5,yMin:-6,yMax:6,points:[]},
+ "ks3-phase-8-4-3-3":{type:"cartesian",label:"Blank coordinate grid for negative gradient straight line",xMin:-5,xMax:5,yMin:-2,yMax:7,points:[]},
+ "ks3-phase-8-4-4-1":{type:"cartesian",label:"Blank coordinate grid for y equals three x plus one",xMin:-4,xMax:4,yMin:-4,yMax:8,points:[]},
+ "ks3-phase-8-4-4-2":{type:"cartesian",label:"Blank four quadrant grid for decreasing straight line",xMin:-5,xMax:5,yMin:-4,yMax:7,points:[]},
+ "ks3-phase-8-4-4-3":{type:"cartesian",label:"Given pair of points on a straight line",xMin:-4,xMax:5,yMin:-4,yMax:9,points:[{x:-1,y:-1,name:"A"},{x:3,y:7,name:"B"}]},
+ "ks3-phase-8-4-5-1":{type:"cartesian",label:"Blank graph for quadratic y equals x squared",xMin:-4,xMax:4,yMin:-2,yMax:7,points:[]},
+ "ks3-phase-8-4-5-2":{type:"cartesian",label:"Blank graph for shifted quadratic curve",xMin:-4,xMax:4,yMin:-1,yMax:7,points:[]},
+ "ks3-phase-8-4-5-3":{type:"cartesian",label:"Blank coordinate grid for cubic with negative values",xMin:-4,xMax:4,yMin:-8,yMax:8,points:[]},
+ "ks3-phase-8-4-6-1":{type:"cartesian",label:"Horizontal line with endpoints for midpoint",xMin:-1,xMax:8,yMin:-2,yMax:5,points:[{x:2,y:2,name:"A"},{x:6,y:2,name:"B"}]},
+ "ks3-phase-8-4-6-2":{type:"cartesian",label:"Endpoints across quadrants for midpoint problem",xMin:-6,xMax:7,yMin:-4,yMax:6,points:[{x:-4,y:3,name:"A"},{x:6,y:-1,name:"B"}]},
+ "ks3-phase-8-4-6-3":{type:"cartesian",label:"Known endpoint and midpoint; find the missing endpoint",xMin:-6,xMax:9,yMin:-8,yMax:6,points:[{x:-3,y:4,name:"A"},{x:2,y:-1,name:"M"}]},
+
+
  // 8.3 fraction multiplication: a blank 4 × 3 partition grid lets students
  // shade three columns and two rows themselves. No overlap/answer is prefilled.
  "ks3-phase-8-3-1-3":table("Unshaded area model: four equal columns and three equal rows",["Column 1","Column 2","Column 3","Column 4"],[[null,null,null,null],[null,null,null,null],[null,null,null,null]]),
