@@ -126,4 +126,23 @@ export const year8RemainingObjectives:Record<string,string[]> = {
   "8.11-p3": [
     "Understand and use negative and fractional indices"
   ]
+,
+  "8.12-p1": ["Understand and use basic angles rules (triangle (inc special types), quadrilateral, around a point, vertically opposite, straight line) and notation","To solve algebraic problems involving basic angle rules"],
+  "8.12-p2": ["Investigate angles between parallel lines and the transversal","Identify and calculate with alternate and corresponding angles (include multiple sets of parallel lines and multiple transversals)","Identify and calculate with co-interior, alternate and corresponding angles (include multiple sets of parallel lines and multiple transversals)","Solve complex problems with parallel line angles and other shapes such as triangles and parallelograms"],
+  "8.12-p3": ["Construct triangles and special quadrilaterals","Investigate the properties of special quadrilaterals","Identify and calculate with sides and angles in special quadrilaterals","Understand and use the properties of diagonals of quadrilaterals"],
+  "8.12-p4": ["Understand and use the sum of exterior angles to find a missing angle in any polygon","Find the exterior angle of regular polygons given the number of sides","Find the number of sides of a regular polygon given an exterior angle","Calculate and use the sum of the interior angles in any polygon","Understand and use the sum of interior angles to find a missing angle in any polygon","Find the interior angle of regular polygons given the number of sides","To solve problems involving interior and exterior angles including compound shapes"],
+  "8.12-p5": ["Prove simple geometric facts"],
+  "8.12-p6": ["Construct an angle bisector","Construct a perpendicular bisector of a line segment"],
+  "8.13-p1": ["Find area of triangles","Find area of rectangles and parallelograms","Solve problems with triangles, rectangles and parallelograms e.g. find the length given the area, use mixed units when finding area","Calculate area of a trapezium","Solve problems with trapeziums e.g. find the length given the area"],
+  "8.13-p2": ["Find unknown lengths of a compound shape","Find perimeter of a compound shape","Calculate area of a compound shape"],
+  "8.13-p3": ["Identify parts of a circle","Find area and parts of a circle without a calculator","Use area to find the radius of a circle","Find area and parts of a circle with a calculator","Solve problems of compound shapes including circles"],
+  "8.14-p1": ["Identify and draw lines of symmetry in shapes","Generalise statements regarding lines of symmetry for regular polygons"],
+  "8.14-p2": ["Reflect a shape given a horizontal or vertical mirror line when shape is touching the mirror line and not touching the mirror line","Reflect a shape in the x or y axis when shape is touching the mirror line and not touching the mirror line","Use of key words: vertices, invariant point, quadrants","Reflect a shape in the line x=a or y=a","Reflect a shape in a diagonal line when it is touching the mirror line and not touching the mirror line","Reflect a shape in the line y=x or y=-x","Reflect a shape in the line y=x+b","Reflect a shape in the line y=ax+b"],
+  "8.15-p1": ["Set up a statistical enquiry","Design and criticise questionnaires","Draw and interpret pictograms, bar charts and vertical line charts"],
+  "8.15-p2": ["Draw and interpret multiple bar charts","Draw and interpret pie charts","Draw and interpret line graphs","Choose the most appropriate diagram for given set of data","Represent grouped quantitative data"],
+  "8.15-p3": ["Interpret grouped quantitative data","Find and interpret the range","Compare distributions using charts"],
+  "8.15-p4": ["Identify misleading graphs"],
+  "8.16-p1": ["Round numbers to powers of 10, and 1 significant figure","Round numbers to the nearest 5, 50 etc","Round numbers to a given number of decimal places","Truncate numbers","Estimate the value of a square root to 1 decimal place using double number lines","Estimate the answer to a calculation (including decimals such as 0.1, 0.2, 0.5)","Understand and use error interval notation"],
+  "8.16-p2": ["Calculate using the order of operations (Include negatives and fractions)","Calculate with money (Problems such as how much change you get, bank statements, fractional/percentage discount, understanding of VAT, best value, budgeting)"],
+  "8.16-p3": ["Covert metric measures of length","Convert metric units of weight and capacity","Convert metric units of area","Convert metric units of volume","Solve problems involving time and the calendar"]
 };
