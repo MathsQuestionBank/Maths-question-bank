@@ -43,7 +43,7 @@ function renderOrdinaryMath(value:string,keyPrefix:string):ReactNode{
  * power such as 16^(3/4) as an actual raised stacked exponent. */
 export default function KS3MathText({text}:{text:string}):ReactNode{
  const tokens:ReactNode[]=[];
- const powers=/(\\d+(?:\\.\\d+)?)\\^\\((\\d+)\\/(\\d+)\\)/g;
+ const powers=/(\d+(?:\.\d+)?)\^\((\d+)\/(\d+)\)/g;
  let last=0,index=0;
  for(const match of text.matchAll(powers)){
   const start=match.index??0;
