@@ -309,7 +309,7 @@ export const year8DeepPractice5to8:Year8Question[]=[
     "difficulty": "Challenge",
     "marks": 4,
     "prompt": "A rectangular picture is (2x+5) cm wide and (x+3) cm high. Write its perimeter in metres in simplest form.",
-    "solution": "Perimeter in cm = 2(2x+5+x+3)=6x+16 cm. In metres, (6x+16)/100 m = (3x+8)/50 m.",
+    "solution": "Perimeter in cm = 2(2x+5+x+3)=6x+16 cm. Divide by 100 to convert: 0.06x+0.16 m.",
     "scaffold": "Find the perimeter in centimetres first, then divide by 100.",
     "rights": "original"
   },
