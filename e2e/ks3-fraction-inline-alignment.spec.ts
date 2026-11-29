@@ -6,25 +6,19 @@ const stylesheet=readFileSync(new URL("../src/styles.css",import.meta.url),"utf8
 test("stacked KS3 fractions remain centred on the expression line in browser and print",async({page})=>{
   // The real site requires teacher sign-in. Test the production CSS using the
   // exact markup emitted by KS3MathText without bypassing authentication.
-  await page.setContent(`<!doctype html><html><head><style>${stylesheet}</style></head><body>
-    <section class="ks3-area"><p class="ks3-prompt">
-      <span>A pupil says </span>
-      <span class="ks3-math-fraction" role="math" aria-label="2 over 3">
-        <span class="ks3-math-fraction-numerator" aria-hidden="true">2</span>
-        <span class="ks3-math-fraction-denominator" aria-hidden="true">3</span>
-      </span>
-      <span> + </span>
-      <span class="ks3-math-fraction" role="math" aria-label="3 over 4">
-        <span class="ks3-math-fraction-numerator" aria-hidden="true">3</span>
-        <span class="ks3-math-fraction-denominator" aria-hidden="true">4</span>
-      </span>
-      <span> = </span>
-      <span class="ks3-math-fraction" role="math" aria-label="5 over 7">
-        <span class="ks3-math-fraction-numerator" aria-hidden="true">5</span>
-        <span class="ks3-math-fraction-denominator" aria-hidden="true">7</span>
-      </span><span>. Explain the error.</span>
-    </p></section>
-  </body></html>`);
+  // Join the text and maths spans without extra HTML whitespace, matching
+  // React's adjacent children. The .ks3-prompt style intentionally preserves
+  // newlines in actual question content.
+  const children=[
+    '<span>A pupil says </span>',
+    '<span class="ks3-math-fraction" role="math" aria-label="2 over 3"><span class="ks3-math-fraction-numerator" aria-hidden="true">2</span><span class="ks3-math-fraction-denominator" aria-hidden="true">3</span></span>',
+    '<span> + </span>',
+    '<span class="ks3-math-fraction" role="math" aria-label="3 over 4"><span class="ks3-math-fraction-numerator" aria-hidden="true">3</span><span class="ks3-math-fraction-denominator" aria-hidden="true">4</span></span>',
+    '<span> = </span>',
+    '<span class="ks3-math-fraction" role="math" aria-label="5 over 7"><span class="ks3-math-fraction-numerator" aria-hidden="true">5</span><span class="ks3-math-fraction-denominator" aria-hidden="true">7</span></span>',
+    '<span>. Explain the error.</span>'
+  ].join("");
+  await page.setContent(`<!doctype html><html><head><style>${stylesheet}</style></head><body><section class="ks3-area"><p class="ks3-prompt">${children}</p></section></body></html>`);
   const prompt=page.locator(".ks3-prompt");
   await expect(prompt.locator(".ks3-math-fraction")).toHaveCount(3);
   const prefix=prompt.locator(":scope > span").first();
