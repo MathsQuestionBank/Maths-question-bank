@@ -99,7 +99,7 @@ function Geometry({v}:{v:GeometryVisual}){
   </svg>;
  }
  if(v.kind==="exterior-triangle")return <svg className="ks3-visual-svg" viewBox="0 0 510 270" role="img" aria-label={v.label}>
-  <path d="M 100 230 L 220 22 L 296 230 L 470 230" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinejoin="round" strokeLinecap="round"/>
+  <path d="M 100 230 L 220 22 L 296 230 L 100 230 M 296 230 L 470 230" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinejoin="round" strokeLinecap="round"/>
   <path d={angleArc(220,22,42,-120,-70)} fill="none" stroke="currentColor" strokeWidth="2.1"/>
   <path d={angleArc(100,230,43,0,60)} fill="none" stroke="currentColor" strokeWidth="2.1"/>
   <path d={angleArc(296,230,46,0,110)} fill="none" stroke="currentColor" strokeWidth="2.1"/>

@@ -45,6 +45,9 @@ describe("KS3 geometry arc and label refinements",()=>{
  it("uses correct exterior-angle proof points A B C D and no solution label",()=>{
   const svg=phase("ks3-phase-7-12-3");
   for(const value of [">A<",">B<",">C<",">D<","50°","60°","x°"])expect(svg).toContain(value);
+  // Triangle outline must return from C to B; CD is a separate extension.
+  expect(svg).toContain('M 100 230 L 220 22 L 296 230 L 100 230 M 296 230 L 470 230');
+  expect(svg).not.toContain('M 100 230 L 220 22 L 296 230 L 470 230');
   expect(svg).not.toContain("110°");
   expect(arcCount(svg)).toBeGreaterThanOrEqual(3);
  });
