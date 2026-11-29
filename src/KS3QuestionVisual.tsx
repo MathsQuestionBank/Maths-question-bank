@@ -1,3 +1,4 @@
+import KS3Year7ExtraDiagram from "./KS3Year7ExtraDiagram";
 import type {KS3QuestionVisual,GraphVisual,MachineVisual,PatternVisual} from "./ks3QuestionVisualData";
 
 function Pattern({visual:v}:{visual:PatternVisual}){
@@ -63,6 +64,7 @@ function Graph({visual:v}:{visual:GraphVisual}){
 export default function KS3QuestionVisual({visual}:{visual?:KS3QuestionVisual}){
   if(!visual)return null;
   return <figure className="ks3-visual" aria-label={visual.label}>
+    {["number-line","fraction-bars","venn","pie","geometry"].includes(visual.type)&&<KS3Year7ExtraDiagram visual={visual as import("./ks3Year7VisualRollout").DiagramVisual}/>}
     {visual.type==="pattern"&&<Pattern visual={visual}/>}
     {visual.type==="machine"&&<Machine visual={visual}/>}
     {visual.type==="graph"&&<Graph visual={visual}/>}
