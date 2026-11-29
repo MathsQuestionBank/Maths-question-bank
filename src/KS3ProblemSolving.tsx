@@ -61,7 +61,7 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
     if(!selected.length||saveBusy)return;
     setSaveBusy(true);setSaveMessage("");setSaveError("");
     try {
-      const saved=await saveKS3Worksheet({id:editingKS3Id??undefined,title:worksheetTitle,questionIds:selected,includeScaffolds,yearGroup:year});
+      const saved=await saveKS3Worksheet({id:editingKS3Id??undefined,title:worksheetTitle,questionIds:selected,includeScaffolds,yearGroup:year===8?8:7});
       setEditingKS3Id(saved.id);
       setSaveMessage("Saved to KS3 Worksheets. You can reopen it from the KS3 Worksheets tab.");
     } catch(e){setSaveError(e instanceof Error?e.message:String(e))}
