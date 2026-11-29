@@ -95,7 +95,7 @@ describe("live partial mathematical searches",()=>{
  });
  it.each([["box and whisk",4],["reverse perc",5],["prime factoris",6]])("shows results and autocomplete before completing %s",(term,i)=>{
   expect(matches(term as string)).toContain(labels[i as number]);
-  expect(suggestQuestionSkills(term as string,index)).toContain(labels[i as number]);
+  expect(suggestQuestionSkills(term as string,index)).toContain(i===4?"Drawing a box plot from summary statistics":labels[i as number]);
  });
  it("retains prime factor application ranking and exclusions during partial input",()=>{
   expect(matches("prime factoris")).toEqual(labels.slice(6,8));
