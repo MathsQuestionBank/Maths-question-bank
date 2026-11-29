@@ -26,11 +26,11 @@ export async function buildGradeBoundaryWorkbook(groups:readonly AssessmentGroup
  if(!parts.length)throw Error("Add questions before exporting.");
  const result=estimateGradeBoundaries(parts,tier,all);
  const grades=result.rows.map(r=>r.grade),end=parts.length+1;
- const sourceRows:Cell[][]=[["Original source","Skill","Maximum marks","Performance source",...grades]];
+ const sourceRows:Cell[][]=[["Original source","Skill","Maximum marks","Performance source",...grades,"Question ID"]];
  for(const q of parts){
   const sourceId=result.sources.find(s=>s.id===q.id)?.sourceId;
   const source=sourceId===q.id?q:all.find(s=>s.id===sourceId);
-  sourceRows.push([q.series+" "+(q.paperCode||"")+" "+(q.questionNumber||""),q.skill,q.marks,source?source.series+" "+source.paperCode+" "+source.questionNumber+" ("+source.tier+")":"Unavailable",...result.rows.map(r=>{const v=source?.boundaryPerformance?.raw[r.grade];return !r.missing.includes(q.id)&&typeof v==="number"?v:null})]);
+  sourceRows.push([q.series+" "+(q.paperCode||"")+" "+(q.questionNumber||""),q.skill,q.marks,source?source.series+" "+source.paperCode+" "+source.questionNumber+" ("+source.tier+")":"Unavailable",...result.rows.map(r=>{const v=source?.boundaryPerformance?.raw[r.grade];return !r.missing.includes(q.id)&&typeof v==="number"?v:null}),q.id]);
  }
  const summary:Cell[][]=[["Grade","Average raw marks","Midpoint","Minimum mark","Boundary %","Covered marks","Teacher override","Final boundary"]];
  result.rows.forEach((r,i)=>{
@@ -41,8 +41,10 @@ export async function buildGradeBoundaryWorkbook(groups:readonly AssessmentGroup
   summary.push([r.grade,avg,mid,min,r.grade==="U"?null:{formula:'IF(ISNUMBER(H'+line+'),H'+line+'/'+result.totalMarks+',"")',cached:r.minimumMark===null?undefined:r.minimumMark/result.totalMarks},{formula:'SUMPRODUCT(--ISNUMBER('+range+'),\'Question data\'!C2:C'+end+')',cached:parts.filter(q=>!r.missing.includes(q.id)).reduce((n,q)=>n+q.marks,0)},null,r.grade==="U"?null:{formula:'IF(G'+line+'="",IF(ISNUMBER(D'+line+'),D'+line+',""),IF(AND(ISNUMBER(G'+line+'),G'+line+'=INT(G'+line+'),G'+line+'>=0,G'+line+'<='+result.totalMarks+'),G'+line+',""))',cached:r.minimumMark??undefined}]);
  });
  summary.push([],["Assessment",title],["Target tier",tier],["Total marks",result.totalMarks],["Notes","Estimates, not official boundaries. Blank means unavailable. U is not an awarded grade."],["Overrides","Enter whole marks in Teacher override; ensure boundaries descend strictly."],...result.warnings.map(w=>["Warning",w]));
- const sheets=[{name:"Grade boundaries",xml:worksheet(summary,[19,22,18,18,16,19,21,18],[0],[4])},{name:"Question data",xml:worksheet(sourceRows,[35,45,18,48,...grades.map(()=>14)],[0])}];
+ const sheets=[{name:"Grade boundaries",xml:worksheet(summary,[19,22,18,18,16,19,21,18],[0],[4])},{name:"Question data",xml:worksheet(sourceRows,[35,45,18,48,...grades.map(()=>14),40],[0])}];
  if(includeQla){
+  const manifest:Cell[][]=[["MQB QLA schema",1],["Assessment",title],["Tier",tier],["Student rows",classSize],["QLA column","Question ID","Maximum marks","Original source","Expected heading"]];
+  parts.forEach((q,i)=>manifest.push([col(i+1),q.id,q.marks,q.series+" "+(q.paperCode||"")+" "+(q.questionNumber||""),"Q"+(i+1)+" · "+q.skill]));
   const awarded=grades.filter(g=>g!=="U"),last=awarded.length+1;
   const qla:Cell[][]=[["Student",...parts.map((q,i)=>"Q"+(i+1)+" · "+q.skill),"Total","Percentage","Grade"],["Maximum marks",...parts.map(q=>q.marks),result.totalMarks,null,null]];
   const start="B",finish=col(parts.length),totalCol=col(parts.length+1),range="'Grade boundaries'!H2:H"+last;
@@ -61,6 +63,7 @@ export async function buildGradeBoundaryWorkbook(groups:readonly AssessmentGroup
   })]);
   qla.push(["Key: blue = invalid; green = full; red = zero; amber = partial. Blank = not entered."]);
   sheets.push({name:"Class QLA",xml:worksheet(qla,[25,...parts.map(()=>7),15,15,12],[0,1],[parts.length+2],parts.length,classSize)});
+  sheets.push({name:"QLA import reference",xml:worksheet(manifest,[25,44,20,40,65],[0,4],[])});
  }
  const zip=new JSZip();
  const rel="http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
