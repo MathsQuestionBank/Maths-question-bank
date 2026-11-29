@@ -8,17 +8,18 @@ import KS3MathText,{parseKS3MathText} from "./KS3MathText";
 
 describe("Year 9 straight line graphs scheme and student resources",()=>{
  it("preserves the five Year 9 9.1 phases and exact department learning objectives",()=>{
-  expect(year9Units).toEqual([{code:"9.1",topic:"Straight line graphs"}]);
-  expect(year9Curriculum).toHaveLength(1);
-  expect(year9DepartmentMiniSteps).toHaveLength(5);
-  expect(year9DepartmentMiniSteps.map(p=>p.intention)).toEqual([
+  expect(year9Units).toHaveLength(17);
+  expect(year9Units[0]).toEqual({code:"9.1",topic:"Straight line graphs"});
+  expect(year9Curriculum).toHaveLength(17);
+  expect(year9DepartmentMiniSteps).toHaveLength(57);
+  expect(year9DepartmentMiniSteps.slice(0,5).map(p=>p.intention)).toEqual([
    "To draw straight lines parallel to the axis, y=x and y=-x",
    "To use a table of values to plot straight line graphs",
    "To use y=mx+c to draw and recognise graphs",
    "To rearrange y=mx+c",
    "To interpret and use real-life graphs"
   ]);
-  expect(year9DepartmentMiniSteps.map(p=>p.objectives.length)).toEqual([4,4,11,2,2]);
+  expect(year9DepartmentMiniSteps.slice(0,5).map(p=>p.objectives.length)).toEqual([4,4,11,2,2]);
  });
  it("has six original questions per phase, including two of each difficulty",()=>{
   expect(year9StraightLineQuestions).toHaveLength(30);
