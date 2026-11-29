@@ -1,3 +1,4 @@
+import KS3Year8Geometry from "./KS3Year8Geometry";
 import KS3Year7LateGeometry from "./KS3Year7LateGeometry";
 import KS3GeometryQuestionDiagram from "./KS3GeometryQuestionDiagram";
 import KS3Year7ExtraDiagram from "./KS3Year7ExtraDiagram";
@@ -95,6 +96,7 @@ function Graph({visual:v}:{visual:GraphVisual}){
 export default function KS3QuestionVisual({visual}:{visual?:KS3QuestionVisual}){
   if(!visual)return null;
   return <figure className="ks3-visual" aria-label={visual.label}>
+    {visual.type==="year8-geometry"&&<KS3Year8Geometry visual={visual}/>}
     {visual.type==="cartesian"&&<Cartesian visual={visual}/>}
     {visual.type==="geometry-question"&&<KS3GeometryQuestionDiagram visual={visual}/>}
     {visual.type==="geometry-practice"&&<KS3Year7LateGeometry visual={visual}/>}
