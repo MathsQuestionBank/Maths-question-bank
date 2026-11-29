@@ -245,8 +245,7 @@ export const gcseSearchFamilies: readonly (readonly string[])[] = [
  ],
  [
   "difference of two squares",
-  "difference of squares",
-  "dots"
+  "difference of squares"
  ],
  [
   "non monic quadratic",
@@ -347,8 +346,7 @@ export const gcseSearchFamilies: readonly (readonly string[])[] = [
  ],
  [
   "distance time graphs",
-  "distance time graph",
-  "displacement time graph"
+  "distance time graph"
  ],
  [
   "velocity time graphs",
@@ -523,8 +521,7 @@ export const gcseSearchFamilies: readonly (readonly string[])[] = [
  ],
  [
   "independent events",
-  "independent probability",
-  "independent combined events"
+  "independent probability"
  ],
  [
   "venn diagrams",
@@ -647,7 +644,6 @@ export const gcseSearchFamilies: readonly (readonly string[])[] = [
  ],
  [
   "algebraic proof",
-  "mathematical arguments and proofs",
   "proof using algebra",
   "prove a divisibility statement algebraically"
  ]
