@@ -1,7 +1,8 @@
+import {year9RemainingCurriculum} from "./ks3Year9RemainingCurriculum";
 /** Exact Year 9 9.1 learning intentions and objectives transcribed from the uploaded department 2026–27 scheme. Remaining 16 Year 9 units are not yet exposed as empty options. */
 export type Year9Phase={id:string;phase:number;intention:string;objectives:string[]};
 export type Year9Unit={code:string;topic:string;phases:Year9Phase[]};
-export const year9Curriculum:Year9Unit[]=[
+const year9OpeningCurriculum:Year9Unit[]=[
   {
     "code": "9.1",
     "topic": "Straight line graphs",
@@ -67,5 +68,6 @@ export const year9Curriculum:Year9Unit[]=[
     ]
   }
 ];
+export const year9Curriculum:Year9Unit[]=[...year9OpeningCurriculum,...year9RemainingCurriculum];
 export const year9Units=year9Curriculum.map(({code,topic})=>({code,topic}));
 export const year9DepartmentMiniSteps=year9Curriculum.flatMap(u=>u.phases.map(p=>({...p,unit:u.code,topic:u.topic})));
