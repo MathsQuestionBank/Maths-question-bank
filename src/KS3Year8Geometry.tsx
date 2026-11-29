@@ -1,17 +1,24 @@
 /** Original, printer-safe Year 8 geometry drawings with geometry tied to given measures.
  * Student graphics contain given values only; answers remain in teacher solutions.
  */
-export type Year8GeometryVisual={type:"year8-geometry";kind:"parallel"|"trapezium"|"corner-cut"|"annulus"|"perpendicular-bisector";label:string};
+export type Year8GeometryVisual={type:"year8-geometry";kind:"straight-angle"|"parallel"|"trapezium"|"corner-cut"|"annulus"|"perpendicular-bisector";label:string};
 const line={stroke:"currentColor",strokeWidth:2.2,fill:"none"} as const;
 const text={fill:"currentColor",fontSize:15} as const;
 export default function KS3Year8Geometry({visual:v}:{visual:Year8GeometryVisual}){
+ if(v.kind==="straight-angle")return <svg className="ks3-visual-svg" role="img" aria-label={v.label} viewBox="0 0 460 230">
+  <path d="M55 173 H407 M213 173 L260 53" {...line}/>
+  <path d="M249 173 A36 36 0 0 0 226 139" {...line} strokeWidth="1.5"/>
+  <path d="M177 173 A36 36 0 0 1 200 139" {...line} strokeWidth="1.5"/>
+  <text x="263" y="138" {...text}>68°</text>
+  <text x="144" y="136" {...text}>x°</text>
+ </svg>;
  if(v.kind==="parallel")return <svg className="ks3-visual-svg" role="img" aria-label={v.label} viewBox="0 0 470 250">
   <g {...line}><path d="M45 70 H405 M45 180 H405"/><path d="M140 10 L260 250"/></g>
-  <text x="59" y="56" {...text}>parallel line 1</text><text x="59" y="167" {...text}>parallel line 2</text>
-  <path d="M194 70 A24 24 0 0 1 181 91" stroke="currentColor" strokeWidth="1.5" fill="none"/>
-  <path d="M249 180 A24 24 0 0 1 237 201" stroke="currentColor" strokeWidth="1.5" fill="none"/>
-  <text x="205" y="101" {...text}>63°</text><text x="259" y="211" {...text}>x°</text>
-  <text x="374" y="60" {...text}>ℓ₁</text><text x="374" y="170" {...text}>ℓ₂</text>
+  {/* Matching arrowheads are conventional parallel-line markings, away from the transversal. */}
+  <path d="M348 64 L360 70 L348 76 M348 174 L360 180 L348 186" {...line} strokeWidth="1.8"/>
+  {/* Corresponding lower-right angles have vertices (170,70) and (225,180). */}
+  <path d="M192 70 A22 22 0 0 1 180 90 M247 180 A22 22 0 0 1 235 200" {...line} strokeWidth="1.5"/>
+  <text x="200" y="111" {...text}>63°</text><text x="255" y="220" {...text}>x°</text>
  </svg>;
  if(v.kind==="trapezium")return <svg className="ks3-visual-svg" role="img" aria-label={v.label} viewBox="0 0 460 260">
   <path d="M60 183 L340 183 L290 83 L130 83 Z" {...line}/>
