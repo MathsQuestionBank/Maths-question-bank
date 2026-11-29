@@ -28,8 +28,6 @@ const graph=(label:string,xMax:number,yMax:number,yStep:number,points:[number,nu
 const V:Record<string,KS3QuestionVisual>={
  // Year 9 question-specific plots and geometry: student diagrams use givens only.
  "ks3-phase-9-2-2-5":{"type":"table","label":"Triangle angles, unknown x","header":["Angle 1","Angle 2","Angle 3"],"rows":[["x°","(2x+10)°","(3x−10)°"]]},
- "ks3-phase-9-4-1-5":{"type":"year9-geometry","kind":"cuboid","label":"Isometric shape showing three dimensions only","values":["length","depth","height"]},
- "ks3-phase-9-4-2-1":{"type":"year9-geometry","kind":"prism-net","label":"Valid six-square cube net — use for identifying faces"},
  "ks3-phase-9-4-2-2":{"type":"year9-geometry","kind":"cuboid","label":"Cuboid representing a 2 by 3 by 4 centimetre solid","values":["2 cm","3 cm","4 cm"]},
  "ks3-phase-9-4-2-4":{"type":"year9-geometry","kind":"cuboid","label":"Cuboid with five centimetre width and three centimetre depth","values":["5 cm","3 cm","height"]},
  "ks3-phase-9-4-4-2":{"type":"year9-geometry","kind":"cuboid","label":"Cuboid side lengths for surface-area task","values":["2 cm","3 cm","4 cm"]},
@@ -39,7 +37,6 @@ const V:Record<string,KS3QuestionVisual>={
  "ks3-phase-9-5-1-3":{"type":"year9-geometry","kind":"segment-locus","label":"Starter line segment for 6-centimetre construction","values":["6 cm","",""]},
  "ks3-phase-9-5-2-1":{"type":"year9-geometry","kind":"circle-locus","label":"Circle construction radius three centimetres from P","values":["3 cm","",""]},
  "ks3-phase-9-5-2-3":{"type":"year9-geometry","kind":"segment-locus","label":"Two endpoints for constructing perpendicular bisector","values":["7 cm","",""]},
- "ks3-phase-9-9-1-1":{"type":"year8-geometry","kind":"parallel","label":"Parallel lines with arrow markings and 63-degree example"},
  "ks3-phase-9-9-2-2":{"type":"cartesian","label":"Start and end coordinates of vector AB","xMin":-5,"xMax":9,"yMin":-5,"yMax":9,"points":[{"x":1,"y":2,"name":"A"},{"x":5,"y":7,"name":"B"}]},
  "ks3-phase-9-9-2-4":{"type":"cartesian","label":"Vector from 4 minus 3 to minus 1 five","xMin":-6,"xMax":6,"yMin":-5,"yMax":7,"points":[{"x":4,"y":-3,"name":"A"},{"x":-1,"y":5,"name":"B"}]},
  "ks3-phase-9-10-1-4":{"type":"cartesian","label":"Reflect A across the x-axis","xMin":-6,"xMax":6,"yMin":-6,"yMax":6,"points":[{"x":3,"y":-2,"name":"A"}]},
