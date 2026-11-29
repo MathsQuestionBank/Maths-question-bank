@@ -15,6 +15,7 @@ describe("Year 8 complete differentiated scheme resources",()=>{
  it("covers every department topic and phase with three distinct levels",()=>{
   expect(year8Units).toHaveLength(16);
   expect(year8DepartmentMiniSteps).toHaveLength(56);
+  expect(year8DepartmentMiniSteps.every(p=>p.objectives.length>0)).toBe(true);
   expect(all).toHaveLength(174);
   expect(new Set(all.map(q=>q.id)).size).toBe(all.length);
   const levels=["Accessible","Developing","Challenge"];
