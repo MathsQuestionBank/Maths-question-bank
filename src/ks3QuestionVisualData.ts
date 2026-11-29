@@ -36,7 +36,7 @@ const V:Record<string,KS3QuestionVisual>={
  "ks3-phase-8-5-3-2":table("Grouped scores and midpoints",["Interval","Frequency","Midpoint"],[["0 ≤ x < 10",4,null],["10 ≤ x < 20",6,null],["20 ≤ x < 30",5,null]]),
  "ks3-phase-8-5-4-1":table("Complete the travel two-way table",["","Walk","Cycle","Total"],[["Girls",7,null,12],["Boys",4,null,10],["Total",null,null,null]]),
  "ks3-phase-8-5-4-2":table("Complete the pupil preferences",["","Tea","Other","Total"],[["Year 8",11,null,18],["Year 9",null,null,null],["Total",24,null,40]]),
- "ks3-phase-8-6-1-3":table("Two fair four-sided dice: fill each sum",["Die A / Die B",1,2,3,4],[[1,null,null,null,null],[2,null,null,null,null],[3,null,null,null,null],[4,null,null,null,null]]),
+ "ks3-phase-8-6-1-3":table("Two fair four-sided dice: fill each sum",["Die A / Die B","1","2","3","4"],[[1,null,null,null,null],[2,null,null,null,null],[3,null,null,null,null],[4,null,null,null,null]]),
  "ks3-phase-8-6-2-3":table("Pupils wearing glasses",["","Glasses","No glasses","Total"],[["Girls",8,null,20],["Boys",3,null,12],["Total",null,null,32]]),
  "ks3-phase-8-7-1-3":table("Rectangle perimeter dimensions",["Length","Width","Perimeter"],[["3x + 2","x − 1",30]]),
  // Unit 8.12 mathematical givens, no answer values.
