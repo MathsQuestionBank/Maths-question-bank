@@ -97,9 +97,8 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
   };
 
   return <>
-    <section className="panel ks3-area ks3-library">
+    <section className="panel ks3-area ks3-library" aria-label="KS3 Question Library">
       {!onlySelected && <div className="print-hide ks3-library-intro">
-        <h2>KS3 Question Library</h2>
         <p>Browse original problems organised around your department's learning sequence. Select the questions you need and print a student worksheet or a teacher copy with answers.</p>
         <p className="hint">Year 7: <strong>{allYear7Questions.length} original questions</strong> across <strong>{year7Units.length} topics</strong>. Year 8: <strong>{allYear8Questions.length} questions</strong> across <strong>{year8Units.length} curriculum topics</strong> and <strong>{year8DepartmentMiniSteps.length} teaching phases</strong>; all 56 Year 8 phases now have differentiated question packs. All questions are independently written; White Rose resources remain private.</p>
       </div>}
