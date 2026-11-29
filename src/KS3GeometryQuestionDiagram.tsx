@@ -1,3 +1,4 @@
+import type {ReactNode} from "react";
 import type {KS3GeometryQuestionVisual} from "./ks3GeometryQuestionVisuals";
 
 const DARK="#17243a";
@@ -10,12 +11,12 @@ const arc=(cx:number,cy:number,r:number,start:number,end:number)=>{
   const [x1,y1]=polar(cx,cy,r,start),[x2,y2]=polar(cx,cy,r,end);
   return `M ${x1} ${y1} A ${r} ${r} 0 ${Math.abs(end-start)>180?1:0} 0 ${x2} ${y2}`;
 };
-function Base({label,children}:{label:string;children:React.ReactNode}){
+function Base({label,children}:{label:string;children:ReactNode}){
  return <svg className="ks3-visual-svg ks3-geometry-diagram" viewBox="0 0 500 265" role="img" aria-label={label}>
   {children}
  </svg>;
 }
-function Text({x,y,children,unknown=false,anchor="middle"}:{x:number;y:number;children:React.ReactNode;unknown?:boolean;anchor?:"middle"|"start"|"end"}){
+function Text({x,y,children,unknown=false,anchor="middle"}:{x:number;y:number;children:ReactNode;unknown?:boolean;anchor?:"middle"|"start"|"end"}){
  return <text x={x} y={y} textAnchor={anchor} fill={unknown?PURPLE:DARK} className={unknown?"ks3-angle-unknown":undefined}
   fontSize="22" fontWeight="650">{children}</text>;
 }
@@ -36,9 +37,9 @@ function Ruler({label}:{label:string}){
 }
 function TriangleAngles({label}:{label:string}){
  return <Base label={label}>
-  <path d="M 65 210 L 272 37 L 424 210 Z" fill="none" stroke={DARK} strokeWidth={S} strokeLinejoin="round"/>
-  <path d="M 105 210 Q 100 197 92 187 M 386 210 Q 387 195 395 182 M 244 61 Q 269 77 291 59" stroke={DARK} strokeWidth="2" fill="none"/>
-  <Text x={122} y={191}>48°</Text><Text x={359} y={191}>67°</Text><Text x={268} y={105} unknown>x°</Text>
+  <path d="M 112 227 L 292 27 L 377 227 Z" fill="none" stroke={DARK} strokeWidth={S} strokeLinejoin="round"/>
+  <path d="M 150 227 Q 147 213 137 200 M 347 227 Q 347 209 358 201 M 272 50 Q 294 64 306 58" stroke={DARK} strokeWidth="2" fill="none"/>
+  <Text x={156} y={205}>48°</Text><Text x={338} y={206}>67°</Text><Text x={289} y={94} unknown>x°</Text>
  </Base>;
 }
 function ScaleSegment({v}:{v:KS3GeometryQuestionVisual}){
@@ -127,8 +128,8 @@ function RightAngle({v}:{v:KS3GeometryQuestionVisual}){
  </Base>;
 }
 function Isosceles({v}:{v:KS3GeometryQuestionVisual}){
- const high=v.variant==="apex-40",top=high?20:80,baseline=236;
- const left=high?175:117,right=high?325:383;
+ const high=v.variant==="apex-40",top=high?20:124,baseline=236;
+ const left=high?171:117,right=high?329:383;
  const mid=250;
  // Given apex angle comes from equal-side geometry; side tick marks distinguish equal lengths.
  const t=0.53;
