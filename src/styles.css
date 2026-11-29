@@ -1056,3 +1056,38 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
 .cb-natural-filters{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:12px;color:#52657a}
 .cb-natural-filters button{border:1px solid #dbe2eb;background:#edf3fa;color:#243b52;border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer}
 .cb-natural-filters button:hover{background:#dde9f5}
+
+/* Shared KS3 mathematical fractions: legible stacked numerators and
+   denominators in browsing, hints, teacher solutions and A4 worksheets. */
+.ks3-area .ks3-math-fraction{
+ display:inline-grid;
+ grid-template-rows:auto auto;
+ justify-items:center;
+ align-items:center;
+ vertical-align:-.42em;
+ line-height:1.05;
+ font-size:1em;
+ white-space:nowrap;
+ min-width:1.18em;
+ margin:0 .12em;
+ break-inside:avoid;
+ page-break-inside:avoid;
+ color:inherit;
+}
+.ks3-area .ks3-math-fraction-numerator,
+.ks3-area .ks3-math-fraction-denominator{
+ display:block;
+ width:100%;
+ text-align:center;
+ padding:0 .12em;
+ box-sizing:border-box;
+}
+.ks3-area .ks3-math-fraction-numerator{
+ border-bottom:1.6px solid currentColor;
+ padding-bottom:.10em;
+}
+.ks3-area .ks3-math-fraction-denominator{padding-top:.10em}
+@media print{
+ .ks3-area .ks3-math-fraction{break-inside:avoid!important;page-break-inside:avoid!important;color:#000}
+ .ks3-area .ks3-math-fraction-numerator{border-bottom-color:#000!important}
+}
