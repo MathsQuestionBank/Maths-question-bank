@@ -1,3 +1,5 @@
+import {ks3LateGeometryVisuals} from "./KS3Year7LateGeometry";
+import type {KS3LateGeometryVisual} from "./KS3Year7LateGeometry";
 import {ks3GeometryQuestionVisuals} from "./ks3GeometryQuestionVisuals";
 import type {KS3GeometryQuestionVisual} from "./ks3GeometryQuestionVisuals";
 import type { DiagramVisual } from "./ks3Year7VisualRollout";
@@ -12,7 +14,7 @@ export type TableVisual={type:"table";label:string;header:string[];rows:(string|
 export type GraphVisual={type:"graph";label:string;xMax:number;yMax:number;yStep:number;points:[number,number][];xLabel:string;yLabel:string};
 export type MachineVisual={type:"machine";label:string;machines:{name?:string;input:string;operations:string[];output:string}[]};
 export type StripVisual={type:"strip";label:string;values:(number|null)[]};
-export type KS3QuestionVisual=PatternVisual|TableVisual|GraphVisual|MachineVisual|StripVisual|DiagramVisual|KS3GeometryQuestionVisual;
+export type KS3QuestionVisual=PatternVisual|TableVisual|GraphVisual|MachineVisual|StripVisual|DiagramVisual|KS3GeometryQuestionVisual|KS3LateGeometryVisual;
 const table=(label:string,header:string[],rows:(string|number|null)[][]):TableVisual=>({type:"table",label,header,rows});
 const machine=(label:string,...machines:MachineVisual["machines"]):MachineVisual=>({type:"machine",label,machines});
 const graph=(label:string,xMax:number,yMax:number,yStep:number,points:[number,number][]):GraphVisual=>({type:"graph",label,xMax,yMax,yStep,points,xLabel:"Term number",yLabel:"Term value"});
@@ -56,6 +58,29 @@ const V:Record<string,KS3QuestionVisual>={
  "ks3-step-pack-7-8-1-challenge":{type:"fraction-bars",label:"Three eighths represents 27 cards",rows:[{parts:8,shaded:3,title:"Three of eight equal parts"}],totalLabel:"Shaded three parts = 27 cards"},
  "ks3-step-pack-7-8-3-accessible":{type:"fraction-bars",label:"Eleven tenths of the original target",rows:[{parts:10,shaded:10,title:"The original 100% target"},{parts:10,shaded:1,title:"An additional 10%"}],totalLabel:"Original target = £50"},
  "ks3-step-pack-7-9-1-developing":{type:"number-line",label:"Temperature number line from minus six to six",min:-6,max:6,step:1},
+ // 7.11 Geometry: starter lengths and construction, polygon classification,
+ // and sector working tables. No missing results are supplied in diagrams.
+ "ks3-step-pack-7-11-2-accessible":table("Classify the angle",[ "Angle", "Size", "Type" ],[["Given angle","112°",null]]),
+ "ks3-step-pack-7-11-3-developing":table("Polygon properties",["Shape","Straight sides","Vertices"],[["Unnamed polygon",6,6]]),
+ "ks3-step-pack-7-11-4-accessible":{type:"geometry",kind:"construction",label:"Seven centimetre starting segment AB; construct the missing two sides with a compass"},
+ "ks3-step-pack-7-11-4-challenge":table("Investigate side lengths",["Length 1","Length 2","Length 3"],[["4 cm","6 cm","11 cm"]]),
+ "ks3-step-pack-7-11-5-accessible":table("Survey frequencies for a pie chart",["Travel","Bus","Walking","Cycling"],[["Pupils",5,10,5]]),
+ "ks3-step-pack-7-11-5-developing":table("Survey frequencies and missing sector angles",["Activity","Frequency","Pie sector"],[["Football",15,null],["Basketball",20,null],["Swimming",null,null],["Total",60,"360°"]]),
+ // 7.13 Place-value patterns and mental-strategy tables.
+ "ks3-step-pack-7-13-2-accessible":table("Scale a known fact",["Fact","Product"],[["7 × 8",56],["70 × 8",null],["7 × 0.8",null]]),
+ "ks3-step-pack-7-13-2-challenge":table("Use the given product",["Calculation","Result"],[["24 × 35",840],["2.4 × 3.5",null],["84 ÷ 0.35",null]]),
+ // 7.14 Sets and probability: Venn outlines preserve the empty overlap and answer.
+ "ks3-step-pack-7-14-1-developing":{type:"venn",label:"Blank overlapping sets A and B",left:"A",right:"B"},
+ "ks3-step-pack-7-14-1-challenge":{type:"venn",label:"Blank sets for multiples of three and factors of twelve",left:"Multiples of 3",right:"Factors of 12"},
+ "ks3-step-pack-7-14-2-accessible":{type:"venn",label:"Place 2, 3, 4, 6, 8 and 9 into sets A and B",left:"A",right:"B"},
+ "ks3-step-pack-7-14-2-challenge":{type:"venn",label:"Blank Venn diagram for football and tennis, 35 students in total",left:"Football",right:"Tennis",total:35},
+ "ks3-step-pack-7-14-3-accessible":table("Counter totals",["Blue","Yellow","Red","Total"],[[4,3,1,null]]),
+ "ks3-step-pack-7-14-3-developing":table("Counters of three colours",["Black","White","Green","Total"],[[6,5,4,null]]),
+ // 7.15 Number structure: visible factors are given, working remains blank.
+ "ks3-step-pack-7-15-2-developing":table("Compare multiples of 8 and 12",["Multiples of 8","Multiples of 12"],[[8,12],[16,24],[24,36],[32,48]]),
+ "ks3-step-pack-7-15-3-accessible":table("Compare factors",[ "Number", "List of positive factors" ],[[12,null],[20,null]]),
+ "ks3-step-pack-7-15-3-challenge":table("Counters to pack",["Red counters","Blue counters","Number of identical packs"],[[48,60,null]]),
+ "ks3-step-pack-7-15-4-challenge":table("Prime factors",[ "Number", "Prime factorisation", "HCF" ],[[72,null,null],[90,null,null]]),
  // 7.2 Phase 1
  "ks3-phase-7-2-1":machine("Find the output from each single-step function machine",{name:"a",input:"3",operations:["×4"],output:"?"},{name:"b",input:"7",operations:["×4"],output:"?"},{name:"c",input:"10",operations:["×4"],output:"?"}),
  "ks3-step-pack-7-2-1-developing":machine("Find the machine input",{input:"?",operations:["÷5"],output:"12"}),
@@ -88,5 +113,5 @@ const V:Record<string,KS3QuestionVisual>={
  "ks3-reasoning-7-2-2":machine("Reverse the machine",{input:"?",operations:["+4","×5"],output:"55"}),
  "ks3-reasoning-7-2-3":machine("Compare equivalent machines",{name:"A",input:"n",operations:["×3","+6"],output:"?"},{name:"B",input:"n",operations:["+2","×3"],output:"?"})
 };
-export const ks3Visuals:Record<string,KS3QuestionVisual>={...V,...year7ExtraVisuals,...ks3GeometryQuestionVisuals};
+export const ks3Visuals:Record<string,KS3QuestionVisual>={...V,...year7ExtraVisuals,...ks3GeometryQuestionVisuals,...ks3LateGeometryVisuals};
 export const visualForQuestion=(id:string):KS3QuestionVisual|undefined=>ks3Visuals[id];
