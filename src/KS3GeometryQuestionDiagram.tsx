@@ -8,8 +8,13 @@ const rad=(d:number)=>d*Math.PI/180;
 const polar=(cx:number,cy:number,r:number,deg:number):[number,number]=>
   [cx+r*Math.cos(rad(deg)),cy-r*Math.sin(rad(deg))];
 const arc=(cx:number,cy:number,r:number,start:number,end:number)=>{
-  const [x1,y1]=polar(cx,cy,r,start),[x2,y2]=polar(cx,cy,r,end);
-  return `M ${x1} ${y1} A ${r} ${r} 0 ${Math.abs(end-start)>180?1:0} 0 ${x2} ${y2}`;
+  // Centre-based sampling avoids SVG arc sweep ambiguities for clockwise,
+  // anticlockwise, and reflex-angle sectors; all arcs follow the stated rays.
+  const pieces=Math.max(12,Math.ceil(Math.abs(end-start)/5));
+  return Array.from({length:pieces+1},(_,i)=>{
+    const [x,y]=polar(cx,cy,r,start+(end-start)*i/pieces);
+    return `${i===0?"M":"L"} ${x.toFixed(2)} ${y.toFixed(2)}`;
+  }).join(" ");
 };
 function Base({label,children}:{label:string;children:ReactNode}){
  return <svg className="ks3-visual-svg ks3-geometry-diagram" viewBox="0 0 500 265" role="img" aria-label={label}>
