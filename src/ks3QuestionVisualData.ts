@@ -45,6 +45,17 @@ const V:Record<string,KS3QuestionVisual>={
  "ks3-step-pack-7-5-2-accessible":{type:"fraction-bars",label:"Three shaded parts out of ten",rows:[{parts:10,shaded:3,title:"Three tenths"}]},
  "ks3-step-pack-7-5-3-accessible":{type:"pie",label:"Given 90 degree cycling sector",angle:90,caption:"Total = 24 pupils · Cycling sector = 90°"},
  "ks3-step-pack-7-5-3-developing":{type:"pie",label:"Given 120 degree reading sector",angle:120,caption:"Total = 72 people · Reading sector = 120°"},
+ // Differentiated Year 7 7.6–7.10: useful representations, no answer values.
+ "ks3-step-pack-7-6-3-developing":table("Decimal subtraction layout",["Tens","Ones","Tenths","Hundredths"],[[6,3,2,0],[1,8,4,7],[null,null,null,null]]),
+ "ks3-step-pack-7-6-4-challenge":table("Compare shopping costs",["Shop","Exercise books","Delivery","Total"],[["A","4 at £2.45","£0",null],["B","4 at £2.30","£1.80",null]]),
+ "ks3-step-pack-7-6-5-accessible":table("Daily charity collections",["Day","Collected (£)"],[["Monday",54],["Tuesday",39],["Wednesday",62]]),
+ "ks3-step-pack-7-6-5-developing":table("Daily charity collections",["Day","Collected (£)"],[["Monday",146],["Tuesday",173],["Wednesday",128]]),
+ "ks3-step-pack-7-7-1-developing":table("Factors of two numbers",["Number","Factor pairs"],[[18,""],[30,""]]),
+ "ks3-step-pack-7-7-2-accessible":table("Partition 23 × 6",["Part","Product"],[["20 × 6",null],["3 × 6",null]]),
+ "ks3-step-pack-7-8-1-developing":{type:"fraction-bars",label:"Two fifths of a collection",rows:[{parts:5,shaded:2,title:"Science books (2 of 5 equal parts)"}],totalLabel:"45 books altogether"},
+ "ks3-step-pack-7-8-1-challenge":{type:"fraction-bars",label:"Three eighths represents 27 cards",rows:[{parts:8,shaded:3,title:"Three of eight equal parts"}],totalLabel:"Shaded three parts = 27 cards"},
+ "ks3-step-pack-7-8-3-accessible":{type:"fraction-bars",label:"Eleven tenths of the original target",rows:[{parts:10,shaded:10,title:"The original 100% target"},{parts:10,shaded:1,title:"An additional 10%"}],totalLabel:"Original target = £50"},
+ "ks3-step-pack-7-9-1-developing":{type:"number-line",label:"Temperature number line from minus six to six",min:-6,max:6,step:1},
  // 7.2 Phase 1
  "ks3-phase-7-2-1":machine("Find the output from each single-step function machine",{name:"a",input:"3",operations:["×4"],output:"?"},{name:"b",input:"7",operations:["×4"],output:"?"},{name:"c",input:"10",operations:["×4"],output:"?"}),
  "ks3-step-pack-7-2-1-developing":machine("Find the machine input",{input:"?",operations:["÷5"],output:"12"}),
