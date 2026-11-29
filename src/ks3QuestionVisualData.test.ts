@@ -7,14 +7,16 @@ import {year7StepPacks} from "./ks3Year7StepPacks";
 import {year7EqualityFdpPacks} from "./ks3Year7EqualityFdpPacks";
 import {year7Units6to10Packs} from "./ks3Year7Units6to10Packs";
 import {year7Units11to15Packs} from "./ks3Year7Units11to15Packs";
-const all=[...year7OriginalQuestions,...year7ReasoningExpansion,...year7MiniStepQuestions,...year7StepPacks,...year7EqualityFdpPacks,...year7Units6to10Packs,...year7Units11to15Packs];
+import {year8OpeningQuestions} from "./ks3Year8OpeningQuestions";
+import {year8FractionsQuestions} from "./ks3Year8FractionsQuestions";
+const all=[...year7OriginalQuestions,...year7ReasoningExpansion,...year7MiniStepQuestions,...year7StepPacks,...year7EqualityFdpPacks,...year7Units6to10Packs,...year7Units11to15Packs,...year8OpeningQuestions,...year8FractionsQuestions];
 describe("KS3 visual assets for Sequences and Algebra",()=>{
  it("each asset belongs to a real question and has a useful accessible description",()=>{
   const known=new Set(all.map(q=>q.id));
   for(const [id,v] of Object.entries(ks3Visuals)){
    expect(known.has(id),id).toBe(true);
    expect(v.label.length).toBeGreaterThanOrEqual(10);
-   expect(all.find(q=>q.id===id)?.unit).toMatch(/^7\.(?:[1-9]|1[0-5])$/);
+   expect(all.find(q=>q.id===id)?.unit).toMatch(/^(?:7\.(?:[1-9]|1[0-5])|8\.(?:[1-9]|1[0-6]))$/);
   }
   expect(Object.keys(ks3Visuals).length).toBeGreaterThanOrEqual(30);
  });
