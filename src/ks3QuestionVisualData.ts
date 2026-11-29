@@ -1,3 +1,4 @@
+import type {Year8GeometryVisual} from "./KS3Year8Geometry";
 import {ks3LateGeometryVisuals} from "./KS3Year7LateGeometry";
 import type {KS3LateGeometryVisual} from "./KS3Year7LateGeometry";
 import {ks3GeometryQuestionVisuals} from "./ks3GeometryQuestionVisuals";
@@ -15,11 +16,17 @@ export type CartesianVisual={type:"cartesian";label:string;xMin:number;xMax:numb
 export type GraphVisual={type:"graph";label:string;xMax:number;yMax:number;yStep:number;points:[number,number][];xLabel:string;yLabel:string};
 export type MachineVisual={type:"machine";label:string;machines:{name?:string;input:string;operations:string[];output:string}[]};
 export type StripVisual={type:"strip";label:string;values:(number|null)[]};
-export type KS3QuestionVisual=CartesianVisual|PatternVisual|TableVisual|GraphVisual|MachineVisual|StripVisual|DiagramVisual|KS3GeometryQuestionVisual|KS3LateGeometryVisual;
+export type KS3QuestionVisual=Year8GeometryVisual|CartesianVisual|PatternVisual|TableVisual|GraphVisual|MachineVisual|StripVisual|DiagramVisual|KS3GeometryQuestionVisual|KS3LateGeometryVisual;
 const table=(label:string,header:string[],rows:(string|number|null)[][]):TableVisual=>({type:"table",label,header,rows});
 const machine=(label:string,...machines:MachineVisual["machines"]):MachineVisual=>({type:"machine",label,machines});
 const graph=(label:string,xMax:number,yMax:number,yStep:number,points:[number,number][]):GraphVisual=>({type:"graph",label,xMax,yMax,yStep,points,xLabel:"Term number",yLabel:"Term value"});
 const V:Record<string,KS3QuestionVisual>={
+ "ks3-phase-8-12-2-1":{type:"year8-geometry",kind:"parallel",label:"Two parallel lines and transversal with a given acute angle of 63 degrees"},
+ "ks3-phase-8-13-1-2":{type:"year8-geometry",kind:"trapezium",label:"Trapezium with parallel sides 8 cm and 14 cm and perpendicular height 5 cm"},
+ "ks3-phase-8-13-2-2":{type:"year8-geometry",kind:"corner-cut",label:"L shaped compound polygon from 12 by 8 outer rectangle and 4 by 3 removed corner"},
+ "ks3-phase-8-13-3-3":{type:"year8-geometry",kind:"annulus",label:"Two concentric circles with inner radius 4 m and outer radius 7 m"},
+ "ks3-phase-8-12-6-2":{type:"year8-geometry",kind:"perpendicular-bisector",label:"Unbisected 7 cm line segment AB for construction"},
+
 
  // Year 8 8.5: charts use accurate scales; task-completion points remain blank.
  "ks3-phase-8-5-2-1":{...graph("Plot revision hours against scores",6,80,10,[]),xLabel:"Hours of revision",yLabel:"Score"},
