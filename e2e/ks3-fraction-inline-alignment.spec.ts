@@ -35,3 +35,26 @@ test("stacked KS3 fractions remain centred on the expression line in browser and
   await page.emulateMedia({media:"print"});
   await checkAlignment();
 });
+
+test("Year 8 fraction multiplication stays on the same line through every operator in screen and print",async({page})=>{
+  const markup='<span>Calculate </span>'+
+    ['3/4',' × ','2/3',' = ','6/12',' = ','1/2'].map(part=>part.includes('/')?(()=>{
+      const [n,d]=part.split('/');
+      return `<span class="ks3-math-fraction" role="math" aria-label="${n} over ${d}"><span class="ks3-math-fraction-numerator">${n}</span><span class="ks3-math-fraction-denominator">${d}</span></span>`;
+    })():`<span>${part}</span>`).join('')+'<span>.</span>';
+  await page.setViewportSize({width:1200,height:650});
+  await page.setContent(`<!doctype html><html><head><style>${stylesheet}</style></head><body><section class="ks3-area"><p class="ks3-prompt">${markup}</p></section></body></html>`);
+  const check=async()=>{
+    const fractions=page.locator(".ks3-prompt .ks3-math-fraction");
+    await expect(fractions).toHaveCount(4);
+    const positions=await fractions.evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {top:r.top,height:r.height,x:r.x};}));
+    const firstCenter=positions[0].top+positions[0].height/2;
+    for(const pos of positions){
+      expect(Math.abs(pos.top+pos.height/2-firstCenter)).toBeLessThan(2);
+    }
+    for(let i=1;i<positions.length;i++)expect(positions[i].x).toBeGreaterThan(positions[i-1].x);
+  };
+  await check();
+  await page.emulateMedia({media:"print"});
+  await check();
+});

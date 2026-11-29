@@ -19,6 +19,9 @@ const table=(label:string,header:string[],rows:(string|number|null)[][]):TableVi
 const machine=(label:string,...machines:MachineVisual["machines"]):MachineVisual=>({type:"machine",label,machines});
 const graph=(label:string,xMax:number,yMax:number,yStep:number,points:[number,number][]):GraphVisual=>({type:"graph",label,xMax,yMax,yStep,points,xLabel:"Term number",yLabel:"Term value"});
 const V:Record<string,KS3QuestionVisual>={
+ // 8.3 fraction multiplication: a blank 4 × 3 partition grid lets students
+ // shade three columns and two rows themselves. No overlap/answer is prefilled.
+ "ks3-phase-8-3-1-3":table("Unshaded area model: four equal columns and three equal rows",["Column 1","Column 2","Column 3","Column 4"],[[null,null,null,null],[null,null,null,null],[null,null,null,null]]),
  // 7.1 Phase 1: count shows provided stages only; never show the requested next stage.
  "ks3-phase-7-1-1":{type:"pattern",label:"Growing counter pattern, stages 1 to 3",counts:[3,5,7],growth:2,arrangement:"rows"},
  "ks3-step-pack-7-1-1-developing":{type:"pattern",label:"Growing tile pattern, stages 1 to 3",counts:[4,7,10],growth:3,arrangement:"tiles"},
