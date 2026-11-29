@@ -18,6 +18,9 @@ import {year8Units, year8DepartmentMiniSteps} from "./ks3Year8Curriculum";
 import {year8OpeningQuestions,year8QuestionPhaseId} from "./ks3Year8OpeningQuestions";
 import {year8RatioDepthQuestions} from "./ks3Year8RatioDepthQuestions";
 import {year8FractionsCartesianDepthQuestions} from "./ks3Year8FractionsCartesianDepthQuestions";
+import {year8DeepPractice5to8} from "./ks3Year8DeepPractice5to8";
+import {year8DeepPractice9to12} from "./ks3Year8DeepPractice9to12";
+import {year8DeepPractice13to16} from "./ks3Year8DeepPractice13to16";
 import {year8FractionsQuestions} from "./ks3Year8FractionsQuestions";
 import {year8CartesianQuestions} from "./ks3Year8CartesianQuestions";
 import {year8Units5to7Questions} from "./ks3Year8Units5to7Questions";
@@ -32,7 +35,7 @@ const allYear7Questions = [...year7OriginalQuestions, ...year7ReasoningExpansion
   ...year7EqualityFdpPacks.map(q=>({...q,topic:topicLookup.get(q.unit)??q.unit})),
   ...year7Units6to10Packs.map(q=>({...q,topic:topicLookup.get(q.unit)??q.unit})),
   ...year7Units11to15Packs.map(q=>({...q,topic:topicLookup.get(q.unit)??q.unit}))];
-const allYear8Questions=[...year8OpeningQuestions,...year8RatioDepthQuestions,...year8FractionsCartesianDepthQuestions,...year8FractionsQuestions,...year8CartesianQuestions,...year8Units5to7Questions,...year8Units8to10Questions,...year8Units11to13Questions,...year8Units14to16Questions];
+const allYear8Questions=[...year8OpeningQuestions,...year8RatioDepthQuestions,...year8FractionsCartesianDepthQuestions,...year8DeepPractice5to8,...year8DeepPractice9to12,...year8DeepPractice13to16,...year8FractionsQuestions,...year8CartesianQuestions,...year8Units5to7Questions,...year8Units8to10Questions,...year8Units11to13Questions,...year8Units14to16Questions];
 const allQuestions=[...allYear7Questions,...allYear8Questions];
 const questionPhaseId=(id:string)=>year8QuestionPhaseId(id)??miniStepForQuestionId(id)??stepPackPhaseId(id)??equalityFdpPackPhaseId(id)??units6to10PhaseId(id)??units11to15PhaseId(id);
 const allPhases=[...year7DepartmentMiniSteps,...year8DepartmentMiniSteps];
