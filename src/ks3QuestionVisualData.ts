@@ -29,7 +29,6 @@ const V:Record<string,KS3QuestionVisual>={
  // Year 8 differentiated ratio and proportion extension: given data only.
  "ks3-phase-8-1-1-4":table("Compare the lengths of the red and blue line segments",["Red segment","Blue segment"],[["4 cm","12 cm"]]),
  "ks3-phase-8-1-2-6":table("Three ratio parts for sharing 72 stickers",["A","B","C"],[[2,3,4]]),
- "ks3-phase-8-1-3-5":table("Fractions of club members; complete the three-way ratio",["Adults","Teenagers","Children"],[["1/4","1/3",null]]),
  "ks3-phase-8-1-3-7":{type:"cartesian",label:"Given starting point for negative gradient and missing end point",xMin:-5,xMax:5,yMin:-5,yMax:5,points:[{x:-2,y:3,name:"A"}]},
  "ks3-phase-8-2-1-5":table("Scale ingredient amounts from four to ten people",["Servings","Milk (ml)","Flour (g)"],[[4,250,160],[10,null,null]]),
  "ks3-phase-8-2-2-4":table("Convert pounds into euros at a fixed rate",["Pounds (£)","Euros (€)"],[[2,null],[4,null],[8,null]]),
