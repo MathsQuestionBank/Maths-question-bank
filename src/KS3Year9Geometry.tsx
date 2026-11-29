@@ -7,13 +7,18 @@ const label={fill:"currentColor",fontSize:15} as const;
 export default function KS3Year9Geometry({visual:v}:{visual:Year9GeometryVisual}){
  if(v.kind==="right-triangle"){
   const [a,b,c]=v.values??["a","b","c"];
-  return <svg role="img" aria-label={v.label} className="ks3-visual-svg" viewBox="0 0 450 300">
-   <path d="M80 235 H350 L80 55 Z" {...lines}/>
-   <path d="M80 211 H105 V235" {...lines} strokeWidth="1.4"/>
-   <text x="215" y="260" textAnchor="middle" {...label}>{a}</text>
-   <text x="64" y="148" textAnchor="end" {...label}>{b}</text>
-   <text x="232" y="130" {...label}>{c}</text>
-   <text x="210" y="290" textAnchor="middle" fontSize="12" fill="currentColor">Right angle marked at the lower-left vertex</text>
+  const nA=Number.parseFloat(a),nB=Number.parseFloat(b);
+  const valid=Number.isFinite(nA)&&Number.isFinite(nB)&&nA>0&&nB>0;
+  const scale=valid?Math.min(270/nA,180/nB):45;
+  const width=valid?nA*scale:240,height=valid?nB*scale:180;
+  const x=80,y=250;
+  return <svg role="img" aria-label={v.label} className="ks3-visual-svg" viewBox="0 0 450 310">
+   <path d={`M${x} ${y} H${x+width} L${x} ${y-height} Z`} {...lines}/>
+   <path d={`M${x} ${y-20} H${x+20} V${y}`} {...lines} strokeWidth="1.4"/>
+   <text x={x+width/2} y={y+26} textAnchor="middle" {...label}>{a}</text>
+   <text x={x-15} y={y-height/2} textAnchor="end" {...label}>{b}</text>
+   <text x={x+width/2+14} y={y-height/2-14} {...label}>{c}</text>
+   <text x="210" y="300" textAnchor="middle" fontSize="12" fill="currentColor">Right angle marked at the lower-left vertex</text>
   </svg>;
  }
  if(v.kind==="cuboid"){
@@ -26,11 +31,11 @@ export default function KS3Year9Geometry({visual:v}:{visual:Year9GeometryVisual}
   </svg>;
  }
  if(v.kind==="circle-locus")return <svg role="img" aria-label={v.label} className="ks3-visual-svg" viewBox="0 0 450 310">
-  <circle cx="225" cy="140" r="90" stroke="currentColor" strokeWidth="1.7" strokeDasharray="7 5" fill="none"/>
+  {/* Do not pre-draw the locus: this is the student construction task. */}
   <circle cx="225" cy="140" r="3" fill="currentColor"/>
-  <path d="M225 140 H315" {...lines} strokeDasharray="5 4"/>
-  <text x="219" y="129" {...label}>P</text><text x="270" y="130" {...label}>{v.values?.[0]??"r"}</text>
-  <text x="225" y="282" textAnchor="middle" {...label} fontSize="12">Construction circle — boundary shown dashed for strict inequalities</text>
+
+  <text x="238" y="143" {...label}>P</text>
+  <text x="225" y="282" textAnchor="middle" {...label} fontSize="12">Starting point P — draw the locus using compasses</text>
  </svg>;
  if(v.kind==="segment-locus")return <svg role="img" aria-label={v.label} className="ks3-visual-svg" viewBox="0 0 450 250">
   <path d="M75 145 H375" {...lines}/>
