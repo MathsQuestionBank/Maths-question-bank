@@ -4,20 +4,20 @@ export type TextLine={page:number;top:number;left:number;text:string};
 export type Slice={page:number;top:number;bottom:number};
 export type QuestionDraft={number:number;parts:MappingRow[];question:Slice;mark:Slice;questionDetected:boolean;questionInferred:boolean;questionManuallyAdjusted?:boolean;markDetected:boolean;markManuallyAdjusted?:boolean;approved:boolean;notes:string};
 export const questionNumber=(row:Pick<MappingRow,"question"|"id">):number|null=>{
- const match=(row.question||row.id).match(/Q0*(\d{1,2})(?:[a-z]|$)/i);
+ const match=row.question.trim().match(/^Q?0*(\d{1,2})(?:[a-z(]|$)/i)||(!row.question.trim()?row.id.match(/Q0*(\d{1,2})(?:[a-z]|$)/i):null);
  return match?Number(match[1]):null;
 };
 export function findQuestionAnchors(lines:TextLine[],expected:number[]):Map<number,TextLine>{
  const allowed=new Set(expected);
  const candidates=lines.filter(l=>{
   if(l.left>.28||l.top<.07||l.top>.94)return false;
-  const m=l.text.trim().match(/^(\d{1,2})(?:[.)]|\s|$)/);
+  const m=l.text.trim().match(/^(\d{1,2})(?:[.()]|\s|$)/);
   return !!m&&allowed.has(Number(m[1]));
  }).sort((a,b)=>a.page-b.page||a.top-b.top||a.left-b.left);
  const byNumber=new Map<number,TextLine>();
  let previous:{page:number;top:number}|null=null;
  for(const n of [...allowed].sort((a,b)=>a-b)){
-  const found=candidates.find(c=>c.text.match(/^(\d{1,2})(?:[.)]|\s|$)/)?.[1]===String(n) && (!previous||c.page>previous.page||(c.page===previous.page&&c.top>previous.top+.003)));
+  const found=candidates.find(c=>c.text.match(/^(\d{1,2})(?:[.()]|\s|$)/)?.[1]===String(n) && (!previous||c.page>previous.page||(c.page===previous.page&&c.top>previous.top+.003)));
   if(found){byNumber.set(n,found);previous=found}
  }
  return byNumber;
@@ -32,9 +32,9 @@ export function findMarkSchemeStartPage(lines:TextLine[]):number|null{
  const pages=[...new Set(lines.map(l=>l.page))].sort((a,b)=>a-b);
  for(const page of pages){
   const top=lines.filter(l=>l.page===page&&l.top>=0&&l.top<.48);
-  const hasTableHeader=top.some(l=>/\bquestion(?:\s+number)?\b\s+\banswer\b\s+\bmarks?\b/i.test(l.text));
+  const hasTableHeader=top.some(l=>/^(?:question(?:\s+number)?|q)\s+answer\b.*\bmarks?\b/i.test(l.text.trim()));
   // PDF text extraction occasionally puts heading columns in separate spans.
-  const separateColumns=top.some(q=>/^(?:question|question\s+number)$/i.test(q.text.trim())&&
+  const separateColumns=top.some(q=>/^(?:q|question|question\s+number)$/i.test(q.text.trim())&&
    top.some(a=>Math.abs(a.top-q.top)<.025&&/^(?:answer)$/i.test(a.text.trim()))&&
    top.some(m=>Math.abs(m.top-q.top)<.025&&/^marks?$/i.test(m.text.trim())));
   if(hasTableHeader||separateColumns)return page;
@@ -112,5 +112,5 @@ export const isReviewable=(d:QuestionDraft,questionPages:number,markPages:number
  d.question.bottom-d.question.top>=.025&&d.mark.bottom-d.mark.top>=.025&&
  (d.questionDetected||d.questionInferred||d.questionManuallyAdjusted===true)&&
  (d.markDetected||d.markManuallyAdjusted===true)&&
- d.parts.length>0&&d.parts.every(x=>x.marks>0&&/^AO[123]$/.test(x.ao)&&x.topic.trim()&&x.id.trim());
+ d.parts.length>0&&d.parts.every(x=>x.marks>0&&/^AO[123](?:, AO[123])*$/.test(x.ao)&&x.topic.trim()&&x.id.trim());
 export const totalMarks=(drafts:QuestionDraft[])=>drafts.flatMap(d=>d.parts).reduce((sum,p)=>sum+p.marks,0);
