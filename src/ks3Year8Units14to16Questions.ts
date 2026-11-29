@@ -152,7 +152,7 @@ export const year8Units14to16Questions:Year8Question[]=[
     "step": "Graphical representations",
     "difficulty": "Challenge",
     "marks": 4,
-    "prompt": "A frequency table gives times 0–10 min:5, 10–20 min:9, 20–30 min:6. Draw a frequency diagram and explain the effect of equal class widths.",
+    "prompt": "The table gives grouped journey times. Draw a frequency diagram using three touching bars (one for each 10-minute interval). Explain why the bars have equal widths.",
     "solution": "Use three adjacent bars of heights 5,9,6 with equal 10-minute widths; frequencies are comparable because widths match.",
     "scaffold": "Continuous classes should be adjacent without gaps.",
     "rights": "original"

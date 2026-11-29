@@ -30,7 +30,8 @@ describe("Year 8 8.4 Cartesian plane content and diagrams",()=>{
    "ks3-phase-8-4-6-3":[[-3,4],[2,-1]]
   };
   for(const q of year8CartesianQuestions){
-   const v=visualForQuestion(q.id);
+   const data=visualForQuestion(q.id);
+   const v=data?.type==="composite"?data.parts.find(p=>p.type==="cartesian"):data;
    expect(v?.type,q.id).toBe("cartesian");
    if(!v||v.type!=="cartesian")continue;
    expect(v.xMin).toBeLessThan(0);expect(v.xMax).toBeGreaterThan(0);

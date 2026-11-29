@@ -1098,3 +1098,16 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
 .estimated-boundaries{margin-block:12px;min-width:0}.estimated-boundaries summary{cursor:pointer;font-weight:600}.estimated-boundaries label{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-block:12px}.boundary-table-scroll{overflow-x:auto;max-width:100%;margin-block:12px}.boundary-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.9rem}.boundary-table th,.boundary-table td{padding:8px 10px;text-align:right;border-bottom:1px solid currentColor;white-space:nowrap}.boundary-table th:first-child{text-align:left}.estimated-boundaries details details{margin-top:12px}
 
 .estimated-boundaries{padding:16px 20px}.boundary-summary{font-size:.85rem;color:inherit;opacity:.8}.boundary-compact{max-width:960px;table-layout:auto}.boundary-compact th,.boundary-compact td{border-bottom:1px solid #dce4ec;text-align:center;padding:10px 12px}.boundary-compact thead{background:#edf2f7;color:#243747}.boundary-compact tbody tr:first-child td{font-size:1.1rem;font-weight:700}.boundary-compact tbody tr:last-child{font-size:.8rem}.boundary-compact th:first-child{text-align:left}.estimated-boundaries details details{padding:8px 0}.boundary-table:not(.boundary-compact) th,.boundary-table:not(.boundary-compact) td{border-bottom-color:#dce4ec}
+
+/* Year 8: fractional powers are genuinely raised, not baseline stacked fractions. */
+.ks3-math-power{display:inline-flex;align-items:flex-start;white-space:nowrap;vertical-align:baseline}
+.ks3-math-power-base{align-self:flex-end}
+.ks3-math-fraction-exponent{display:inline-flex;vertical-align:super;font-size:.68em;line-height:1;position:relative;top:-.42em;margin-left:.05em}
+.ks3-math-fraction-exponent .ks3-math-fraction{margin:0;min-width:.95em}
+.ks3-composite-visual{display:flex;flex-direction:column;align-items:flex-start;gap:14px;width:100%}
+.ks3-composite-part{width:100%;max-width:540px;break-inside:avoid;page-break-inside:avoid}
+.ks3-composite-part .ks3-visual-table{width:auto;min-width:min(100%,320px)}
+@media print{
+ .ks3-composite-visual{gap:10px}
+ .ks3-composite-part{break-inside:avoid;page-break-inside:avoid}
+}

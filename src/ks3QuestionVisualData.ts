@@ -10,17 +10,25 @@ import { year7ExtraVisuals } from "./ks3Year7VisualRollout";
  * question; solutions are separate and never encoded in hidden SVG labels.
  * SVG/HTML remain sharp in print. No White Rose artwork is reproduced.
  */
+export type AreaGridVisual={type:"area-grid";label:string;columns:number;rows:number};
+export type BarAxesVisual={type:"bar-axes";label:string;categories:string[];max:number;step:number;xLabel:string;yLabel:string;adjacent?:boolean};
+export type MisleadingBarVisual={type:"misleading-bars";label:string;min:number;max:number;values:number[];categories:string[]};
+export type CompositeVisual={type:"composite";label:string;parts:(TableVisual|GraphVisual|CartesianVisual|BarAxesVisual)[]};
 export type PatternVisual={type:"pattern";label:string;counts:number[];growth:number;arrangement:"rows"|"tiles"};
 export type TableVisual={type:"table";label:string;header:string[];rows:(string|number|null)[][]};
 export type CartesianVisual={type:"cartesian";label:string;xMin:number;xMax:number;yMin:number;yMax:number;points:{x:number;y:number;name?:string}[];lines?:{orientation:"vertical"|"horizontal";value:number;label:string}[]};
 export type GraphVisual={type:"graph";label:string;xMax:number;yMax:number;yStep:number;points:[number,number][];xLabel:string;yLabel:string};
 export type MachineVisual={type:"machine";label:string;machines:{name?:string;input:string;operations:string[];output:string}[]};
 export type StripVisual={type:"strip";label:string;values:(number|null)[]};
-export type KS3QuestionVisual=Year8GeometryVisual|CartesianVisual|PatternVisual|TableVisual|GraphVisual|MachineVisual|StripVisual|DiagramVisual|KS3GeometryQuestionVisual|KS3LateGeometryVisual;
+export type KS3QuestionVisual=AreaGridVisual|BarAxesVisual|MisleadingBarVisual|CompositeVisual|Year8GeometryVisual|CartesianVisual|PatternVisual|TableVisual|GraphVisual|MachineVisual|StripVisual|DiagramVisual|KS3GeometryQuestionVisual|KS3LateGeometryVisual;
 const table=(label:string,header:string[],rows:(string|number|null)[][]):TableVisual=>({type:"table",label,header,rows});
 const machine=(label:string,...machines:MachineVisual["machines"]):MachineVisual=>({type:"machine",label,machines});
 const graph=(label:string,xMax:number,yMax:number,yStep:number,points:[number,number][]):GraphVisual=>({type:"graph",label,xMax,yMax,yStep,points,xLabel:"Term number",yLabel:"Term value"});
 const V:Record<string,KS3QuestionVisual>={
+ "ks3-phase-8-12-1-1":{type:"year8-geometry",kind:"straight-angle",label:"Adjacent angles 68 degrees and x on a straight line"},
+ "ks3-phase-8-15-2-1":{type:"bar-axes",label:"Blank bar chart axis paper for houses A B C D",categories:["A","B","C","D"],max:12,step:2,xLabel:"House",yLabel:"House points"},
+ "ks3-phase-8-15-2-3":{type:"composite",label:"Grouped time frequency table and blank adjacent bar diagram",parts:[table("Journey times grouped into equal ten-minute intervals",["Time (minutes)","Frequency"],[["0 ≤ t < 10",5],["10 ≤ t < 20",9],["20 ≤ t < 30",6]]),{type:"bar-axes",label:"Frequency diagram with touching ten-minute class bars",categories:["0–10","10–20","20–30"],max:10,step:2,xLabel:"Time (minutes)",yLabel:"Frequency",adjacent:true}]},
+ "ks3-phase-8-15-4-1":{type:"misleading-bars",label:"Misleading bar chart showing 90 and 110 sales with a vertical axis starting at 80",min:80,max:120,values:[90,110],categories:["A","B"]},
  "ks3-phase-8-12-2-1":{type:"year8-geometry",kind:"parallel",label:"Two parallel lines and transversal with a given acute angle of 63 degrees"},
  "ks3-phase-8-13-1-2":{type:"year8-geometry",kind:"trapezium",label:"Trapezium with parallel sides 8 cm and 14 cm and perpendicular height 5 cm"},
  "ks3-phase-8-13-2-2":{type:"year8-geometry",kind:"corner-cut",label:"L shaped compound polygon from 12 by 8 outer rectangle and 4 by 3 removed corner"},
@@ -29,7 +37,7 @@ const V:Record<string,KS3QuestionVisual>={
 
 
  // Year 8 8.5: charts use accurate scales; task-completion points remain blank.
- "ks3-phase-8-5-2-1":{...graph("Plot revision hours against scores",6,80,10,[]),xLabel:"Hours of revision",yLabel:"Score"},
+ "ks3-phase-8-5-2-1":{type:"composite",label:"Given revision hours and test scores plus blank scatter graph",parts:[table("Given paired observations",["Revision hours","Score"],[[1,30],[2,40],[3,49],[4,60],[5,70]]),{...graph("Plot revision hours against scores",6,80,10,[]),xLabel:"Hours of revision",yLabel:"Score"}]},
  "ks3-phase-8-5-2-2":{...graph("Plot observations before estimating the trend",7,50,10,[]),xLabel:"x",yLabel:"y"},
  "ks3-phase-8-5-2-3":{...graph("Plot six pairs and identify an outlier",7,35,5,[]),xLabel:"x",yLabel:"y"},
  "ks3-phase-8-5-3-1":table("Complete the ungrouped frequency table",["Score","Frequency"],[[1,null],[2,null],[3,null],[4,null]]),
@@ -61,7 +69,7 @@ const V:Record<string,KS3QuestionVisual>={
  "ks3-phase-8-4-3-1":{type:"cartesian",label:"Blank grid to draw y equals x from a table",xMin:-5,xMax:5,yMin:-5,yMax:5,points:[]},
  "ks3-phase-8-4-3-2":{type:"cartesian",label:"Blank four quadrant grid for y equals two x",xMin:-5,xMax:5,yMin:-6,yMax:6,points:[]},
  "ks3-phase-8-4-3-3":{type:"cartesian",label:"Blank coordinate grid for negative gradient straight line",xMin:-5,xMax:5,yMin:-2,yMax:7,points:[]},
- "ks3-phase-8-4-4-1":{type:"cartesian",label:"Blank coordinate grid for y equals three x plus one",xMin:-4,xMax:4,yMin:-4,yMax:8,points:[]},
+ "ks3-phase-8-4-4-1":{type:"composite",label:"Complete y equals three x plus one values then plot on coordinate axes",parts:[table("Fill in the y values for y = 3x + 1",["x","−1","0","1","2"],[["y",null,null,null,null]]),{type:"cartesian",label:"Blank coordinate grid for y equals three x plus one",xMin:-4,xMax:4,yMin:-4,yMax:8,points:[]}]},
  "ks3-phase-8-4-4-2":{type:"cartesian",label:"Blank four quadrant grid for decreasing straight line",xMin:-5,xMax:5,yMin:-4,yMax:7,points:[]},
  "ks3-phase-8-4-4-3":{type:"cartesian",label:"Given pair of points on a straight line",xMin:-4,xMax:5,yMin:-4,yMax:9,points:[{x:-1,y:-1,name:"A"},{x:3,y:7,name:"B"}]},
  "ks3-phase-8-4-5-1":{type:"cartesian",label:"Blank graph for quadratic y equals x squared",xMin:-4,xMax:4,yMin:-2,yMax:7,points:[]},
@@ -74,7 +82,7 @@ const V:Record<string,KS3QuestionVisual>={
 
  // 8.3 fraction multiplication: a blank 4 × 3 partition grid lets students
  // shade three columns and two rows themselves. No overlap/answer is prefilled.
- "ks3-phase-8-3-1-3":table("Unshaded area model: four equal columns and three equal rows",["Column 1","Column 2","Column 3","Column 4"],[[null,null,null,null],[null,null,null,null],[null,null,null,null]]),
+ "ks3-phase-8-3-1-3":{type:"area-grid",label:"Four columns and three rows, blank for overlapping fraction shading",columns:4,rows:3},
  // 7.1 Phase 1: count shows provided stages only; never show the requested next stage.
  "ks3-phase-7-1-1":{type:"pattern",label:"Growing counter pattern, stages 1 to 3",counts:[3,5,7],growth:2,arrangement:"rows"},
  "ks3-step-pack-7-1-1-developing":{type:"pattern",label:"Growing tile pattern, stages 1 to 3",counts:[4,7,10],growth:3,arrangement:"tiles"},
