@@ -99,7 +99,7 @@ export const year9Pack9:Year9Question[]=[
     "step": "Basic reasoning",
     "difficulty": "Accessible",
     "marks": 2,
-    "prompt": "Find vector from A(1,2) to B(5,7).",
+    "prompt": "Write the column vector from A(1,2) to B(5,7).",
     "solution": "(4,5).",
     "scaffold": "A vector from A to B is B−A, with horizontal movement above vertical movement in the column.",
     "rights": "original"
@@ -112,7 +112,7 @@ export const year9Pack9:Year9Question[]=[
     "step": "Deduction",
     "difficulty": "Developing",
     "marks": 3,
-    "prompt": "Point P(−2,3) is translated by (4,−1). Find P′.",
+    "prompt": "Point P(−2,3) is translated by the column vector with 4 above −1. Find P′.",
     "solution": "(2,2).",
     "scaffold": "A vector from A to B is B−A, with horizontal movement above vertical movement in the column.",
     "rights": "original"
@@ -125,7 +125,7 @@ export const year9Pack9:Year9Question[]=[
     "step": "Deduction",
     "difficulty": "Developing",
     "marks": 3,
-    "prompt": "Find displacement from (4,−3) to (−1,5).",
+    "prompt": "Write the column vector that takes A(4,−3) to B(−1,5).",
     "solution": "(−5,8).",
     "scaffold": "A vector from A to B is B−A, with horizontal movement above vertical movement in the column.",
     "rights": "original"
@@ -138,7 +138,7 @@ export const year9Pack9:Year9Question[]=[
     "step": "Multi-step deduction",
     "difficulty": "Challenge",
     "marks": 4,
-    "prompt": "AB=(2,3) and BC=(−5,4). Find AC.",
+    "prompt": "Column vector AB has components 2 and 3; column vector BC has components −5 and 4. Find column vector AC.",
     "solution": "AB+BC=(−3,7).",
     "scaffold": "A vector from A to B is B−A, with horizontal movement above vertical movement in the column.",
     "rights": "original"
@@ -151,8 +151,8 @@ export const year9Pack9:Year9Question[]=[
     "step": "Multi-step deduction",
     "difficulty": "Challenge",
     "marks": 4,
-    "prompt": "A(1,1), B(4,3) and C(7,5) lie on a straight line. Show with vectors.",
-    "solution": "AB=(3,2), BC=(3,2), so adjacent displacement vectors agree; collinear.",
+    "prompt": "A(1,1), B(4,3) and C(7,5) lie on a straight line. Prove this using column vectors.",
+    "solution": "AB=(3,2), BC=(3,2), so the consecutive column vectors are equal; the points are collinear.",
     "scaffold": "A vector from A to B is B−A, with horizontal movement above vertical movement in the column.",
     "rights": "original"
   }

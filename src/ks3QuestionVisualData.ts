@@ -17,7 +17,7 @@ export type MisleadingBarVisual={type:"misleading-bars";label:string;min:number;
 export type CompositeVisual={type:"composite";label:string;parts:(TableVisual|GraphVisual|CartesianVisual|BarAxesVisual)[]};
 export type PatternVisual={type:"pattern";label:string;counts:number[];growth:number;arrangement:"rows"|"tiles"};
 export type TableVisual={type:"table";label:string;header:string[];rows:(string|number|null)[][]};
-export type CartesianVisual={type:"cartesian";label:string;xMin:number;xMax:number;yMin:number;yMax:number;points:{x:number;y:number;name?:string}[];lines?:{orientation:"vertical"|"horizontal";value:number;label:string}[]};
+export type CartesianVisual={type:"cartesian";label:string;xMin:number;xMax:number;yMin:number;yMax:number;points:{x:number;y:number;name?:string}[];xStep?:number;yStep?:number;xLabel?:string;yLabel?:string;lines?:{orientation:"vertical"|"horizontal";value:number;label:string}[]};
 export type GraphVisual={type:"graph";label:string;xMax:number;yMax:number;yStep:number;points:[number,number][];xLabel:string;yLabel:string};
 export type MachineVisual={type:"machine";label:string;machines:{name?:string;input:string;operations:string[];output:string}[]};
 export type StripVisual={type:"strip";label:string;values:(number|null)[]};
@@ -26,6 +26,13 @@ const table=(label:string,header:string[],rows:(string|number|null)[][]):TableVi
 const machine=(label:string,...machines:MachineVisual["machines"]):MachineVisual=>({type:"machine",label,machines});
 const graph=(label:string,xMax:number,yMax:number,yStep:number,points:[number,number][]):GraphVisual=>({type:"graph",label,xMax,yMax,yStep,points,xLabel:"Term number",yLabel:"Term value"});
 const V:Record<string,KS3QuestionVisual>={
+ // Year 9 9.4 Phase 1: unlabelled shape pictures, no names or counts on student page.
+ "ks3-phase-9-4-1-1":{"type":"year9-geometry","kind":"cylinder","label":"Outline of a solid with two circular ends and one curved surface"},
+ "ks3-phase-9-4-1-2":{"type":"year9-geometry","kind":"cube","label":"Outline of a six-faced equal-edged solid"},
+ "ks3-phase-9-4-1-3":{"type":"year9-geometry","kind":"cuboid","label":"Outline of a rectangular box"},
+ "ks3-phase-9-4-1-4":{"type":"year9-geometry","kind":"triangular-prism","label":"Outline of a solid with two triangular ends"},
+ "ks3-phase-9-4-1-5":{"type":"year9-geometry","kind":"square-pyramid","label":"Outline of a square-base solid with four triangular side faces"},
+ "ks3-phase-9-4-1-6":{"type":"year9-geometry","kind":"cone","label":"Outline of a curved solid tapering to an apex"},
  // Year 9 question-specific plots and geometry: student diagrams use givens only.
  "ks3-phase-9-2-2-5":{"type":"table","label":"Triangle angles, unknown x","header":["Angle 1","Angle 2","Angle 3"],"rows":[["x°","(2x+10)°","(3x−10)°"]]},
  "ks3-phase-9-4-2-2":{"type":"year9-geometry","kind":"cuboid","label":"Cuboid representing a 2 by 3 by 4 centimetre solid","values":["2 cm","3 cm","4 cm"]},
@@ -105,12 +112,12 @@ const V:Record<string,KS3QuestionVisual>={
  "ks3-phase-9-1-4-4":{"type":"cartesian","label":"Blank axes for y equals minus two thirds x plus three","xMin":-5,"xMax":5,"yMin":-5,"yMax":8,"points":[]},
  "ks3-phase-9-1-4-5":{"type":"cartesian","label":"Blank axes to compare two parallel lines","xMin":-5,"xMax":5,"yMin":-8,"yMax":8,"points":[]},
  "ks3-phase-9-1-4-6":{"type":"cartesian","label":"Blank axes for perpendicular gradient reasoning","xMin":-5,"xMax":5,"yMin":-5,"yMax":8,"points":[]},
- "ks3-phase-9-1-5-1":{"type":"composite","label":"Given mileage and blank cost table and axes","parts":[{"type":"table","label":"Taxi miles and cost in pounds","header":["x","0","1","2","3","4"],"rows":[["y",null,null,null,null,null]]},{"type":"cartesian","label":"Draw taxi charge against miles","xMin":0,"xMax":6,"yMin":0,"yMax":16,"points":[]}]},
- "ks3-phase-9-1-5-2":{"type":"cartesian","label":"Monthly phone contract cost against extra data usage","xMin":0,"xMax":8,"yMin":0,"yMax":40,"points":[]},
- "ks3-phase-9-1-5-3":{"type":"composite","label":"Parking cost table and blank positive coordinate axes","parts":[{"type":"table","label":"Whole hours parked and cost","header":["x","0","1","2","3","4"],"rows":[["y",null,null,null,null,null]]},{"type":"cartesian","label":"Draw parking cost against whole hours","xMin":0,"xMax":6,"yMin":0,"yMax":12,"points":[]}]},
- "ks3-phase-9-1-5-4":{"type":"cartesian","label":"Water tank volume against elapsed minutes","xMin":0,"xMax":20,"yMin":0,"yMax":100,"points":[]},
- "ks3-phase-9-1-5-5":{"type":"composite","label":"Blank axes and mileage table for comparing taxi costs","parts":[{"type":"table","label":"Mileage for comparing two fares","header":["x","0","4","8","12"],"rows":[["y",null,null,null,null]]},{"type":"cartesian","label":"Graph two taxi fares against miles","xMin":0,"xMax":14,"yMin":0,"yMax":40,"points":[]}]},
- "ks3-phase-9-1-5-6":{"type":"cartesian","label":"Cooling temperature against time","xMin":0,"xMax":20,"yMin":0,"yMax":100,"points":[]},
+ "ks3-phase-9-1-5-1":{"type":"composite","label":"Given mileage and blank cost table and axes","parts":[{"type":"table","label":"Taxi miles and cost in pounds","header":["x","0","1","2","3","4"],"rows":[["y",null,null,null,null,null]]},{"type":"cartesian","label":"Draw taxi charge against miles","xMin":0,"xMax":6,"yMin":0,"yMax":16,"points":[],"xStep":2,"yStep":2,"xLabel":"Distance (miles)","yLabel":"Cost (£)"}]},
+ "ks3-phase-9-1-5-2":{"type":"cartesian","label":"Monthly phone contract cost against extra data usage","xMin":0,"xMax":8,"yMin":0,"yMax":40,"points":[],"xStep":1,"yStep":5,"xLabel":"Extra data (GB)","yLabel":"Monthly cost (£)"},
+ "ks3-phase-9-1-5-3":{"type":"composite","label":"Parking cost table and blank positive coordinate axes","parts":[{"type":"table","label":"Whole hours parked and cost","header":["x","0","1","2","3","4"],"rows":[["y",null,null,null,null,null]]},{"type":"cartesian","label":"Draw parking cost against whole hours","xMin":0,"xMax":6,"yMin":0,"yMax":12,"points":[],"xStep":1,"yStep":2,"xLabel":"Time parked (hours)","yLabel":"Cost (£)"}]},
+ "ks3-phase-9-1-5-4":{"type":"cartesian","label":"Water tank volume against elapsed minutes","xMin":0,"xMax":20,"yMin":0,"yMax":100,"points":[],"xStep":2,"yStep":10,"xLabel":"Time (minutes)","yLabel":"Volume (litres)"},
+ "ks3-phase-9-1-5-5":{"type":"composite","label":"Blank axes and mileage table for comparing taxi costs","parts":[{"type":"table","label":"Mileage for comparing two fares","header":["x","0","4","8","12"],"rows":[["y",null,null,null,null]]},{"type":"cartesian","label":"Graph two taxi fares against miles","xMin":0,"xMax":14,"yMin":0,"yMax":40,"points":[],"xStep":2,"yStep":5,"xLabel":"Distance (miles)","yLabel":"Fare (£)"}]},
+ "ks3-phase-9-1-5-6":{"type":"cartesian","label":"Cooling temperature against time","xMin":0,"xMax":20,"yMin":0,"yMax":100,"points":[],"xStep":2,"yStep":10,"xLabel":"Time (minutes)","yLabel":"Temperature (°C)"},
 
  "ks3-phase-8-12-1-1":{type:"year8-geometry",kind:"straight-angle",label:"Adjacent angles 68 degrees and x on a straight line"},
  "ks3-phase-8-15-2-1":{type:"bar-axes",label:"Blank bar chart axis paper for houses A B C D",categories:["A","B","C","D"],max:12,step:2,xLabel:"House",yLabel:"House points"},
