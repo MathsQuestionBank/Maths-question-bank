@@ -1,7 +1,13 @@
 import type {MappingRow} from "./EnhancedMappingImporter";
 
 export type TextLine={page:number;top:number;left:number;text:string};
-export type Slice={page:number;top:number;bottom:number};
+export type Slice={page:number;endPage?:number;top:number;bottom:number};
+export function splitSlice(s:Slice,pageCount:number):Slice[]{
+ const end=s.endPage??s.page;
+ if(!Number.isInteger(s.page)||!Number.isInteger(end)||s.page<1||end<s.page||end>pageCount||!Number.isFinite(s.top)||!Number.isFinite(s.bottom)||s.top<0||s.top>=1||s.bottom<=0||s.bottom>1||(end===s.page&&s.bottom-s.top<.025))throw Error('Invalid crop range');
+ return Array.from({length:end-s.page+1},(_,i)=>({page:s.page+i,top:i===0?s.top:0,bottom:s.page+i===end?s.bottom:1}));
+}
+export function validSlice(s:Slice,pageCount:number){try{splitSlice(s,pageCount);return true}catch{return false}}
 export type QuestionDraft={number:number;parts:MappingRow[];question:Slice;mark:Slice;questionDetected:boolean;questionInferred:boolean;questionManuallyAdjusted?:boolean;markDetected:boolean;markManuallyAdjusted?:boolean;approved:boolean;notes:string};
 export const questionNumber=(row:Pick<MappingRow,"question"|"id">):number|null=>{
  const match=row.question.trim().match(/^Q?0*(\d{1,2})(?:[a-z(]|$)/i)||(!row.question.trim()?row.id.match(/Q0*(\d{1,2})(?:[a-z]|$)/i):null);
@@ -75,7 +81,7 @@ export function inferQuestionFromTotalMarker(
  if(bottom-top<.025)return null;
  return {page:end.page,top,bottom};
 }
-export function makeReviewDrafts(rows:MappingRow[],questionLines:TextLine[],markLines:TextLine[],markSchemeStartPage:number|null=findMarkSchemeStartPage(markLines)):QuestionDraft[]{
+export function makeReviewDrafts(rows:MappingRow[],questionLines:TextLine[],markLines:TextLine[],markSchemeStartPage:number|null=findMarkSchemeStartPage(markLines),multiPage=false):QuestionDraft[]{
  const groups=new Map<number,MappingRow[]>();
  for(const row of rows){
   const n=questionNumber(row);
@@ -97,19 +103,21 @@ export function makeReviewDrafts(rows:MappingRow[],questionLines:TextLine[],mark
     (previousQ.page===nextQ.page?previousQ.page:Math.min(previousQ.page+1,nextQ.page)):
     nextQ?.page??previousQ?.page??1;
   const questionFallback=inferred??{page:nearbyPage,top:.10,bottom:.95};
-  const segment=(a:TextLine|undefined,b:TextLine|undefined,fallbackPage=1):Slice=>({
+  const segment=(a:TextLine|undefined,b:TextLine|undefined,fallbackPage=1,endMarker?:TextLine):Slice=>{
+   if(multiPage&&a&&endMarker&&(endMarker.page>a.page||endMarker.page===a.page&&endMarker.top>a.top))return {page:a.page,endPage:endMarker.page,top:bounded(a.top-.018),bottom:bounded(endMarker.top+.035)};
+   if(multiPage&&a&&b&&b.page>a.page)return {page:a.page,endPage:b.top>.12?b.page:b.page-1,top:bounded(a.top-.018),bottom:b.top>.12?bounded(b.top-.022):.96};
+   return ({
    page:a?.page||fallbackPage,
    top:a?bounded(a.top-.018):0.05,
    bottom:a?(b&&b.page===a.page?bounded(b.top-.022):.96):.95
-  });
-  return {number,parts:groups.get(number)||[],question:q?segment(q,nextQ):questionFallback,mark:segment(m,nextM,markSchemeStartPage??1),
+  });};
+  const totalMarker=questionLines.find(l=>new RegExp(`\\btotal\\s+for\\s+question\\s+0*${number}\\b`,"i").test(l.text));
+  return {number,parts:groups.get(number)||[],question:q?segment(q,nextQ,1,totalMarker):questionFallback,mark:segment(m,nextM,markSchemeStartPage??1),
    questionDetected:!!q,questionInferred:!!inferred,markDetected:!!m,approved:false,notes:""};
  });
 }
 export const isReviewable=(d:QuestionDraft,questionPages:number,markPages:number)=>
- d.question.page>=1&&d.question.page<=questionPages&&d.mark.page>=1&&d.mark.page<=markPages&&
- d.question.top>=0&&d.question.bottom<=1&&d.mark.top>=0&&d.mark.bottom<=1&&
- d.question.bottom-d.question.top>=.025&&d.mark.bottom-d.mark.top>=.025&&
+ validSlice(d.question,questionPages)&&validSlice(d.mark,markPages)&&
  (d.questionDetected||d.questionInferred||d.questionManuallyAdjusted===true)&&
  (d.markDetected||d.markManuallyAdjusted===true)&&
  d.parts.length>0&&d.parts.every(x=>x.marks>0&&/^AO[123](?:, AO[123])*$/.test(x.ao)&&x.topic.trim()&&x.id.trim());
