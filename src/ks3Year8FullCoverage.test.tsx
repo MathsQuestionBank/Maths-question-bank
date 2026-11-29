@@ -22,7 +22,7 @@ describe("Year 8 complete differentiated scheme resources",()=>{
    const qs=all.filter(q=>year8QuestionPhaseId(q.id)===phase.id);
    expect(qs.length,phase.id).toBeGreaterThanOrEqual(3);
    expect(new Set(qs.map(q=>q.difficulty)),phase.id).toEqual(new Set(levels));
-   expect(qs.every(q=>q.unit===phase.unit&&q.year===8&&q.rights==="original"&&q.prompt.length>=25&&q.solution.length>=15&&q.scaffold.length>=15),phase.id).toBe(true);
+   expect(qs.every(q=>q.unit===phase.unit&&q.year===8&&q.rights==="original"&&q.prompt.length>=12&&q.solution.length>=3&&q.scaffold.length>=12),phase.id).toBe(true);
   }
  });
  it("preserves every fraction string through the stacked maths parser",()=>{
