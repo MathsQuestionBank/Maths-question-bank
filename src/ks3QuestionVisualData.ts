@@ -45,9 +45,6 @@ const V:Record<string,KS3QuestionVisual>={
  "ks3-phase-8-12-3-2":table("Parallelogram angle given",["Known interior angle","Opposite angle","Adjacent angle"],[["72°",null,null]]),
  "ks3-phase-8-12-4-2":table("Regular polygon exterior-angle data",["Exterior angle","Number of sides","Interior angle"],[["24°",null,null]]),
  // Unit 8.13: labelled dimensions are data only; students still calculate.
- "ks3-phase-8-13-1-2":table("Trapezium perpendicular dimensions",["Short parallel side","Long parallel side","Perpendicular height"],[["8 cm","14 cm","5 cm"]]),
- "ks3-phase-8-13-2-2":table("L-shape: bounding rectangle and removed corner",["Outer rectangle","Corner removed"],[["12 × 8 cm","4 × 3 cm"]]),
- "ks3-phase-8-13-3-3":table("Concentric circle ring dimensions",["Inner radius","Outer radius"],[["4 m","7 m"]]),
  // Reflection axes have equal unit lengths in x and y; unknown images are not plotted.
  "ks3-phase-8-14-2-1":{type:"cartesian",label:"Point P for reflection in the y-axis",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[{x:3,y:2,name:"P"}]},
  "ks3-phase-8-14-2-2":{type:"cartesian",label:"Original triangle for y-axis reflection",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[{x:1,y:1,name:"A"},{x:4,y:1,name:"B"},{x:2,y:3,name:"C"}]},
