@@ -35,7 +35,7 @@ const V:Record<string,KS3QuestionVisual>={
  "ks3-step-pack-7-2-1-challenge":machine("Compare the outputs for a common input",{name:"A",input:"x",operations:["+9"],output:"?"},{name:"B",input:"x",operations:["×3"],output:"?"}),
  // 7.2 Phase 2
  "ks3-phase-7-2-2":machine("Reverse the two-step machine",{input:"?",operations:["+3","×2"],output:"26"}),
- "ks3-step-pack-7-2-2-accessible":machine("Work through the two-step machine",{input:"5, 8",operations:["×2","+3"],output:"?"}),
+ "ks3-step-pack-7-2-2-accessible":machine("Find each two-step output",{name:"a",input:"5",operations:["×2","+3"],output:"?"},{name:"b",input:"8",operations:["×2","+3"],output:"?"}),
  "ks3-step-pack-7-2-2-challenge":machine("Check the incorrect inverse reasoning",{input:"?",operations:["−4","×3"],output:"45"}),
  // 7.2 Phase 4
  "ks3-phase-7-2-4":machine("Single-step algebra machine",{input:"x",operations:["−9"],output:"?"}),
