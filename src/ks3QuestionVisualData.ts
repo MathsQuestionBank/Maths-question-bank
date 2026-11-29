@@ -20,6 +20,33 @@ const table=(label:string,header:string[],rows:(string|number|null)[][]):TableVi
 const machine=(label:string,...machines:MachineVisual["machines"]):MachineVisual=>({type:"machine",label,machines});
 const graph=(label:string,xMax:number,yMax:number,yStep:number,points:[number,number][]):GraphVisual=>({type:"graph",label,xMax,yMax,yStep,points,xLabel:"Term number",yLabel:"Term value"});
 const V:Record<string,KS3QuestionVisual>={
+
+ // Year 8 8.5: charts use accurate scales; task-completion points remain blank.
+ "ks3-phase-8-5-2-1":{...graph("Plot revision hours against scores",6,80,10,[]),xLabel:"Hours of revision",yLabel:"Score"},
+ "ks3-phase-8-5-2-2":{...graph("Plot observations before estimating the trend",7,50,10,[]),xLabel:"x",yLabel:"y"},
+ "ks3-phase-8-5-2-3":{...graph("Plot six pairs and identify an outlier",7,35,5,[]),xLabel:"x",yLabel:"y"},
+ "ks3-phase-8-5-3-1":table("Complete the ungrouped frequency table",["Score","Frequency"],[[1,null],[2,null],[3,null],[4,null]]),
+ "ks3-phase-8-5-3-2":table("Grouped scores and midpoints",["Interval","Frequency","Midpoint"],[["0 ≤ x < 10",4,null],["10 ≤ x < 20",6,null],["20 ≤ x < 30",5,null]]),
+ "ks3-phase-8-5-4-1":table("Complete the travel two-way table",["","Walk","Cycle","Total"],[["Girls",7,null,12],["Boys",4,null,10],["Total",null,null,null]]),
+ "ks3-phase-8-5-4-2":table("Complete the pupil preferences",["","Tea","Other","Total"],[["Year 8",11,null,18],["Year 9",null,null,null],["Total",24,null,40]]),
+ "ks3-phase-8-6-1-3":table("Two fair four-sided dice: fill each sum",["Die A / Die B",1,2,3,4],[[1,null,null,null,null],[2,null,null,null,null],[3,null,null,null,null],[4,null,null,null,null]]),
+ "ks3-phase-8-6-2-3":table("Pupils wearing glasses",["","Glasses","No glasses","Total"],[["Girls",8,null,20],["Boys",3,null,12],["Total",null,null,32]]),
+ "ks3-phase-8-7-1-3":table("Rectangle perimeter dimensions",["Length","Width","Perimeter"],[["3x + 2","x − 1",30]]),
+ // Unit 8.12 mathematical givens, no answer values.
+ "ks3-phase-8-12-1-2":table("Triangle angles given",["Angle A","Angle B","Angle C"],[["2x°","3x°","4x°"]]),
+ "ks3-phase-8-12-2-2":table("Co-interior angles on parallel lines",["Angle 1","Angle 2"],[["(4x+10)°","(2x+20)°"]]),
+ "ks3-phase-8-12-3-2":table("Parallelogram angle given",["Known interior angle","Opposite angle","Adjacent angle"],[["72°",null,null]]),
+ "ks3-phase-8-12-4-2":table("Regular polygon exterior-angle data",["Exterior angle","Number of sides","Interior angle"],[["24°",null,null]]),
+ // Unit 8.13: labelled dimensions are data only; students still calculate.
+ "ks3-phase-8-13-1-2":table("Trapezium perpendicular dimensions",["Short parallel side","Long parallel side","Perpendicular height"],[["8 cm","14 cm","5 cm"]]),
+ "ks3-phase-8-13-2-2":table("L-shape: bounding rectangle and removed corner",["Outer rectangle","Corner removed"],[["12 × 8 cm","4 × 3 cm"]]),
+ "ks3-phase-8-13-3-3":table("Concentric circle ring dimensions",["Inner radius","Outer radius"],[["4 m","7 m"]]),
+ // Reflection axes have equal unit lengths in x and y; unknown images are not plotted.
+ "ks3-phase-8-14-2-1":{type:"cartesian",label:"Point P for reflection in the y-axis",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[{x:3,y:2,name:"P"}]},
+ "ks3-phase-8-14-2-2":{type:"cartesian",label:"Original triangle for y-axis reflection",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[{x:1,y:1,name:"A"},{x:4,y:1,name:"B"},{x:2,y:3,name:"C"}]},
+ "ks3-phase-8-14-2-3":{type:"cartesian",label:"Original triangle and mirror line x equals one",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[{x:-2,y:1,name:"A"},{x:-1,y:4,name:"B"},{x:2,y:1,name:"C"}],lines:[{orientation:"vertical",value:1,label:"x = 1"}]},
+ "ks3-phase-8-15-2-2":{type:"pie",blank:true,label:"Blank full circle for travel pie chart sectors",caption:"40 pupils: walk 12, bus 18, car 10"}
+
  // Year 8 8.4: axes cover all four quadrants with units matched to the task.
  "ks3-phase-8-4-1-1":{type:"cartesian",label:"Coordinate grid for four quadrant identification",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[{x:3,y:2,name:"A"},{x:-4,y:1,name:"B"},{x:-2,y:-3,name:"C"},{x:5,y:-2,name:"D"}]},
  "ks3-phase-8-4-1-2":{type:"cartesian",label:"Blank four quadrant grid for plotting rectangle vertices",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[]},
