@@ -1052,3 +1052,7 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
 .cb-suggestions li{padding:9px 12px;border-radius:7px;font-size:14px;line-height:1.4;cursor:pointer;overflow-wrap:anywhere}
 .cb-suggestions li:hover,.cb-suggestions li[aria-selected=true]{background:#edf3fa}
 @media(max-width:650px){.cb-search-field{flex-basis:100%}}
+
+.cb-natural-filters{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:12px;color:#52657a}
+.cb-natural-filters button{border:1px solid #dbe2eb;background:#edf3fa;color:#243b52;border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer}
+.cb-natural-filters button:hover{background:#dde9f5}
