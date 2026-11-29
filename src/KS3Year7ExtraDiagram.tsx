@@ -86,10 +86,10 @@ function Geometry({v}:{v:GeometryVisual}){
   <text x="174" y="129" fontSize="18" fill="currentColor">x°</text>
  </svg>;
  if(v.kind==="parallel"){
-  const topX=155+(224-72)*180/199,botX=155+(224-180)*180/199;
-  const angle=Math.atan2(199,180)*180/Math.PI;
+  const topX=180+(224-72)*125/199,botX=180+(224-180)*125/199;
+  const angle=Math.atan2(199,125)*180/Math.PI;
   return <svg className="ks3-visual-svg" viewBox="0 0 520 245" role="img" aria-label={v.label}>
-   <path d="M 25 72 H 485 M 25 180 H 485 M 155 224 L 335 25" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"/>
+   <path d="M 25 72 H 485 M 25 180 H 485 M 180 224 L 305 25" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"/>
    <path d="M 58 65 l 7 7 -7 7 M 58 173 l 7 7 -7 7" fill="none" stroke="currentColor" strokeWidth="1.7"/>
    <path d={angleArc(topX,72,28,0,angle)} fill="none" stroke="currentColor" strokeWidth="2.1"/>
    <path d={angleArc(botX,180,28,0,angle)} fill="none" stroke="currentColor" strokeWidth="2.1"/>
