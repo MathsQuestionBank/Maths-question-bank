@@ -81,6 +81,8 @@ export const gcseSearchFamilies: readonly (readonly string[])[] = [
  [
   "bounds",
   "upper and lower bounds",
+  "upper bound",
+  "lower bound",
   "limits of accuracy",
   "error intervals",
   "error interval"
@@ -508,7 +510,8 @@ export const gcseSearchFamilies: readonly (readonly string[])[] = [
  [
   "frequency tree",
   "frequency trees",
-  "frequency tree diagram"
+  "frequency tree diagram",
+  "frequency tree diagrams"
  ],
  [
   "conditional probability",
