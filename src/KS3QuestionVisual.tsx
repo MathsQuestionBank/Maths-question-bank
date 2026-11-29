@@ -1,3 +1,4 @@
+import KS3Year9Geometry from "./KS3Year9Geometry";
 import KS3Year8Geometry from "./KS3Year8Geometry";
 import KS3Year7LateGeometry from "./KS3Year7LateGeometry";
 import KS3GeometryQuestionDiagram from "./KS3GeometryQuestionDiagram";
@@ -153,6 +154,7 @@ export default function KS3QuestionVisual({visual}:{visual?:KS3QuestionVisual}){
     {visual.type==="misleading-bars"&&<MisleadingBars visual={visual}/>}
     {visual.type==="composite"&&<Composite parts={visual.parts}/>}
     {visual.type==="year8-geometry"&&<KS3Year8Geometry visual={visual}/>}
+    {visual.type==="year9-geometry"&&<KS3Year9Geometry visual={visual}/>}
     {visual.type==="cartesian"&&<Cartesian visual={visual}/>}
     {visual.type==="geometry-question"&&<KS3GeometryQuestionDiagram visual={visual}/>}
     {visual.type==="geometry-practice"&&<KS3Year7LateGeometry visual={visual}/>}
