@@ -14,7 +14,7 @@ import { year7EqualityFdpPacks, equalityFdpPackPhaseId } from "./ks3Year7Equalit
 import { year7Units6to10Packs, units6to10PhaseId } from "./ks3Year7Units6to10Packs";
 import { year7Units11to15Packs, units11to15PhaseId } from "./ks3Year7Units11to15Packs";
 import { year7DepartmentMiniSteps, year7MiniStepQuestions, miniStepForQuestionId } from "./ks3Year7DepartmentMiniSteps";
-import {year8Curriculum, year8Units, year8DepartmentMiniSteps} from "./ks3Year8Curriculum";
+import {year8Units, year8DepartmentMiniSteps} from "./ks3Year8Curriculum";
 import {year8OpeningQuestions,year8QuestionPhaseId} from "./ks3Year8OpeningQuestions";
 
 const topicLookup = new Map(year7Units.map(u=>[u.code,u.topic]));
