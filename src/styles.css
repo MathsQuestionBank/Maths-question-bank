@@ -1111,3 +1111,5 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
  .ks3-composite-visual{gap:10px}
  .ks3-composite-part{break-inside:avoid;page-break-inside:avoid}
 }
+
+.targeted-shadow-workflow{min-width:0}.targeted-shadow-entry{padding:22px;margin-bottom:20px}@media(max-width:900px){.targeted-shadow-entry{padding:16px}}
