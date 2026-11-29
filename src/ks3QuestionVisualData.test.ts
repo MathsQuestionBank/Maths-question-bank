@@ -43,4 +43,12 @@ describe("KS3 visual assets for Sequences and Algebra",()=>{
   expect(v.machines.map(x=>x.operations)).toEqual([["×2","+5"],["+5","×2"]]);
   expect(v.machines.map(x=>x.output)).toEqual(["?","?"]);
  });
+ it("renders a separate answer box for each input on the accessible ×4 machine question",()=>{
+  const v=visualForQuestion("ks3-phase-7-2-1");
+  expect(v?.type).toBe("machine");
+  if(v?.type!=="machine")throw Error("Expected function machine");
+  expect(v.machines.map(m=>m.input)).toEqual(["3","7","10"]);
+  expect(v.machines.map(m=>m.operations)).toEqual([["×4"],["×4"],["×4"]]);
+  expect(v.machines.map(m=>m.output)).toEqual(["?","?","?"]);
+ });
 });

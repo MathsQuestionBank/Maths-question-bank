@@ -30,7 +30,7 @@ const V:Record<string,KS3QuestionVisual>={
  "ks3-reasoning-7-1-1":{type:"strip",label:"Ria's proposed sequence",values:[11,15,19,23,26,29]},
  "ks3-reasoning-7-1-2":table("Compare two sequences",["Term number","Sequence A","Sequence B"],[[1,2,12],[2,7,15],[3,null,null],[4,null,null],[5,null,null],[6,null,null]]),
  // 7.2 Phase 1
- "ks3-phase-7-2-1":machine("Single-step numerical function machine",{input:"3, 7, 10",operations:["×4"],output:"?"}),
+ "ks3-phase-7-2-1":machine("Find the output from each single-step function machine",{name:"a",input:"3",operations:["×4"],output:"?"},{name:"b",input:"7",operations:["×4"],output:"?"},{name:"c",input:"10",operations:["×4"],output:"?"}),
  "ks3-step-pack-7-2-1-developing":machine("Find the machine input",{input:"?",operations:["÷5"],output:"12"}),
  "ks3-step-pack-7-2-1-challenge":machine("Compare the outputs for a common input",{name:"A",input:"x",operations:["+9"],output:"?"},{name:"B",input:"x",operations:["×3"],output:"?"}),
  // 7.2 Phase 2
