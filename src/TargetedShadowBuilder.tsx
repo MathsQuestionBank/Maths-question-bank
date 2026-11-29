@@ -9,11 +9,11 @@ import {createSmartShadowMatcher,type ShadowDifficulty,type TargetedShadowInfo} 
 
 export const difficultyLabels:Record<ShadowDifficulty,string>={same:"Same difficulty",easier:"Slightly easier",harder:"Slightly harder"};
 function performanceLabel(group:AssessmentGroup,grade:number|null){const value=grade===null?null:weightedGradePerformance(group.parts,grade);return grade===null?"Select target student grade":`Final Grade ${grade} students: ${value===null?"no complete performance data":`${value}% average marks`}`;}
-export default function TargetedShadowBuilder({questions,ids,excludedIds=[],title,initialTargetStudentGrade=null,onClose,onGenerate}:{questions:BankQuestion[];ids:string[];excludedIds?:string[];title:string;initialTargetStudentGrade?:number|null;onClose:()=>void;onGenerate:(result:{ids:string[];info:TargetedShadowInfo;totalMarks:number})=>void}){
+export default function TargetedShadowBuilder({questions,ids,excludedIds=[],title,initialTargetStudentGrade=null,initialTargetedKeys=[],onClose,onGenerate}:{questions:BankQuestion[];ids:string[];excludedIds?:string[];title:string;initialTargetStudentGrade?:number|null;initialTargetedKeys?:string[];onClose:()=>void;onGenerate:(result:{ids:string[];info:TargetedShadowInfo;totalMarks:number})=>void}){
  const idsSignature=ids.join("\u0000"),excludedSignature=excludedIds.join("\u0000");
  const [targetStudentGrade,setTargetStudentGrade]=useState<number|null>(initialTargetStudentGrade);
  const matcher=useMemo(()=>createSmartShadowMatcher(questions,ids,excludedIds,targetStudentGrade),[questions,idsSignature,excludedSignature,targetStudentGrade]);
- const [targeted,setTargeted]=useState<string[]>([]),[difficulty,setDifficulty]=useState<ShadowDifficulty>("same");
+ const [targeted,setTargeted]=useState<string[]>(initialTargetedKeys),[difficulty,setDifficulty]=useState<ShadowDifficulty>("same");
  const [choices,setChoices]=useState<Record<string,string|null>>({}),[error,setError]=useState("");
  const originals=matcher.originals,selected=originals.filter(group=>targeted.includes(group.key));
  const reservedFor=(key:string)=>new Set(Object.entries(choices).filter(([original,replacement])=>original!==key&&targeted.includes(original)&&replacement).map(([,replacement])=>replacement!));
