@@ -12,7 +12,7 @@ export type KS3LateGeometryVisual={
 };
 export const ks3LateGeometryVisuals:Record<string,KS3LateGeometryVisual>={
  "ks3-step-pack-7-11-1-developing":{type:"geometry-practice",kind:"ruler",label:"Centimetre ruler showing a line from 1.5 to 8 cm",values:[1.5,8]},
- "ks3-step-pack-7-11-3-challenge":{type:"geometry-practice",kind:"polygon-pair",label:"Two unlabelled five-sided polygons, A convex and B concave"},
+ "ks3-step-pack-7-11-3-challenge":{type:"geometry-practice",kind:"polygon-pair",label:"Two different five-sided polygon outlines labelled A and B"},
  "ks3-step-pack-7-12-1-developing":{type:"geometry-practice",kind:"straight-triple",label:"Straight-line angles labelled 48 degrees, 62 degrees and x",values:[48,62]},
  "ks3-step-pack-7-12-1-challenge":{type:"geometry-practice",kind:"around-point",label:"Three angles around a point labelled 115 degrees, 95 degrees and x",values:[115,95]},
  "ks3-step-pack-7-12-2-accessible":{type:"geometry-practice",kind:"parallel",label:"Corresponding acute angles on two parallel lines, one 47 degrees and one x",values:[47],mode:"corresponding"},
