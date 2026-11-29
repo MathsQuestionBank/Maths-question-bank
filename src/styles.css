@@ -1113,3 +1113,5 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
 }
 
 .targeted-shadow-workflow{min-width:0}.targeted-shadow-entry{padding:22px;margin-bottom:20px}@media(max-width:900px){.targeted-shadow-entry{padding:16px}}
+
+.targeted-entry-options{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}.qla-upload,.qla-analysis{min-width:0}.qla-file{display:grid;gap:8px;margin:16px 0}.qla-results-scroll{overflow-x:auto;margin:16px 0}.qla-results-scroll table{width:100%;border-collapse:collapse}.qla-results-scroll td,.qla-results-scroll th{padding:8px;text-align:left;border-bottom:1px solid #dbe2e8}.qla-analysis label input[type=range]{display:block;width:100%}.targeted-entry-options:has(.qla-analysis){grid-template-columns:minmax(0,1fr)}@media(max-width:900px){.targeted-entry-options{grid-template-columns:minmax(0,1fr)}}
