@@ -8,13 +8,14 @@ import {year7EqualityFdpPacks} from "./ks3Year7EqualityFdpPacks";
 import {year7Units6to10Packs} from "./ks3Year7Units6to10Packs";
 import {year7Units11to15Packs} from "./ks3Year7Units11to15Packs";
 import {year8OpeningQuestions} from "./ks3Year8OpeningQuestions";
+import {year8RatioDepthQuestions} from "./ks3Year8RatioDepthQuestions";
 import {year8FractionsQuestions} from "./ks3Year8FractionsQuestions";
 import {year8CartesianQuestions} from "./ks3Year8CartesianQuestions";
 import {year8Units5to7Questions} from "./ks3Year8Units5to7Questions";
 import {year8Units8to10Questions} from "./ks3Year8Units8to10Questions";
 import {year8Units11to13Questions} from "./ks3Year8Units11to13Questions";
 import {year8Units14to16Questions} from "./ks3Year8Units14to16Questions";
-const all=[...year7OriginalQuestions,...year7ReasoningExpansion,...year7MiniStepQuestions,...year7StepPacks,...year7EqualityFdpPacks,...year7Units6to10Packs,...year7Units11to15Packs,...year8OpeningQuestions,...year8FractionsQuestions,...year8CartesianQuestions,...year8Units5to7Questions,...year8Units8to10Questions,...year8Units11to13Questions,...year8Units14to16Questions];
+const all=[...year7OriginalQuestions,...year7ReasoningExpansion,...year7MiniStepQuestions,...year7StepPacks,...year7EqualityFdpPacks,...year7Units6to10Packs,...year7Units11to15Packs,...year8OpeningQuestions,...year8RatioDepthQuestions,...year8FractionsQuestions,...year8CartesianQuestions,...year8Units5to7Questions,...year8Units8to10Questions,...year8Units11to13Questions,...year8Units14to16Questions];
 describe("KS3 visual assets for Sequences and Algebra",()=>{
  it("each asset belongs to a real question and has a useful accessible description",()=>{
   const known=new Set(all.map(q=>q.id));
