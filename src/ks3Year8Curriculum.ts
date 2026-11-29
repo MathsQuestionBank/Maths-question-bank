@@ -1,11 +1,12 @@
+import {year8RemainingObjectives} from "./ks3Year8RemainingObjectives";
 /** Year 8 department SoL 2026–27 topic and teaching phase sequence.
- * The 56 phase intentions follow the supplied workbook. Objectives are transcribed
- * for 8.1–8.4; subsequent topics await objective transcription.
+ * The 56 phase intentions follow the supplied workbook. Objectives are transcribed for all 56 phases; remaining-unit objectives
+ * are attached without modifying the original subject order.
  * This is curriculum metadata only, not copied publisher questions.
  */
 export type Year8Phase={id:string;phase:number;intention:string;objectives:string[]};
 export type Year8Unit={code:string;topic:string;phases:Year8Phase[]};
-export const year8Curriculum:Year8Unit[]=[
+const year8CurriculumCore:Year8Unit[]=[
   {
     "code": "8.1",
     "topic": "Ratio and scale",
@@ -479,5 +480,6 @@ export const year8Curriculum:Year8Unit[]=[
     ]
   }
 ];
+export const year8Curriculum:Year8Unit[]=year8CurriculumCore.map(unit=>({...unit,phases:unit.phases.map(p=>({...p,objectives:year8RemainingObjectives[p.id]??p.objectives}))}));
 export const year8Units=year8Curriculum.map(({code,topic})=>({code,topic}));
 export const year8DepartmentMiniSteps=year8Curriculum.flatMap(({code,phases})=>phases.map(p=>({unit:code,...p})));
