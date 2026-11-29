@@ -49,7 +49,7 @@ const V:Record<string,KS3QuestionVisual>={
  "ks3-phase-8-14-2-1":{type:"cartesian",label:"Point P for reflection in the y-axis",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[{x:3,y:2,name:"P"}]},
  "ks3-phase-8-14-2-2":{type:"cartesian",label:"Original triangle for y-axis reflection",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[{x:1,y:1,name:"A"},{x:4,y:1,name:"B"},{x:2,y:3,name:"C"}]},
  "ks3-phase-8-14-2-3":{type:"cartesian",label:"Original triangle and mirror line x equals one",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[{x:-2,y:1,name:"A"},{x:-1,y:4,name:"B"},{x:2,y:1,name:"C"}],lines:[{orientation:"vertical",value:1,label:"x = 1"}]},
- "ks3-phase-8-15-2-2":{type:"pie",blank:true,label:"Blank full circle for travel pie chart sectors",caption:"40 pupils: walk 12, bus 18, car 10"}
+ "ks3-phase-8-15-2-2":{type:"pie",blank:true,label:"Blank full circle for travel pie chart sectors",caption:"40 pupils: walk 12, bus 18, car 10"},
 
  // Year 8 8.4: axes cover all four quadrants with units matched to the task.
  "ks3-phase-8-4-1-1":{type:"cartesian",label:"Coordinate grid for four quadrant identification",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[{x:3,y:2,name:"A"},{x:-4,y:1,name:"B"},{x:-2,y:-3,name:"C"},{x:5,y:-2,name:"D"}]},
