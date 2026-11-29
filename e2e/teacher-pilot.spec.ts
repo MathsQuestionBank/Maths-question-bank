@@ -86,7 +86,7 @@ async function openBuilderMenu(page:import("@playwright/test").Page, selector:st
  await nav.getByRole("button",{name:"KS4 Assessment Builder",exact:true}).click();
  await expect(page).toHaveURL(/\/assessmentbuilder$/);await page.reload();
  await expect(nav.getByRole("button",{name:"KS4 Assessment Builder",exact:true})).toHaveAttribute("aria-current","page");
- await nav.getByRole("button",{name:"KS4 Assessments",exact:true}).click();await expect(page).toHaveURL(/\/myworksheets$/);
+ await nav.getByRole("button",{name:"KS4 Assessments",exact:true}).click();await expect(page).toHaveURL(/\/ks4assessments$/);
  await page.goBack();await expect(nav.getByRole("button",{name:"KS4 Assessment Builder",exact:true})).toHaveAttribute("aria-current","page");
  await page.goForward();await expect(nav.getByRole("button",{name:"KS4 Assessments",exact:true})).toHaveAttribute("aria-current","page");
  });
