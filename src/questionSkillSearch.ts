@@ -62,10 +62,13 @@ function oneEdit(a:string,b:string){
  let i=0;while(i<short.length&&short[i]===long[i])i++;
  return short.slice(i)===long.slice(i+1);
 }
+const normalizedFamilies=gcseSearchFamilies.map(group=>group.map(normalize));
+const familyIndex=new Map<string,string[]>();
+for(const group of normalizedFamilies)for(const term of group)familyIndex.set(term,[...(familyIndex.get(term)||[]),...group]);
 function searchAliases(term:string):string[]{
- const families=gcseSearchFamilies.filter(group=>group.some(alias=>normalize(alias)===term));
+ const family=familyIndex.get(term)||[];
  const qualified=/\b(simultaneous linear|simultaneous quadratic|linear and quadratic|sine graph|cosine graph|tangent graph|interior angles|exterior angles|compound interest|percentage depreciation|instantaneous acceleration|upper bound|lower bound|positive correlation|negative correlation|rounding to decimal places|rounding to significant figures|rounding whole numbers|non monic quadratic|sector area)\b/.test(term);
- const extra=qualified?[]:families.flatMap(group=>group.map(normalize));
+ const extra=qualified?[]:family;
  const aliases=vocabulary.find(group=>group.includes(term))||[];
  // Broad similarity queries may retrieve the family; specific triangle/solid queries must retain their qualifiers.
  const broad=term==="similar"||term==="similarity"||term==="similar shapes"||term==="similar figures";
@@ -79,7 +82,7 @@ export function suggestQuestionSkills(query:string,index:QuestionSkillIndex,limi
  const exact=resolveInsightSkill(query);
  const aliases=searchAliases(term);
  // Only expand incomplete vocabulary when no complete family has matched.
- const partial=term.length>=3&&!aliases.length&&!primeFactorTerms.includes(term)
+ const partial=term.length>=3&&!aliases.length&&!primeFactorTerms.includes(term)&&!familyIndex.has(term)&&!vocabulary.some(group=>group.includes(term))
   ? [...gcseSearchFamilies,...vocabulary,[...primeFactorTerms]].filter(group=>group.some(alias=>normalize(alias).startsWith(term))).flatMap(group=>group.map(normalize))
   : [];
  return [...index.names].map(([id,label])=>{
