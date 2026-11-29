@@ -81,3 +81,26 @@ describe("teacher autocomplete",()=>{
   expect(suggestQuestionSkills("",index)).toEqual([]);
  });
 });
+
+describe("live partial mathematical searches",()=>{
+ const labels=["Use the trigonometric ratios to solve 2-D and 3-D problems","Find an angle using right-triangle trigonometry","Use the cosine rule","Sketch the sine graph","Draw a box plot from summary statistics","Calculate an original price from a percentage decrease","Express a number as a product of prime factors","Find an LCM from prime factorisations","Factorise a quadratic expression"];
+ const all=labels.map((skill,i)=>q(String(301+i),{skill}));
+ const index=buildQuestionSkillIndex(all);
+ const matches=(term:string)=>all.filter(item=>matchesQuestionKeywords(item,term,index)).map(item=>item.skill);
+ it.each(["SOH","CAH","TOA","soh cah","cah toa","soh cah toa","sohcahtoa","SOH-CAH-TOA","sohcah"])("recognises mnemonic %s in results and suggestions",term=>{
+  expect(matches(term)).toEqual(labels.slice(0,2));
+  expect(suggestQuestionSkills(term,index)).toEqual(expect.arrayContaining(labels.slice(0,2)));
+  expect(suggestQuestionSkills(term,index)).not.toContain(labels[2]);
+  expect(suggestQuestionSkills(term,index)).not.toContain(labels[3]);
+ });
+ it.each([["box and whisk",4],["reverse perc",5],["prime factoris",6]])("shows results and autocomplete before completing %s",(term,i)=>{
+  expect(matches(term as string)).toContain(labels[i as number]);
+  expect(suggestQuestionSkills(term as string,index)).toContain(i===4?"Drawing a box plot from summary statistics":labels[i as number]);
+ });
+ it("retains prime factor application ranking and exclusions during partial input",()=>{
+  expect(matches("prime factoris")).toEqual(labels.slice(6,8));
+  expect(questionKeywordScore(all[6],"prime factoris",index)).toBeGreaterThan(questionKeywordScore(all[7],"prime factoris",index));
+  expect(matches("LCM from prime factoris")).toEqual([labels[7]]);
+ });
+ it("does not expand specific complete sine graph queries to cosine rule",()=>expect(matches("sine graph")).toEqual([labels[3]]));
+});
