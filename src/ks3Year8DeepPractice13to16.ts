@@ -23,7 +23,7 @@ export const year8DeepPractice13to16:Year8Question[]=[
     "difficulty": "Developing",
     "marks": 3,
     "prompt": "A trapezium has area 72 cm², parallel sides 10 cm and 14 cm, and perpendicular height h. Find h.",
-    "solution": "72=(10+14)h/2=12h, so h=6 cm.",
+    "solution": "The mean parallel length is (10+14)÷2=12 cm. So 72=12h and h=6 cm.",
     "scaffold": "First average the two parallel lengths.",
     "rights": "original"
   },
