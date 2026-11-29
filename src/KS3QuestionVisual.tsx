@@ -25,6 +25,7 @@ function Cartesian({visual:v}:{visual:CartesianVisual}){
   <text x={zeroX-3} y={top-7} fontSize="14" fill="currentColor">y</text>
   {v.lines?.map((line,i)=>line.orientation==="vertical"
    ? <line key={i} x1={xx(line.value)} x2={xx(line.value)} y1={top} y2={top+plotH} stroke="currentColor" strokeWidth="2.2" strokeDasharray="6 3"/>
+   : line.orientation==="diagonal" ? (()=>{const start=Math.max(v.xMin,v.yMin-line.value),end=Math.min(v.xMax,v.yMax-line.value);return <line key={i} x1={xx(start)} y1={yy(start+line.value)} x2={xx(end)} y2={yy(end+line.value)} stroke="currentColor" strokeWidth="2.2" strokeDasharray="6 3"/>;})()
    : <line key={i} x1={left} x2={left+plotW} y1={yy(line.value)} y2={yy(line.value)} stroke="currentColor" strokeWidth="2.2" strokeDasharray="6 3"/>)}
   {v.points.map((p,i)=><g key={i}>
    <circle cx={xx(p.x)} cy={yy(p.y)} r="4.2" fill="currentColor"/>
