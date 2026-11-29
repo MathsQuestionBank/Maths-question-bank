@@ -112,7 +112,7 @@ function ExteriorTriangle({v}:{v:KS3LateGeometryVisual}){
   <path d={arc(C,baseline,43,0,exterior)} fill="none" stroke={DARK} strokeWidth="2.2"/>
   <Text x={A} y={15}>A</Text><Text x={B-15} y={235}>B</Text><Text x={C} y={235}>C</Text><Text x={472} y={235}>D</Text>
   <Text x={A} y={109}>{apex}°</Text>
-  <Text x={B+45} y={183}>{baseAngle}°</Text>
+  <Text x={B+63} y={177}>{baseAngle}°</Text>
   <Text x={C+69} y={172} unknown>x°</Text>
   <text x="250" y="261" textAnchor="middle" fontSize="12" fill={DARK}>Diagram not to scale</text>
  </Base>;
