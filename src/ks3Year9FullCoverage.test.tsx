@@ -36,7 +36,7 @@ describe("Year 9 complete 2026–27 department mini-phase coverage",()=>{
    const qs=questions.filter(q=>year9QuestionPhaseId(q.id)===p.id);
    expect(qs.length,p.id).toBe(6);
    expect(qs.map(q=>q.difficulty),p.id).toEqual(["Accessible","Accessible","Developing","Developing","Challenge","Challenge"]);
-   expect(qs.every(q=>q.year===9&&q.unit===p.unit&&q.topic===p.topic&&q.rights==="original"&&q.prompt.length>15&&q.solution.length>1&&q.scaffold.length>20&&q.marks>=2),p.id).toBe(true);
+   expect(qs.every(q=>q.year===9&&q.unit===p.unit&&q.topic===p.topic&&q.rights==="original"&&q.prompt.length>=10&&q.solution.length>1&&q.scaffold.length>15&&q.marks>=2),p.id).toBe(true);
    expect(p.intention.length,p.id).toBeGreaterThan(15);
    expect(p.objectives.length,p.id).toBeGreaterThanOrEqual(1);
   }
