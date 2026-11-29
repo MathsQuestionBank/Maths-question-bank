@@ -1,7 +1,36 @@
 import KS3Year7LateGeometry from "./KS3Year7LateGeometry";
 import KS3GeometryQuestionDiagram from "./KS3GeometryQuestionDiagram";
 import KS3Year7ExtraDiagram from "./KS3Year7ExtraDiagram";
-import type {KS3QuestionVisual,GraphVisual,MachineVisual,PatternVisual} from "./ks3QuestionVisualData";
+import type {KS3QuestionVisual,CartesianVisual,GraphVisual,MachineVisual,PatternVisual} from "./ks3QuestionVisualData";
+
+function Cartesian({visual:v}:{visual:CartesianVisual}){
+ const left=48,top=22,plotW=420,plotH=380;
+ const xx=(x:number)=>left+(x-v.xMin)/(v.xMax-v.xMin)*plotW;
+ const yy=(y:number)=>top+(v.yMax-y)/(v.yMax-v.yMin)*plotH;
+ const xTicks=Array.from({length:v.xMax-v.xMin+1},(_,i)=>v.xMin+i);
+ const yTicks=Array.from({length:v.yMax-v.yMin+1},(_,i)=>v.yMin+i);
+ const zeroX=xx(0),zeroY=yy(0);
+ return <svg className="ks3-visual-svg ks3-coordinate-grid" viewBox="0 0 515 443" role="img" aria-label={v.label}>
+  {xTicks.map(t=><g key={`x${t}`}>
+   <line x1={xx(t)} y1={top} x2={xx(t)} y2={top+plotH} stroke="currentColor" strokeWidth={t===0?1.9:0.65} opacity={t===0?1:0.22}/>
+   <text x={xx(t)} y={zeroY+15} textAnchor="middle" fontSize="10" fill="currentColor">{t===0?"":t}</text>
+  </g>)}
+  {yTicks.map(t=><g key={`y${t}`}>
+   <line x1={left} y1={yy(t)} x2={left+plotW} y2={yy(t)} stroke="currentColor" strokeWidth={t===0?1.9:0.65} opacity={t===0?1:0.22}/>
+   <text x={zeroX-8} y={yy(t)+3} textAnchor="end" fontSize="10" fill="currentColor">{t===0?"":t}</text>
+  </g>)}
+  <text x={zeroX-8} y={zeroY+15} fontSize="10" textAnchor="end" fill="currentColor">0</text>
+  <text x={left+plotW+13} y={zeroY+4} fontSize="14" fill="currentColor">x</text>
+  <text x={zeroX-3} y={top-7} fontSize="14" fill="currentColor">y</text>
+  {v.lines?.map((line,i)=>line.orientation==="vertical"
+   ? <line key={i} x1={xx(line.value)} x2={xx(line.value)} y1={top} y2={top+plotH} stroke="currentColor" strokeWidth="2.2" strokeDasharray="6 3"/>
+   : <line key={i} x1={left} x2={left+plotW} y1={yy(line.value)} y2={yy(line.value)} stroke="currentColor" strokeWidth="2.2" strokeDasharray="6 3"/>)}
+  {v.points.map((p,i)=><g key={i}>
+   <circle cx={xx(p.x)} cy={yy(p.y)} r="4.2" fill="currentColor"/>
+   {p.name&&<text x={xx(p.x)+7} y={yy(p.y)-9} fill="currentColor" fontSize="13" fontWeight="bold">{p.name}</text>}
+  </g>)}
+ </svg>;
+}
 
 function Pattern({visual:v}:{visual:PatternVisual}){
   // Each diagram uses a fixed anchor and adds the same visible units at each stage.
@@ -66,6 +95,7 @@ function Graph({visual:v}:{visual:GraphVisual}){
 export default function KS3QuestionVisual({visual}:{visual?:KS3QuestionVisual}){
   if(!visual)return null;
   return <figure className="ks3-visual" aria-label={visual.label}>
+    {visual.type==="cartesian"&&<Cartesian visual={visual}/>}
     {visual.type==="geometry-question"&&<KS3GeometryQuestionDiagram visual={visual}/>}
     {visual.type==="geometry-practice"&&<KS3Year7LateGeometry visual={visual}/>}
     {["number-line","fraction-bars","venn","pie","geometry"].includes(visual.type)&&<KS3Year7ExtraDiagram visual={visual as import("./ks3Year7VisualRollout").DiagramVisual}/>}
