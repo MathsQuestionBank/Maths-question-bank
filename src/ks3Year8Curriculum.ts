@@ -1,6 +1,6 @@
 /** Year 8 department SoL 2026–27 topic and teaching phase sequence.
- * All 55 intentions match the supplied workbook. Objectives are transcribed for
- * the two initially active topics; other topics await objective transcription.
+ * The 56 phase intentions follow the supplied workbook. Objectives are transcribed
+ * for 8.1–8.3; subsequent topics await objective transcription.
  * This is curriculum metadata only, not copied publisher questions.
  */
 export type Year8Phase={id:string;phase:number;intention:string;objectives:string[]};
@@ -102,19 +102,19 @@ export const year8Curriculum:Year8Unit[]=[
         "id": "8.3-p1",
         "phase": 1,
         "intention": "To understand and perform fraction multiplication",
-        "objectives": []
+        "objectives": ["Represent multiplication of fractions (in bar models, number lines and shapes).","Multiply a fraction by an integer.","Find the product of a pair of unit fractions (inc using diagrams).","Find the product of a pair of any fractions (inc using diagrams).","Find the product of a pair of any fractions by cancelling down first."]
       },
       {
         "id": "8.3-p2",
         "phase": 2,
         "intention": "To understand and perform fraction division",
-        "objectives": []
+        "objectives": ["Understand and use the reciprocal (understand that dividing is same as multiplying by the reciprocal).","Divide an integer by a fraction (using multiplying by the reciprocal).","Divide a fraction by a unit fraction (using multiplying by the reciprocal).","Divide any pair of fractions (including converting decimals to fractions)."]
       },
       {
         "id": "8.3-p3",
         "phase": 3,
         "intention": "To complete more complex multiplication/division",
-        "objectives": []
+        "objectives": ["Multiply and divide improper and mixed fractions (need to be able to convert between improper and mixed numbers).","Multiply and divide algebraic fractions."]
       }
     ]
   },
