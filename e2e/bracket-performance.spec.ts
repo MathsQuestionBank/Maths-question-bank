@@ -91,3 +91,16 @@ test("tier and same-question historical comparisons show real populations, missi
 });
 
 async function openBankFilters(page:import("@playwright/test").Page){const button=page.getByRole("button",{name:/More filters/});if(await button.getAttribute("aria-expanded")!=="true")await button.click();}
+
+test("search autocomplete supports keyboard selection and dismissal",async({page})=>{
+ await openBracketFixture(page,false);
+ const input=page.getByRole("combobox",{name:"Search questions, topics or skills"});
+ await input.fill("double brackets");
+ const suggestions=page.getByRole("listbox",{name:"Suggested skills"});
+ await expect(suggestions.getByRole("option",{name:"Expand double brackets and simplify",exact:true})).toBeVisible();
+ await input.press("ArrowDown");await input.press("Enter");
+ await expect(input).toHaveValue("Expand double brackets and simplify");
+ await expect(suggestions).toHaveCount(0);
+ await input.fill("double brackets");await expect(suggestions).toBeVisible();
+ await input.press("Escape");await expect(suggestions).toHaveCount(0);
+});
