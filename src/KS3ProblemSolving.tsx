@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useAccountRole } from "./AuthGate";
 import KS3QuestionVisual from "./KS3QuestionVisual";
+import KS3MathText from "./KS3MathText";
 import { visualForQuestion } from "./ks3QuestionVisualData";
 import { saveKS3Worksheet, type SavedKS3Worksheet } from "./ks3SavedWorksheets";
 import KS3ResourceImporter from "./KS3ResourceImporter";
@@ -153,16 +154,16 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
             {!onlySelected && <label className="print-hide"><input type="checkbox" checked={selected.includes(q.id)} onChange={()=>toggle(q.id)}/> Include in worksheet</label>}
           </div>
           {!onlySelected && <p className="ks3-question-meta print-hide">{q.unit} · {q.topic} · {questionPhaseId(q.id) ? `Phase ${year7DepartmentMiniSteps.find(p=>p.id===questionPhaseId(q.id))?.phase}: ` : ""}{q.step} · <span className="ks3-level">{q.difficulty}</span></p>}
-          <p className="ks3-prompt">{q.prompt}</p>
+          <p className="ks3-prompt"><KS3MathText text={q.prompt}/></p>
           <KS3QuestionVisual visual={visualForQuestion(q.id)}/>
           {!onlySelected && <div className="ks3-question-actions print-hide">
             <button type="button" className="secondary small" onClick={()=>toggleArray(q.id,setExpandedHints)}>{expandedHints.includes(q.id)?"Hide":"Show"} scaffold</button>
             <button type="button" className="secondary small" onClick={()=>toggleArray(q.id,setExpandedSolutions)}>{expandedSolutions.includes(q.id)?"Hide":"Show"} answer</button>
           </div>}
-          {!onlySelected && expandedHints.includes(q.id)&&<p className="ks3-scaffold print-hide"><strong>Scaffold:</strong> {q.scaffold}</p>}
-          {!onlySelected && expandedSolutions.includes(q.id)&&<p className="ks3-solution print-hide"><strong>Answer:</strong> {q.solution}</p>}
-          {onlySelected && includeScaffolds && <p className="ks3-student-scaffold"><strong>Hint:</strong> {q.scaffold}</p>}
-          {onlySelected && teacherCopy && <p className="ks3-print-solution"><strong>Answer:</strong> {q.solution}</p>}
+          {!onlySelected && expandedHints.includes(q.id)&&<p className="ks3-scaffold print-hide"><strong>Scaffold:</strong> <KS3MathText text={q.scaffold}/></p>}
+          {!onlySelected && expandedSolutions.includes(q.id)&&<p className="ks3-solution print-hide"><strong>Answer:</strong> <KS3MathText text={q.solution}/></p>}
+          {onlySelected && includeScaffolds && <p className="ks3-student-scaffold"><strong>Hint:</strong> <KS3MathText text={q.scaffold}/></p>}
+          {onlySelected && teacherCopy && <p className="ks3-print-solution"><strong>Answer:</strong> <KS3MathText text={q.solution}/></p>}
         </article>)}
       </div>
       </div>
