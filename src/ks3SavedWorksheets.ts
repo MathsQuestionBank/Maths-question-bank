@@ -6,8 +6,9 @@ import { year7EqualityFdpPacks } from "./ks3Year7EqualityFdpPacks";
 import { year7Units6to10Packs } from "./ks3Year7Units6to10Packs";
 import { year7Units11to15Packs } from "./ks3Year7Units11to15Packs";
 import { year7MiniStepQuestions } from "./ks3Year7DepartmentMiniSteps";
+import { year8OpeningQuestions } from "./ks3Year8OpeningQuestions";
 
-const knownQuestionIds = new Set([...year7OriginalQuestions,...year7ReasoningExpansion,...year7MiniStepQuestions,...year7StepPacks,...year7EqualityFdpPacks,...year7Units6to10Packs,...year7Units11to15Packs].map(q=>q.id));
+const knownQuestionIds = new Set([...year7OriginalQuestions,...year7ReasoningExpansion,...year7MiniStepQuestions,...year7StepPacks,...year7EqualityFdpPacks,...year7Units6to10Packs,...year7Units11to15Packs,...year8OpeningQuestions].map(q=>q.id));
 
 export type SavedKS3Worksheet = {
   id:string;
@@ -34,12 +35,15 @@ export async function listKS3Worksheets():Promise<SavedKS3Worksheet[]>{
   if(error)throw new Error("Could not load KS3 worksheets: "+error.message);
   return (data||[]) as SavedKS3Worksheet[];
 }
-export async function saveKS3Worksheet(args:{id?:string;title:string;questionIds:string[];includeScaffolds:boolean}):Promise<SavedKS3Worksheet>{
+export async function saveKS3Worksheet(args:{id?:string;title:string;questionIds:string[];includeScaffolds:boolean;yearGroup?:7|8}):Promise<SavedKS3Worksheet>{
   const userId=await signedInUser();
   const title=args.title.trim();
   if(!title||title.length>150)throw new Error("Give the worksheet a title up to 150 characters.");
   validateKS3QuestionIds(args.questionIds);
-  const fields={title,question_ids:args.questionIds,include_scaffolds:args.includeScaffolds,year_group:7};
+  const yearGroup=args.yearGroup??7;
+  const questionYears=new Set(args.questionIds.map(id=>id.startsWith("ks3-phase-8-")?8:7));
+  if(questionYears.size!==1||!questionYears.has(yearGroup))throw new Error("KS3 worksheets must contain questions from one selected year group.");
+  const fields={title,question_ids:args.questionIds,include_scaffolds:args.includeScaffolds,year_group:yearGroup};
   const query=args.id
     ?supabase.from("ks3_saved_worksheets").update({...fields,updated_at:new Date().toISOString()}).eq("id",args.id).eq("created_by",userId)
     :supabase.from("ks3_saved_worksheets").insert({...fields,created_by:userId});
