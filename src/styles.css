@@ -1036,3 +1036,13 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
  .ks3-visual-table th,.ks3-visual-table td{border-color:#000!important;color:#000!important}
  .ks3-visual-cell{border-color:#000!important;color:#000!important}
 }
+
+/* KS3 geometry visual standard: heavy dark outlines, clear angular labels,
+   selective violet unknowns, consistent spacing and legible ruler ticks. */
+.ks3-geometry-diagram{max-width:560px;max-height:none!important;overflow:visible}
+.ks3-geometry-diagram text{font-family:inherit}
+.ks3-geometry-diagram .ks3-angle-unknown{font-weight:700}
+@media print{
+ .ks3-geometry-diagram{max-height:79mm!important;overflow:visible!important}
+ .ks3-geometry-diagram .ks3-angle-unknown{fill:#000!important}
+}
