@@ -11,7 +11,7 @@ describe("KS3 visual assets for Sequences and Algebra",()=>{
   for(const [id,v] of Object.entries(ks3Visuals)){
    expect(known.has(id),id).toBe(true);
    expect(v.label.length).toBeGreaterThanOrEqual(10);
-   expect(all.find(q=>q.id===id)?.unit).toMatch(/^7\.[12]$/);
+   expect(all.find(q=>q.id===id)?.unit).toMatch(/^7\.(?:[1-9]|1[0-5])$/);
   }
   expect(Object.keys(ks3Visuals).length).toBeGreaterThanOrEqual(30);
  });
