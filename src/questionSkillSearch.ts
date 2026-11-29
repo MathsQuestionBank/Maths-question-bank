@@ -59,7 +59,7 @@ export function questionKeywordScore(q:BankQuestion,query:string,index:QuestionS
  if(fields.some(f=>contains(f,term)))return 90;
  // Only expand an entire query, not a fragment of a more specific skill.
  const families=gcseSearchFamilies.filter(group=>group.some(alias=>normalize(alias)===term));
- const qualified=/\b(simultaneous linear|simultaneous quadratic|linear and quadratic|sine graph|cosine graph|tangent graph|interior angles|exterior angles|compound interest|percentage depreciation|instantaneous acceleration)\b/.test(term);
+ const qualified=/\b(simultaneous linear|simultaneous quadratic|linear and quadratic|sine graph|cosine graph|tangent graph|interior angles|exterior angles|compound interest|percentage depreciation|instantaneous acceleration|upper bound|lower bound|positive correlation|negative correlation|rounding to decimal places|rounding to significant figures|rounding whole numbers|non monic quadratic|sector area)\b/.test(term);
  const extra=qualified?[]:families.flatMap(group=>group.map(normalize));
  const aliases=vocabulary.find(group=>group.includes(term))||[];
  // Broad similarity queries may retrieve the family; specific triangle/solid queries must retain their qualifiers.
