@@ -39,7 +39,7 @@ describe("Year 8 8.3 fraction bank",()=>{
    }
   }
   const sample=renderToStaticMarkup(<p><KS3MathText text="3/4 × 2/3 = 6/12 = 1/2"/></p>);
-  expect((sample.match(/class="ks3-math-fraction"/g)||[])).toHaveLength(5);
+  expect((sample.match(/class="ks3-math-fraction"/g)||[])).toHaveLength(4);
   expect(sample).toContain("<span> × </span>");
   expect(sample).toContain("<span> = </span>");
  });
