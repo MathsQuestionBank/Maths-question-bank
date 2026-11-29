@@ -55,7 +55,7 @@ const V:Record<string,KS3QuestionVisual>={
  "ks3-step-pack-7-8-1-developing":{type:"fraction-bars",label:"Two fifths of a collection",rows:[{parts:5,shaded:2,title:"Science books (2 of 5 equal parts)"}],totalLabel:"45 books altogether"},
  "ks3-step-pack-7-8-1-challenge":{type:"fraction-bars",label:"Three eighths represents 27 cards",rows:[{parts:8,shaded:3,title:"Three of eight equal parts"}],totalLabel:"Shaded three parts = 27 cards"},
  "ks3-step-pack-7-8-3-accessible":{type:"fraction-bars",label:"Eleven tenths of the original target",rows:[{parts:10,shaded:10,title:"The original 100% target"},{parts:10,shaded:1,title:"An additional 10%"}],totalLabel:"Original target = £50"},
- "ks3-step-pack-7-9-1-developing":{type:"number-line",label:"Temperature number line from minus six to six",-min:0} as never,
+ "ks3-step-pack-7-9-1-developing":{type:"number-line",label:"Temperature number line from minus six to six",min:-6,max:6,step:1},
  // 7.2 Phase 1
  "ks3-phase-7-2-1":machine("Find the output from each single-step function machine",{name:"a",input:"3",operations:["×4"],output:"?"},{name:"b",input:"7",operations:["×4"],output:"?"},{name:"c",input:"10",operations:["×4"],output:"?"}),
  "ks3-step-pack-7-2-1-developing":machine("Find the machine input",{input:"?",operations:["÷5"],output:"12"}),
