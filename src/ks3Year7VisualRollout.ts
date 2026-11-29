@@ -42,7 +42,7 @@ export const year7ExtraVisuals:Record<string,AnyYear7Visual>={
  "ks3-phase-7-8-2":{...fraction("Fifteen per cent of the whole",{parts:20,shaded:3,title:"15% of the total"}),totalLabel:"Whole = £120"},
  "ks3-phase-7-8-3":{...fraction("125% is five quarters",{parts:5,shaded:5,title:"125% (five quarters of 100%)"}),totalLabel:"100% = £240 (four of the five equal parts)"},
  // 7.9 Directed number. No answer point marked on the number line.
- "ks3-phase-7-9-1":line("Number line for ordering signed integers",-9,6,1,[-8,-3,0,2,5]),
+ "ks3-phase-7-9-1":line("Blank number line for ordering signed integers",-9,6,1),
  "ks3-phase-7-9-2":line("Number line for signed calculation",-10,10,2,[-6]),
  // 7.10 Fraction models
  "ks3-phase-7-10-1":fraction("Two wholes and three fifths",{parts:5,shaded:5,title:"Whole 1"},{parts:5,shaded:5,title:"Whole 2"},{parts:5,shaded:3,title:"Three fifths"}),
@@ -64,6 +64,7 @@ export const year7ExtraVisuals:Record<string,AnyYear7Visual>={
  "ks3-phase-7-15-4":table("Prime factorisation working table",["Starting number","First prime factor","Remaining factor"],[[180,null,null]])
 };
 const textOnlyReasons:Record<string,string>={
+ "7.2-p3":"Basic algebraic notation is assessed from the written expression",
  "7.3-p5":"Equivalent algebraic expressions must be proved, not pre-modelled as an answer",
  "7.4-p1":"Roman numeral conversions are directly specified in the question",
  "7.6-p1":"The task compares operation properties; no diagram is needed",
@@ -88,7 +89,7 @@ export const year7VisualAudit:PhaseVisualAuditEntry[]=year7DepartmentMiniSteps.m
  const questionId=`ks3-phase-${p.unit.replace(".","-")}-${p.phase}`;
  const visual=year7ExtraVisuals[questionId];
  // Existing 7.1/7.2 visuals are kept in the original map.
- const legacy=p.unit==="7.1"||p.unit==="7.2";
+ const legacy=new Set(["7.1-p1","7.1-p2","7.1-p3","7.2-p1","7.2-p2","7.2-p4","7.2-p5","7.2-p6","7.2-p7","7.2-p8"]).has(p.id);
  const reason=visual?.label??(legacy?"Reviewed and rendered in the existing Sequences/Algebra visual pack":textOnlyReasons[p.id]);
  if(!reason)throw new Error("Missing visual audit judgement for "+p.id);
  return {phaseId:p.id,questionId,decision:visual||legacy?"diagram":"text-only",reason};
