@@ -46,7 +46,11 @@ describe("Year 8 complete differentiated scheme resources",()=>{
    expect(visual.lines?.[0]).toMatchObject({orientation:"vertical",value:1});
   }
   const scatter=visualForQuestion("ks3-phase-8-5-2-1");
-  expect(scatter?.type).toBe("graph");
-  if(scatter?.type==="graph")expect(scatter.points).toEqual([]);
+  expect(scatter?.type).toBe("composite");
+  if(scatter?.type==="composite"){
+   const graph=scatter.parts.find(p=>p.type==="graph");
+   expect(graph?.type).toBe("graph");
+   if(graph?.type==="graph")expect(graph.points).toEqual([]);
+  }
  });
 });
