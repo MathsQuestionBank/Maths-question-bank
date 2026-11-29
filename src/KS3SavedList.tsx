@@ -27,7 +27,7 @@ export default function KS3SavedList({onOpen}:{onOpen:(item:SavedKS3Worksheet)=>
   };
   return <section className="panel saved-panel ks3-saved-list">
     <div className="row" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
-      <div><h2>KS3 Worksheets</h2><p className="hint">Your saved KS3 questions and student scaffold settings. These are private to your account.</p></div>
+      <div><p className="hint">Your saved KS3 questions and student scaffold settings. These are private to your account.</p></div>
       <button type="button" className="secondary small" disabled={busy} onClick={()=>void reload()}>{busy?"Refreshing…":"Refresh KS3 worksheets"}</button>
     </div>
     {error&&<p role="alert">{error}</p>}
