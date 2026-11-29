@@ -25,6 +25,17 @@ const table=(label:string,header:string[],rows:(string|number|null)[][]):TableVi
 const machine=(label:string,...machines:MachineVisual["machines"]):MachineVisual=>({type:"machine",label,machines});
 const graph=(label:string,xMax:number,yMax:number,yStep:number,points:[number,number][]):GraphVisual=>({type:"graph",label,xMax,yMax,yStep,points,xLabel:"Term number",yLabel:"Term value"});
 const V:Record<string,KS3QuestionVisual>={
+
+ // Year 8 differentiated ratio and proportion extension: given data only.
+ "ks3-phase-8-1-1-4":table("Compare the lengths of the red and blue line segments",["Red segment","Blue segment"],[["4 cm","12 cm"]]),
+ "ks3-phase-8-1-2-6":table("Three ratio parts for sharing 72 stickers",["A","B","C"],[[2,3,4]]),
+ "ks3-phase-8-1-3-5":table("Fractions of club members; complete the three-way ratio",["Adults","Teenagers","Children"],[["1/4","1/3",null]]),
+ "ks3-phase-8-1-3-7":{type:"cartesian",label:"Given starting point for negative gradient and missing end point",xMin:-5,xMax:5,yMin:-5,yMax:5,points:[{x:-2,y:3,name:"A"}]},
+ "ks3-phase-8-2-1-5":table("Scale ingredient amounts from four to ten people",["Servings","Milk (ml)","Flour (g)"],[[4,250,160],[10,null,null]]),
+ "ks3-phase-8-2-2-4":table("Convert pounds into euros at a fixed rate",["Pounds (£)","Euros (€)"],[[2,null],[4,null],[8,null]]),
+ "ks3-phase-8-2-2-6":{...graph("A blank direct-proportion graph containing its given point",8,22,2,[[4,10]]),xLabel:"x",yLabel:"y"},
+ "ks3-phase-8-2-3-6":table("Similar triangle dimensions for fractional scaling",["Original sides (cm)","6","8","10"],[["After scale factor 3/4",null,null,null]]),
+
  "ks3-phase-8-12-1-1":{type:"year8-geometry",kind:"straight-angle",label:"Adjacent angles 68 degrees and x on a straight line"},
  "ks3-phase-8-15-2-1":{type:"bar-axes",label:"Blank bar chart axis paper for houses A B C D",categories:["A","B","C","D"],max:12,step:2,xLabel:"House",yLabel:"House points"},
  "ks3-phase-8-15-2-3":{type:"composite",label:"Grouped time frequency table and blank adjacent bar diagram",parts:[table("Journey times grouped into equal ten-minute intervals",["Time (minutes)","Frequency"],[["0 ≤ t < 10",5],["10 ≤ t < 20",9],["20 ≤ t < 30",6]]),{type:"bar-axes",label:"Frequency diagram with touching ten-minute class bars",categories:["0–10","10–20","20–30"],max:10,step:2,xLabel:"Time (minutes)",yLabel:"Frequency",adjacent:true}]},
