@@ -26,6 +26,13 @@ const table=(label:string,header:string[],rows:(string|number|null)[][]):TableVi
 const machine=(label:string,...machines:MachineVisual["machines"]):MachineVisual=>({type:"machine",label,machines});
 const graph=(label:string,xMax:number,yMax:number,yStep:number,points:[number,number][]):GraphVisual=>({type:"graph",label,xMax,yMax,yStep,points,xLabel:"Term number",yLabel:"Term value"});
 const V:Record<string,KS3QuestionVisual>={
+ // Year 9 9.4 Phase 1: unlabelled shape pictures, no names or counts on student page.
+ "ks3-phase-9-4-1-1":{"type":"year9-geometry","kind":"cylinder","label":"Outline of a solid with two circular ends and one curved surface"},
+ "ks3-phase-9-4-1-2":{"type":"year9-geometry","kind":"cube","label":"Outline of a six-faced equal-edged solid"},
+ "ks3-phase-9-4-1-3":{"type":"year9-geometry","kind":"cuboid","label":"Outline of a rectangular box"},
+ "ks3-phase-9-4-1-4":{"type":"year9-geometry","kind":"triangular-prism","label":"Outline of a solid with two triangular ends"},
+ "ks3-phase-9-4-1-5":{"type":"year9-geometry","kind":"square-pyramid","label":"Outline of a square-base solid with four triangular side faces"},
+ "ks3-phase-9-4-1-6":{"type":"year9-geometry","kind":"cone","label":"Outline of a curved solid tapering to an apex"},
  // Year 9 question-specific plots and geometry: student diagrams use givens only.
  "ks3-phase-9-2-2-5":{"type":"table","label":"Triangle angles, unknown x","header":["Angle 1","Angle 2","Angle 3"],"rows":[["x°","(2x+10)°","(3x−10)°"]]},
  "ks3-phase-9-4-2-2":{"type":"year9-geometry","kind":"cuboid","label":"Cuboid representing a 2 by 3 by 4 centimetre solid","values":["2 cm","3 cm","4 cm"]},
