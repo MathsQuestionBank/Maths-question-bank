@@ -1060,12 +1060,14 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
 /* Shared KS3 mathematical fractions: legible stacked numerators and
    denominators in browsing, hints, teacher solutions and A4 worksheets. */
 .ks3-area .ks3-math-fraction{
- display:inline-grid;
- grid-template-rows:auto auto;
- justify-items:center;
- align-items:center;
- vertical-align:-.42em;
- line-height:1.05;
+ /* An inline-level flex box aligned by its centre, not by its numerator's
+    baseline. Operators and prose now sit beside the fraction bar. */
+ display:inline-flex;
+ flex-direction:column;
+ justify-content:center;
+ align-items:stretch;
+ vertical-align:middle;
+ line-height:1;
  font-size:1em;
  white-space:nowrap;
  min-width:1.18em;
