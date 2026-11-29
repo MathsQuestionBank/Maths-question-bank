@@ -11,14 +11,35 @@ import { year7ExtraVisuals } from "./ks3Year7VisualRollout";
  */
 export type PatternVisual={type:"pattern";label:string;counts:number[];growth:number;arrangement:"rows"|"tiles"};
 export type TableVisual={type:"table";label:string;header:string[];rows:(string|number|null)[][]};
+export type CartesianVisual={type:"cartesian";label:string;xMin:number;xMax:number;yMin:number;yMax:number;points:{x:number;y:number;name?:string}[];lines?:{orientation:"vertical"|"horizontal";value:number;label:string}[]};
 export type GraphVisual={type:"graph";label:string;xMax:number;yMax:number;yStep:number;points:[number,number][];xLabel:string;yLabel:string};
 export type MachineVisual={type:"machine";label:string;machines:{name?:string;input:string;operations:string[];output:string}[]};
 export type StripVisual={type:"strip";label:string;values:(number|null)[]};
-export type KS3QuestionVisual=PatternVisual|TableVisual|GraphVisual|MachineVisual|StripVisual|DiagramVisual|KS3GeometryQuestionVisual|KS3LateGeometryVisual;
+export type KS3QuestionVisual=CartesianVisual|PatternVisual|TableVisual|GraphVisual|MachineVisual|StripVisual|DiagramVisual|KS3GeometryQuestionVisual|KS3LateGeometryVisual;
 const table=(label:string,header:string[],rows:(string|number|null)[][]):TableVisual=>({type:"table",label,header,rows});
 const machine=(label:string,...machines:MachineVisual["machines"]):MachineVisual=>({type:"machine",label,machines});
 const graph=(label:string,xMax:number,yMax:number,yStep:number,points:[number,number][]):GraphVisual=>({type:"graph",label,xMax,yMax,yStep,points,xLabel:"Term number",yLabel:"Term value"});
 const V:Record<string,KS3QuestionVisual>={
+ // Year 8 8.4: axes cover all four quadrants with units matched to the task.
+ "ks3-phase-8-4-1-1":{type:"cartesian",label:"Coordinate grid for four quadrant identification",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[{x:3,y:2,name:"A"},{x:-4,y:1,name:"B"},{x:-2,y:-3,name:"C"},{x:5,y:-2,name:"D"}]},
+ "ks3-phase-8-4-1-2":{type:"cartesian",label:"Blank four quadrant grid for plotting rectangle vertices",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[]},
+ "ks3-phase-8-4-1-3":{type:"cartesian",label:"Plot the missing fourth parallelogram vertex",xMin:-6,xMax:6,yMin:-5,yMax:5,points:[{x:-4,y:-2,name:"A"},{x:1,y:-2,name:"B"},{x:3,y:2,name:"C"}]},
+ "ks3-phase-8-4-2-1":{type:"cartesian",label:"Reference point for horizontal and vertical lines",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[{x:2,y:-3,name:"P"}]},
+ "ks3-phase-8-4-2-2":{type:"cartesian",label:"Blank coordinate grid for two axis parallel lines",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[]},
+ "ks3-phase-8-4-2-3":{type:"cartesian",label:"Blank grid for rectangular area between four lines",xMin:-6,xMax:6,yMin:-6,yMax:6,points:[]},
+ "ks3-phase-8-4-3-1":{type:"cartesian",label:"Blank grid to draw y equals x from a table",xMin:-5,xMax:5,yMin:-5,yMax:5,points:[]},
+ "ks3-phase-8-4-3-2":{type:"cartesian",label:"Blank four quadrant grid for y equals two x",xMin:-5,xMax:5,yMin:-6,yMax:6,points:[]},
+ "ks3-phase-8-4-3-3":{type:"cartesian",label:"Blank coordinate grid for negative gradient straight line",xMin:-5,xMax:5,yMin:-2,yMax:7,points:[]},
+ "ks3-phase-8-4-4-1":{type:"cartesian",label:"Blank coordinate grid for y equals three x plus one",xMin:-4,xMax:4,yMin:-4,yMax:8,points:[]},
+ "ks3-phase-8-4-4-2":{type:"cartesian",label:"Blank four quadrant grid for decreasing straight line",xMin:-5,xMax:5,yMin:-4,yMax:7,points:[]},
+ "ks3-phase-8-4-4-3":{type:"cartesian",label:"Given pair of points on a straight line",xMin:-4,xMax:5,yMin:-4,yMax:9,points:[{x:-1,y:-1,name:"A"},{x:3,y:7,name:"B"}]},
+ "ks3-phase-8-4-5-1":{type:"cartesian",label:"Blank graph for quadratic y equals x squared",xMin:-4,xMax:4,yMin:-2,yMax:7,points:[]},
+ "ks3-phase-8-4-5-2":{type:"cartesian",label:"Blank graph for shifted quadratic curve",xMin:-4,xMax:4,yMin:-1,yMax:7,points:[]},
+ "ks3-phase-8-4-5-3":{type:"cartesian",label:"Blank coordinate grid for cubic with negative values",xMin:-4,xMax:4,yMin:-8,yMax:8,points:[]},
+ "ks3-phase-8-4-6-1":{type:"cartesian",label:"Horizontal line with endpoints for midpoint",xMin:-1,xMax:8,yMin:-2,yMax:5,points:[{x:2,y:2,name:"A"},{x:6,y:2,name:"B"}]},
+ "ks3-phase-8-4-6-2":{type:"cartesian",label:"Endpoints across quadrants for midpoint problem",xMin:-6,xMax:7,yMin:-4,yMax:6,points:[{x:-4,y:3,name:"A"},{x:6,y:-1,name:"B"}]},
+ "ks3-phase-8-4-6-3":{type:"cartesian",label:"Known endpoint and midpoint; find the missing endpoint",xMin:-6,xMax:9,yMin:-8,yMax:6,points:[{x:-3,y:4,name:"A"},{x:2,y:-1,name:"M"}]},
+
  // 7.1 Phase 1: count shows provided stages only; never show the requested next stage.
  "ks3-phase-7-1-1":{type:"pattern",label:"Growing counter pattern, stages 1 to 3",counts:[3,5,7],growth:2,arrangement:"rows"},
  "ks3-step-pack-7-1-1-developing":{type:"pattern",label:"Growing tile pattern, stages 1 to 3",counts:[4,7,10],growth:3,arrangement:"tiles"},

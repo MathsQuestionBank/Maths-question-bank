@@ -126,37 +126,37 @@ export const year8Curriculum:Year8Unit[]=[
         "id": "8.4-p1",
         "phase": 1,
         "intention": "To plot coordinates",
-        "objectives": []
+        "objectives": ["Work with coordinates in all four quadrants (need to name quadrilaterals)."]
       },
       {
         "id": "8.4-p2",
         "phase": 2,
         "intention": "To identify and draw lines parallel to the axis",
-        "objectives": []
+        "objectives": ["Identify and draw lines that are parallel to the axes."]
       },
       {
         "id": "8.4-p3",
         "phase": 3,
         "intention": "To identify and draw single step equations",
-        "objectives": []
+        "objectives": ["Recognise and use the line y = x (need formula for area of triangle).","Recognise and use lines of the form y = kx (being able to complete a table of values).","Link y = kx to direct proportion problems.","Explore the gradient of the line y = kx.","Recognise and use lines of the form y = x + a (being able to complete a table of values).","Explore graphs with negative gradient (y = -kx, y = a - x, x + y = a) (being able to complete a table of values)."]
       },
       {
         "id": "8.4-p4",
         "phase": 4,
         "intention": "To plot graphs in the form y=mx+c",
-        "objectives": []
+        "objectives": ["Link graphs to linear sequences (need to know how to find the nth term of a linear sequence).","Plot graphs of the form y = mx + c"]
       },
       {
         "id": "8.4-p5",
         "phase": 5,
         "intention": "To explore non linear graphs",
-        "objectives": []
+        "objectives": ["Explore non-linear graphs (be able to plot quadratic and cubic graphs)."]
       },
       {
         "id": "8.4-p6",
         "phase": 6,
         "intention": "To find the midpoint of line segments",
-        "objectives": []
+        "objectives": ["Find the midpoint of a line segment (both using a line on a graph and without a graph)."]
       }
     ]
   },
