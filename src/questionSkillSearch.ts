@@ -37,6 +37,22 @@ const normalize=(value:string)=>value.normalize("NFKC").toLowerCase().replace(/[
 const contains=(field:string,term:string)=>(" "+field+" ").includes(" "+term+" ");
 const singular=(word:string)=>word.length>4&&word.endsWith("s")&&!word.endsWith("ss")?word.slice(0,-1):word;
 const words=(value:string)=>value.split(" ").map(singular);
+// Prime-factor vocabulary is a search family, not a canonical skill merger.
+const primeFactorTerms=["prime factorisation","prime factorization","prime factorisations","prime factorizations","prime factor","prime factors","product of prime factors","product of primes","prime factor tree","prime factor trees","factor tree","factor trees","prime factor decomposition","decomposing into prime factors","prime factorise","prime factorize"];
+const primeFactorField=(field:string)=>primeFactorTerms.some(term=>contains(field,term));
+const gcdLcmTerms=["hcf","highest common factor","lcm","lowest common multiple"];
+function primeFactorScore(term:string,fields:string[]):number|null{
+ const qualifiers=gcdLcmTerms.filter(t=>contains(term,t));
+ const remainder=qualifiers.reduce((value,t)=>value.replace(t,""),term).replace(/\b(from|using|with|find|calculate|of|the|a|by)\b/g," ").replace(/\s+/g," ").trim();
+ if(!primeFactorTerms.includes(term)&&!(qualifiers.length&&primeFactorTerms.includes(remainder)))return null;
+ const matching=fields.filter(primeFactorField);
+ if(!matching.length)return 0;
+ if(qualifiers.length){
+  const groups=[["hcf","highest common factor"],["lcm","lowest common multiple"]];
+  return groups.filter(group=>group.some(t=>qualifiers.includes(t))).every(group=>fields.some(field=>group.some(t=>contains(field,t))))?90:0;
+ }
+ return matching.some(field=>!gcdLcmTerms.some(t=>contains(field,t)))?95:70;
+}
 function oneEdit(a:string,b:string){
  if(a===b)return true;
  if(Math.abs(a.length-b.length)>1)return false;
@@ -50,10 +66,12 @@ export function questionKeywordScore(q:BankQuestion,query:string,index:QuestionS
  const memberships=index.memberships.get(q.id)||[];
  const bracket=bracketSearchIntent(raw);
  if(bracket)return memberships.some(skill=>skill.id===bracket.id)?100:0;
- const exact=resolveInsightSkill(raw);
- if(exact.id.startsWith("canonical:"))return memberships.some(skill=>skill.id===exact.id)?100:0;
  const term=normalize(raw);if(!term)return 0;
  const fields=[q.skill,q.prompt,q.topic,...memberships.flatMap(skill=>[skill.label,...(index.originals.get(skill.id)||[])])].map(normalize);
+ const primeScore=primeFactorScore(term,fields);
+ if(primeScore!==null)return primeScore;
+ const exact=resolveInsightSkill(raw);
+ if(exact.id.startsWith("canonical:"))return memberships.some(skill=>skill.id===exact.id)?100:0;
  if(fields.some(f=>f===term))return 100;
  if(fields.some(f=>contains(f,term)))return 90;
  // Only expand an entire query, not a fragment of a more specific skill.
