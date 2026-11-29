@@ -25,6 +25,34 @@ const table=(label:string,header:string[],rows:(string|number|null)[][]):TableVi
 const machine=(label:string,...machines:MachineVisual["machines"]):MachineVisual=>({type:"machine",label,machines});
 const graph=(label:string,xMax:number,yMax:number,yStep:number,points:[number,number][]):GraphVisual=>({type:"graph",label,xMax,yMax,yStep,points,xLabel:"Term number",yLabel:"Term value"});
 const V:Record<string,KS3QuestionVisual>={
+ // Year 8 full scheme mini-phase extension: teacher-supplied givens, no plotted answers.
+ "ks3-phase-8-5-2-4":{"type":"composite","label":"Practice and correct answers data ready for plotting","parts":[{"type":"table","label":"Survey of hours practised and correct answers","header":["Hours","Correct"],"rows":[[1,3],[2,5],[3,6],[4,9],[5,10]]},{"type":"graph","label":"Blank positive-correlation scatter graph","xMax":6,"yMax":12,"yStep":2,"points":[],"xLabel":"Hours","yLabel":"Correct answers"}]},
+ "ks3-phase-8-5-2-5":{"type":"composite","label":"Paired data with blank graph for line of best fit","parts":[{"type":"table","label":"Paired survey readings","header":["x","y"],"rows":[[1,20],[2,24],[3,29],[4,33],[5,38]]},{"type":"graph","label":"Blank graph for line of best fit","xMax":7,"yMax":50,"yStep":10,"points":[],"xLabel":"x","yLabel":"y"}]},
+ "ks3-phase-8-5-2-6":{"type":"composite","label":"Nonlinear square pattern data and blank graph","parts":[{"type":"table","label":"Number of tiles in squares","header":["Side length","Tiles"],"rows":[[1,1],[2,4],[3,9],[4,16],[5,25]]},{"type":"graph","label":"Blank graph for curved correlation","xMax":6,"yMax":30,"yStep":5,"points":[],"xLabel":"Side length","yLabel":"Tiles"}]},
+ "ks3-phase-8-5-3-4":{"type":"table","label":"Fill in the frequencies for siblings","header":["Siblings","Frequency"],"rows":[[0,null],[1,null],[2,null],[3,null]]},
+ "ks3-phase-8-5-3-5":{"type":"table","label":"Calculate estimated mean from class midpoints","header":["Interval","Frequency","Midpoint"],"rows":[["0 ≤ x < 10",3,null],["10 ≤ x < 20",5,null],["20 ≤ x < 30",2,null]]},
+ "ks3-phase-8-5-3-6":{"type":"table","label":"Find the median grouped-time class","header":["Time (min)","Frequency"],"rows":[["0 ≤ t < 10",4],["10 ≤ t < 20",8],["20 ≤ t < 30",6],["30 ≤ t < 40",2]]},
+ "ks3-phase-8-5-4-4":{"type":"table","label":"Complete travel two-way table","header":["","Walk","Cycle","Total"],"rows":[["Girls",9,7,null],["Boys",6,8,null],["Total",null,null,null]]},
+ "ks3-phase-8-5-4-5":{"type":"table","label":"Complete Year 8 and Year 9 choices","header":["","Football","Other","Total"],"rows":[["Year 8",7,null,20],["Year 9",null,null,28],["Total",17,null,48]]},
+ "ks3-phase-8-5-4-6":{"type":"table","label":"Complete chess players in the club","header":["","Chess","Other","Total"],"rows":[["Girls",10,null,16],["Boys",15,null,24],["Total",null,null,40]]},
+ "ks3-phase-8-6-1-5":{"type":"table","label":"Spinner coordinates: first spinner and second spinner","header":["First / second","1","2"],"rows":[[1,null,null],[2,null,null],[3,null,null]]},
+ "ks3-phase-8-6-1-6":{"type":"table","label":"Four-sided dice sample space for sums at least six","header":["Die A / B","1","2","3","4"],"rows":[[1,null,null,null,null],[2,null,null,null,null],[3,null,null,null,null],[4,null,null,null,null]]},
+ "ks3-phase-8-6-2-5":{"type":"venn","label":"Venn diagram for football and tennis with overlap missing","left":"Football","right":"Tennis","total":30},
+ "ks3-phase-8-6-2-6":{"type":"venn","label":"Two overlapping pupil-interest sets, all regions blank","left":"Reading","right":"Gaming","total":50},
+ "ks3-phase-8-12-2-4":{"type":"year8-geometry","kind":"parallel","label":"Parallel arrow marked lines with 63 degrees for corresponding-angle task"},
+ "ks3-phase-8-12-3-5":{"type":"year8-geometry","kind":"rhombus-diagonals","label":"Rhombus with perpendicular diagonals measuring 12 and 16 centimetres"},
+ "ks3-phase-8-13-1-5":{"type":"year8-geometry","kind":"trapezium-unknown-height","label":"Trapezium area 72 square centimetres and parallel sides 10 and 14 centimetres"},
+ "ks3-phase-8-13-2-4":{"type":"year8-geometry","kind":"corner-cut-10-7","label":"10 by 7 rectangle with 4 by 2 top-right corner removed"},
+ "ks3-phase-8-13-2-5":{"type":"year8-geometry","kind":"corner-cut-12-9","label":"12 by 9 rectangle with 5 by 3 top-right corner removed"},
+ "ks3-phase-8-13-2-6":{"type":"year8-geometry","kind":"rect-hole","label":"15 by 10 rectangle with 6 by 4 internal rectangular hole"},
+ "ks3-phase-8-14-2-4":{"type":"cartesian","label":"Point P minus three four for x axis reflection","xMin":-6,"xMax":6,"yMin":-6,"yMax":6,"points":[{"x":-3,"y":4,"name":"P"}]},
+ "ks3-phase-8-14-2-5":{"type":"cartesian","label":"Triangle ABC before reflection in diagonal y equals x","xMin":-6,"xMax":6,"yMin":-6,"yMax":6,"points":[{"x":1,"y":2,"name":"A"},{"x":3,"y":2,"name":"B"},{"x":1,"y":4,"name":"C"}]},
+ "ks3-phase-8-14-2-6":{"type":"cartesian","label":"Triangle ABC before reflection in vertical line x equals three","xMin":-5,"xMax":9,"yMin":-5,"yMax":7,"points":[{"x":-1,"y":1,"name":"A"},{"x":2,"y":1,"name":"B"},{"x":0,"y":4,"name":"C"}],"lines":[{"orientation":"vertical","value":3,"label":"x = 3"}]},
+ "ks3-phase-8-15-1-5":{"type":"table","label":"Visitors to a school club for a pictogram","header":["Day","Visitors"],"rows":[["Monday",6],["Tuesday",10],["Wednesday",14]]},
+ "ks3-phase-8-15-2-5":{"type":"pie","blank":true,"label":"Blank pie diagram for 60 pupils","caption":"Apples 20 · Bananas 25 · Pears 15"},
+ "ks3-phase-8-15-2-6":{"type":"composite","label":"Two-house points by week and blank double-bar plotting axes","parts":[{"type":"table","label":"House points","header":["House","Week 1","Week 2"],"rows":[["A",15,21],["B",18,17]]},{"type":"bar-axes","label":"Blank paired bar-chart grid for house points","categories":["A W1","A W2","B W1","B W2"],"max":24,"step":4,"xLabel":"House and week","yLabel":"Points"}]},
+ "ks3-phase-8-15-3-6":{"type":"table","label":"Grouped journeys to estimate mean travel time","header":["Journey time","Frequency","Midpoint"],"rows":[["0 ≤ t < 10",6,null],["10 ≤ t < 20",10,null],["20 ≤ t < 30",4,null]]},
+
  // 8.4 differentiated objective-depth: exact given coordinates, no answer points.
  "ks3-phase-8-4-1-4":{"type":"cartesian","label":"Blank grid to plot P in the third quadrant","xMin":-5,"xMax":5,"yMin":-5,"yMax":5,"points":[]},
  "ks3-phase-8-4-1-5":{"type":"cartesian","label":"Three square vertices are given; complete the missing fourth vertex","xMin":-5,"xMax":5,"yMin":-5,"yMax":5,"points":[{"x":-1,"y":-1,"name":"A"},{"x":3,"y":-1,"name":"B"},{"x":3,"y":3,"name":"C"}]},
