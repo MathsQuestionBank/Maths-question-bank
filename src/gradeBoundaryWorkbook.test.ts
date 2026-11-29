@@ -47,4 +47,13 @@ describe("boundary Excel export",()=>{
  it("rejects invalid class sizes",async()=>{
   for(const size of [0,1.5,301])await expect(buildGradeBoundaryWorkbook([group],[q],"Higher","Test",true,size)).rejects.toThrow("Class size");
  });
+ it("writes Excel differential background colours and leaves mark cells empty",async()=>{
+  const zip=await JSZip.loadAsync(await buildGradeBoundaryWorkbook([group],[q],"Higher","Test",true,12));
+  const sheet=await zip.file("xl/worksheets/sheet3.xml")!.async("string");
+  const styles=await zip.file("xl/styles.xml")!.async("string");
+  expect(styles).toContain('<dxf><fill><patternFill><bgColor rgb="FF00B0F0"/></patternFill></fill></dxf>');
+  expect(sheet).toContain('<c r="B3" s="0"/>');
+  expect(sheet).toContain('NOT(ISBLANK(B3))');
+  expect(sheet).toContain('MOD(B3,1)=0');
+ });
 });
