@@ -31,6 +31,18 @@ describe("Year 9 complete 2026–27 department mini-phase coverage",()=>{
   expect(new Set(questions.map(q=>q.id)).size).toBe(342);
   expect(year9Units.map(u=>u.code)).toEqual(Array.from({length:17},(_,i)=>`9.${i+1}`));
  });
+
+ it("matches the exact number of objectives in each phase of the uploaded school workbook",()=>{
+  const expected:Record<string,number[]>={
+   "9.1":[4,4,11,2,2],"9.2":[10,3,3,5],"9.3":[4,10,5],
+   "9.4":[4,8,4,7,7],"9.5":[5,9,4],"9.6":[4,4,5,7,7],
+   "9.7":[1,6],"9.8":[1,2,7],"9.9":[8,9],
+   "9.10":[7,6,4,2],"9.11":[4,6,1],"9.12":[3,8,4],
+   "9.13":[7,7,3],"9.14":[7,4,3,4],"9.15":[3,6],
+   "9.16":[3,2,5],"9.17":[2,2,2]
+  };
+  for(const u of year9Curriculum)expect(u.phases.map(p=>p.objectives.length),u.code).toEqual(expected[u.code]);
+ });
  it("gives every mini-phase six differentiated questions with marks, scaffold and teacher answer",()=>{
   for(const p of year9DepartmentMiniSteps){
    const qs=questions.filter(q=>year9QuestionPhaseId(q.id)===p.id);
