@@ -9,13 +9,15 @@ import KS3QuestionExtractionReview from "./KS3QuestionExtractionReview";
 import { year7OriginalQuestions, year7Units, type KS3Level } from "./ks3OriginalYear7Questions";
 import { year7ReasoningExpansion } from "./ks3Year7ReasoningExpansion";
 import { year7StepPacks, stepPackPhaseId } from "./ks3Year7StepPacks";
+import { year7EqualityFdpPacks, equalityFdpPackPhaseId } from "./ks3Year7EqualityFdpPacks";
 import { year7DepartmentMiniSteps, year7MiniStepQuestions, miniStepForQuestionId } from "./ks3Year7DepartmentMiniSteps";
 
 const topicLookup = new Map(year7Units.map(u=>[u.code,u.topic]));
 const allYear7Questions = [...year7OriginalQuestions, ...year7ReasoningExpansion,
   ...year7MiniStepQuestions.map(q=>({...q,topic:topicLookup.get(q.unit)??q.unit})),
-  ...year7StepPacks.map(q=>({...q,topic:topicLookup.get(q.unit)??q.unit}))];
-const questionPhaseId=(id:string)=>miniStepForQuestionId(id)??stepPackPhaseId(id);
+  ...year7StepPacks.map(q=>({...q,topic:topicLookup.get(q.unit)??q.unit})),
+  ...year7EqualityFdpPacks.map(q=>({...q,topic:topicLookup.get(q.unit)??q.unit}))];
+const questionPhaseId=(id:string)=>miniStepForQuestionId(id)??stepPackPhaseId(id)??equalityFdpPackPhaseId(id);
 
 const levels: KS3Level[] = ["Accessible", "Developing", "Challenge"];
 
