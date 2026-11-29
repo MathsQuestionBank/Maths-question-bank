@@ -4,9 +4,10 @@ import { year7ReasoningExpansion } from "./ks3Year7ReasoningExpansion";
 import { year7StepPacks } from "./ks3Year7StepPacks";
 import { year7EqualityFdpPacks } from "./ks3Year7EqualityFdpPacks";
 import { year7Units6to10Packs } from "./ks3Year7Units6to10Packs";
+import { year7Units11to15Packs } from "./ks3Year7Units11to15Packs";
 import { year7MiniStepQuestions } from "./ks3Year7DepartmentMiniSteps";
 
-const knownQuestionIds = new Set([...year7OriginalQuestions,...year7ReasoningExpansion,...year7MiniStepQuestions,...year7StepPacks,...year7EqualityFdpPacks,...year7Units6to10Packs].map(q=>q.id));
+const knownQuestionIds = new Set([...year7OriginalQuestions,...year7ReasoningExpansion,...year7MiniStepQuestions,...year7StepPacks,...year7EqualityFdpPacks,...year7Units6to10Packs,...year7Units11to15Packs].map(q=>q.id));
 
 export type SavedKS3Worksheet = {
   id:string;
