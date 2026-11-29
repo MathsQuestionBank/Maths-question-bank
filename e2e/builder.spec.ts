@@ -58,7 +58,7 @@ test("owner Assessment Builder: multipart, reordering, exports and reopening acc
  await page.goto("/");
  await expect(page.locator(".owner-banner")).toHaveCount(0);
  await expect(page.locator(".site-masthead .brand")).toHaveCSS("background-color","rgb(246, 229, 237)");
- await expect(page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"Question Bank"})).toHaveAttribute("aria-current","page",{timeout:12000});
+ await expect(page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Question Bank"})).toHaveAttribute("aria-current","page",{timeout:12000});
  await expect(page.getByText("4 question records match your filters")).toBeVisible({timeout:12000});
  await page.getByRole("button",{name:"Add all filtered results"}).click();
  await page.getByRole("button",{name:"Add all filtered results"}).click(); // idempotent, never duplicates multipart groups
@@ -203,8 +203,8 @@ test("owner Assessment Builder: multipart, reordering, exports and reopening acc
  expect(mobileSizing.page).toBeLessThanOrEqual(mobileSizing.screen);
  await page.setViewportSize({width:1280,height:900});
  await page.getByRole("button",{name:"Save to my account",exact:true}).click();
- await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"Question Bank",exact:true}).click();
- await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"My Worksheets"}).click();
+ await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Question Bank",exact:true}).click();
+ await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Assessments"}).click();
  await page.getByRole("button",{name:"Open / Edit",exact:true}).click();
  await expect(page.getByLabel("Assessment title")).toHaveValue("Test assessment");
  await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole("button",{name:"Questions + mark scheme",exact:true})).toHaveAttribute("aria-pressed","true");
@@ -230,7 +230,7 @@ test("owner Assessment Builder: multipart, reordering, exports and reopening acc
  await expect.poll(()=>storedQuestions.length).toBe(2);
  expect(storedQuestions.map(entry=>entry.question_id)).not.toContain("a");
  expect(storedQuestions.map(entry=>entry.question_id)).not.toContain("b");
- await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"My Worksheets"}).click();
+ await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Assessments"}).click();
  await page.getByRole("button",{name:"Open / Edit",exact:true}).click();
  await expect(page.locator(".builder-order-sidebar .assessment-order-row")).toHaveCount(2);
  await expect(page.locator(".cover")).toContainText("Total marks: 9");

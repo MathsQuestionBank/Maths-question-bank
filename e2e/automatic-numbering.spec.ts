@@ -62,7 +62,7 @@ async function openAssessment(page:Page,chosen:Fixture[],sourcePositions:boolean
   return route.fulfill({status:200,contentType:"image/png",headers:{"access-control-allow-origin":"*"},body});
  });
  const open=async()=>{
-  await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"My Worksheets"}).click();
+  await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Assessments"}).click();
   await page.getByRole("button",{name:"Open / Edit",exact:true}).click();
   await expect(page.locator(".paper-question")).toHaveCount(chosen.length);
  };

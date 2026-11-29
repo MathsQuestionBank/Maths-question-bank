@@ -19,17 +19,58 @@ export function matchesQuestionSkill(q:BankQuestion,selected:string,index:Questi
  const id=resolveInsightSkill(selected).id;
  return (index.memberships.get(q.id)||[]).some(skill=>skill.id===id);
 }
-export function matchesQuestionKeywords(q:BankQuestion,query:string,index:QuestionSkillIndex) {
- const text=query.trim();if(!text)return true;
+// Search aliases expand retrieval only; they never change canonical skill classifications.
+const vocabulary=[
+ ["similarity","similar","similar shapes","similar figures","similar triangles","similar solids"],
+ ["pythagoras","pythagorean theorem","pythagoras theorem"],
+ ["trig","trigonometry","trigonometric"],
+ ["hcf","highest common factor"],["lcm","lowest common multiple"],
+ ["recurring decimals","repeating decimals","recurring decimal","repeating decimal"],
+ ["cumulative frequency","cf"],
+ ["changing the subject","change the subject","rearranging formulae","rearranging formulas","rearrange formula"],
+ ["direct proportion","direct proportionality"],["inverse proportion","inverse proportionality"],
+ ["factorise","factorize","factorising","factorisation"],
+ ["differentiation","differentiating","derivative","derivatives"],
+ ["standard form","scientific notation"],["gradient","slope"],
+];
+const normalize=(value:string)=>value.normalize("NFKC").toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9]+/g," ").trim();
+const contains=(field:string,term:string)=>(" "+field+" ").includes(" "+term+" ");
+const singular=(word:string)=>word.length>4&&word.endsWith("s")&&!word.endsWith("ss")?word.slice(0,-1):word;
+const words=(value:string)=>value.split(" ").map(singular);
+function oneEdit(a:string,b:string){
+ if(a===b)return true;
+ if(Math.abs(a.length-b.length)>1)return false;
+ if(a.length===b.length){const diff=[...a].map((c,i)=>c===b[i]?-1:i).filter(i=>i>=0);return diff.length===1||(diff.length===2&&diff[1]===diff[0]+1&&a[diff[0]]===b[diff[1]]&&a[diff[1]]===b[diff[0]]);}
+ const [short,long]=a.length<b.length?[a,b]:[b,a];
+ let i=0;while(i<short.length&&short[i]===long[i])i++;
+ return short.slice(i)===long.slice(i+1);
+}
+export function questionKeywordScore(q:BankQuestion,query:string,index:QuestionSkillIndex){
+ const raw=query.trim();if(!raw)return 1;
  const memberships=index.memberships.get(q.id)||[];
- // Explicit bracket intent is a category query, not a broad title substring.
- // In particular a sum of two single brackets is never a double-bracket match.
- const bracket=bracketSearchIntent(text);
- if(bracket)return memberships.some(skill=>skill.id===bracket.id);
- const exact=resolveInsightSkill(text);
- if(exact.id.startsWith('canonical:'))return memberships.some(skill=>skill.id===exact.id);
- if([q.topic,q.skill,q.prompt].join(' ').toLowerCase().includes(text.toLowerCase()))return true;
- return memberships.some(skill=>insightSkillMatchesText(skill,text,index.originals.get(skill.id)));
+ const bracket=bracketSearchIntent(raw);
+ if(bracket)return memberships.some(skill=>skill.id===bracket.id)?100:0;
+ const exact=resolveInsightSkill(raw);
+ if(exact.id.startsWith("canonical:"))return memberships.some(skill=>skill.id===exact.id)?100:0;
+ const term=normalize(raw);if(!term)return 0;
+ const fields=[q.skill,q.prompt,q.topic,...memberships.flatMap(skill=>[skill.label,...(index.originals.get(skill.id)||[])])].map(normalize);
+ if(fields.some(f=>f===term))return 100;
+ if(fields.some(f=>contains(f,term)))return 90;
+ // Only expand an entire query, not a fragment of a more specific skill.
+ const aliases=vocabulary.find(group=>group.includes(term))||[];
+ // Broad similarity queries may retrieve the family; specific triangle/solid queries must retain their qualifiers.
+ const broad=term==="similar"||term==="similarity"||term==="similar shapes"||term==="similar figures";
+ const alternatives=aliases[0]==="similarity"&&!broad?[]:aliases;
+ if(alternatives.some(alias=>fields.some(f=>contains(f,alias))))return 75;
+ const tokens=words(term);
+ if(fields.some(f=>tokens.every(t=>words(f).includes(t))))return 65;
+ if(fields.some(f=>f.includes(term))||memberships.some(skill=>insightSkillMatchesText(skill,raw,index.originals.get(skill.id))))return 55;
+ // Conservative typo tolerance: one edit in a single long query word, never short acronyms.
+ if(tokens.length===1&&term.length>=6&&fields.some(f=>f.split(" ").some(w=>w.length>=6&&oneEdit(term,w))))return 30;
+ return 0;
+}
+export function matchesQuestionKeywords(q:BankQuestion,query:string,index:QuestionSkillIndex) {
+ return questionKeywordScore(q,query,index)>0;
 }
 export function displayedQuestionSkills(q:BankQuestion,index:QuestionSkillIndex):InsightSkill[]{
  return index.memberships.get(q.id)||[];

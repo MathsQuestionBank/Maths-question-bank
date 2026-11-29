@@ -32,7 +32,7 @@ test("tall cropped question and marking images retain both ends on A4",async({pa
   return route.fulfill({status:200,contentType:"image/svg+xml",body:`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1800"><rect width="600" height="1800" fill="#ff00ff"/><rect x="59" y="179" width="482" height="1442" fill="white"/><rect x="80" y="210" width="100" height="80" fill="#00c800"/><text x="90" y="330" font-size="26">${marking?"Marking guidance: x = 6":"Solve 3x + 7 = 25"}</text><text x="90" y="380" font-size="24">Part (a), then part (b)</text><path d="M90 500h380M90 700h380M90 900h380M90 1100h380" stroke="black"/><rect x="80" y="1500" width="100" height="80" fill="#0000ff"/><text x="200" y="1545" font-size="22">End of retained content</text></svg>`});
  });
  await page.goto("/");
- await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"My Worksheets"}).click();
+ await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Assessments"}).click();
  await page.getByRole("button",{name:"Open / Edit",exact:true}).click();
  await expect(page.locator(".paper .assessment-paged-image")).toHaveCount(2);
  await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeEnabled();
