@@ -68,27 +68,51 @@ function Pie({v}:{v:PieVisual}){
   {v.caption&&captionLines(v.caption).map((line,i)=><text key={i} x="228" y={104+i*19} fontSize="12" fill="currentColor">{line}</text>)}
  </svg>;
 }
+// True vertex-centred arc: positive degrees travel anticlockwise above the x-axis.
+// Sampling also supports reflex angles without unreliable SVG sweep flags.
+const angleArc=(cx:number,cy:number,r:number,start:number,end:number)=>{
+ const count=Math.max(12,Math.ceil(Math.abs(end-start)/5));
+ return Array.from({length:count+1},(_,i)=>{
+  const a=(start+(end-start)*i/count)*Math.PI/180;
+  return `${i?"L":"M"} ${(cx+r*Math.cos(a)).toFixed(2)} ${(cy-r*Math.sin(a)).toFixed(2)}`;
+ }).join(" ");
+};
 function Geometry({v}:{v:GeometryVisual}){
  if(v.kind==="straight")return <svg className="ks3-visual-svg" viewBox="0 0 510 220" role="img" aria-label={v.label}>
-  <path d="M 80 172 H 445 M 257 172 L 301 63" fill="none" stroke="currentColor" strokeWidth="2"/>
-  <text x="311" y="144" fontSize="16" fill="currentColor">68°</text>
-  <text x="187" y="139" fontSize="18" fill="currentColor">x°</text>
-  <text x="90" y="196" fontSize="12" fill="currentColor">Straight line</text>
+  <path d="M 60 172 H 465 M 257 172 L 323 8" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"/>
+  <path d={angleArc(257,172,45,0,68)} fill="none" stroke="currentColor" strokeWidth="2.2"/>
+  <path d={angleArc(257,172,45,68,180)} fill="none" stroke="currentColor" strokeWidth="2.2"/>
+  <text x="329" y="136" fontSize="17" fill="currentColor">68°</text>
+  <text x="174" y="129" fontSize="18" fill="currentColor">x°</text>
  </svg>;
- if(v.kind==="parallel")return <svg className="ks3-visual-svg" viewBox="0 0 520 245" role="img" aria-label={v.label}>
-  <path d="M 25 72 H 485 M 25 180 H 485 M 155 224 L 335 25" fill="none" stroke="currentColor" strokeWidth="1.8"/>
-  <path d="M 58 65 l 7 7 -7 7 M 58 173 l 7 7 -7 7" fill="none" stroke="currentColor" strokeWidth="1.2"/>
-  <text x="317" y="56" fontSize="15" fill="currentColor">58°</text>
-  <text x="224" y="165" fontSize="17" fill="currentColor">x°</text>
-  <text x="365" y="224" fontSize="12" fill="currentColor">Parallel lines</text>
- </svg>;
- if(v.kind==="exterior-triangle")return <svg className="ks3-visual-svg" viewBox="0 0 510 265" role="img" aria-label={v.label}>
-  <path d="M 90 210 L 195 28 L 290 210 L 452 210" fill="none" stroke="currentColor" strokeWidth="1.8"/>
-  <g fontSize="16" fill="currentColor">
-   <text x="184" y="18">A</text><text x="74" y="228">B</text><text x="279" y="228">C</text><text x="453" y="228">D</text>
-   <text x="169" y="65">50°</text><text x="123" y="188">60°</text><text x="310" y="184">x°</text>
+ if(v.kind==="parallel"){
+  const topX=155+(224-72)*180/199,botX=155+(224-180)*180/199;
+  const angle=Math.atan2(199,180)*180/Math.PI;
+  return <svg className="ks3-visual-svg" viewBox="0 0 520 245" role="img" aria-label={v.label}>
+   <path d="M 25 72 H 485 M 25 180 H 485 M 155 224 L 335 25" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"/>
+   <path d="M 58 65 l 7 7 -7 7 M 58 173 l 7 7 -7 7" fill="none" stroke="currentColor" strokeWidth="1.7"/>
+   <path d={angleArc(topX,72,28,0,angle)} fill="none" stroke="currentColor" strokeWidth="2.1"/>
+   <path d={angleArc(botX,180,28,0,angle)} fill="none" stroke="currentColor" strokeWidth="2.1"/>
+   <text x={topX+43} y="48" fontSize="16" fill="currentColor">58°</text>
+   <text x={botX+44} y="155" fontSize="17" fill="currentColor">x°</text>
+   <text x="365" y="224" fontSize="12" fill="currentColor">Parallel lines</text>
+  </svg>;
+ }
+ if(v.kind==="exterior-triangle")return <svg className="ks3-visual-svg" viewBox="0 0 510 270" role="img" aria-label={v.label}>
+  <path d="M 100 230 L 220 22 L 296 230 L 470 230" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinejoin="round" strokeLinecap="round"/>
+  <path d={angleArc(220,22,42,-120,-70)} fill="none" stroke="currentColor" strokeWidth="2.1"/>
+  <path d={angleArc(100,230,43,0,60)} fill="none" stroke="currentColor" strokeWidth="2.1"/>
+  <path d={angleArc(296,230,46,0,110)} fill="none" stroke="currentColor" strokeWidth="2.1"/>
+  <g fontSize="17" fill="currentColor">
+   <text x="214" y="12" textAnchor="middle">A</text>
+   <text x="82" y="248">B</text>
+   <text x="284" y="251">C</text>
+   <text x="471" y="250">D</text>
+   <text x="213" y="97" textAnchor="middle">50°</text>
+   <text x="158" y="197" textAnchor="middle">60°</text>
+   <text x="361" y="192" textAnchor="middle">x°</text>
   </g>
-  <text x="10" y="255" fontSize="11" fill="currentColor">Schematic only — angle sizes shown in labels</text>
+  <text x="20" y="266" fontSize="11" fill="currentColor">Angle diagram (not to scale)</text>
  </svg>;
  if(v.kind==="construction")return <svg className="ks3-visual-svg" viewBox="0 0 500 175" role="img" aria-label={v.label}>
   <path d="M 80 112 H 390" fill="none" stroke="currentColor" strokeWidth="2"/>
@@ -99,18 +123,21 @@ function Geometry({v}:{v:GeometryVisual}){
   <text x="80" y="165" fontSize="11" fill="currentColor">Starting segment only — not to scale. Construct your own triangle.</text>
  </svg>;
  const angles=[32,90,145,180,250];
- return <svg className="ks3-visual-svg" viewBox="0 0 600 150" role="img" aria-label={v.label}>
+ return <svg className="ks3-visual-svg" viewBox="0 0 600 162" role="img" aria-label={v.label}>
   {angles.map((angle,i)=>{
-   const cx=60+i*120,cy=73,theta=angle*Math.PI/180;
+   const cx=62+i*116,cy=91,theta=angle*Math.PI/180;
+   const r=38;
    return <g key={angle}>
-    <path d={`M ${cx+35} ${cy} L ${cx} ${cy} L ${cx+35*Math.cos(theta)} ${cy-35*Math.sin(theta)}`}
-      fill="none" stroke="currentColor" strokeWidth="1.5"/>
-    <text x={cx} y="132" textAnchor="middle" fontSize="13" fill="currentColor">{angle}°</text>
+    <path d={`M ${cx+r} ${cy} L ${cx} ${cy} L ${cx+r*Math.cos(theta)} ${cy-r*Math.sin(theta)}`}
+      fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/>
+    <path d={angleArc(cx,cy,23,0,angle)} fill="none" stroke="currentColor" strokeWidth="1.8"/>
+    <text x={cx} y="144" textAnchor="middle" fontSize="14" fill="currentColor">{angle}°</text>
    </g>;
   })}
-  <text x="8" y="14" fontSize="11" fill="currentColor">Illustrations not to scale; use the labelled angle sizes</text>
+  <text x="8" y="15" fontSize="11" fill="currentColor">Angles are labelled; drawings not to scale</text>
  </svg>;
 }
+
 export default function KS3Year7ExtraDiagram({visual:v}:{visual:DiagramVisual}){
  if(v.type==="number-line")return <NumberLine v={v}/>;
  if(v.type==="fraction-bars")return <FractionBars v={v}/>;
