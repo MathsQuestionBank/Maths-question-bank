@@ -282,7 +282,7 @@ export const year8RatioDepthQuestions:Year8Question[]=[
     "step": "Fractional enlargement",
     "difficulty": "Developing",
     "marks": 3,
-    "prompt": "A triangle with sides 6, 8 and 10 cm is enlarged by scale factor 3/4. Find the new side lengths and perimeter.",
+    "prompt": "A triangle with sides 6, 8 and 10 cm is reduced by scale factor 3/4. Find the new side lengths and perimeter.",
     "solution": "Sides 4.5, 6 and 7.5 cm; perimeter 18 cm.",
     "scaffold": "Multiply every side by 3/4.",
     "rights": "original"
