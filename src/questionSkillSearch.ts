@@ -1,3 +1,4 @@
+import {gcseSearchFamilies} from "./gcseSearchVocabulary";
 import type {BankQuestion} from "./questionData";
 import {canonicalInsightSkills,insightSkillMatchesText,resolveInsightSkill,type InsightSkill} from "./insightsSkills";
 import {bracketSearchIntent} from "./bracketSkillClassification";
@@ -75,11 +76,14 @@ export function questionKeywordScore(q:BankQuestion,query:string,index:QuestionS
  if(fields.some(f=>f===term))return 100;
  if(fields.some(f=>contains(f,term)))return 90;
  // Only expand an entire query, not a fragment of a more specific skill.
+ const families=gcseSearchFamilies.filter(group=>group.some(alias=>normalize(alias)===term));
+ const qualified=/\b(simultaneous linear|simultaneous quadratic|linear and quadratic|sine graph|cosine graph|tangent graph|interior angles|exterior angles|compound interest|percentage depreciation|instantaneous acceleration|upper bound|lower bound|positive correlation|negative correlation|rounding to decimal places|rounding to significant figures|rounding whole numbers|non monic quadratic|sector area)\b/.test(term);
+ const extra=qualified?[]:families.flatMap(group=>group.map(normalize));
  const aliases=vocabulary.find(group=>group.includes(term))||[];
  // Broad similarity queries may retrieve the family; specific triangle/solid queries must retain their qualifiers.
  const broad=term==="similar"||term==="similarity"||term==="similar shapes"||term==="similar figures";
  const alternatives=aliases[0]==="similarity"&&!broad?[]:aliases;
- if(alternatives.some(alias=>fields.some(f=>contains(f,alias))))return 75;
+ if([...alternatives,...extra].some(alias=>alias&&fields.some(f=>contains(f,alias))))return 75;
  const tokens=words(term);
  if(fields.some(f=>tokens.every(t=>words(f).includes(t))))return 65;
  if(fields.some(f=>f.includes(term))||memberships.some(skill=>insightSkillMatchesText(skill,raw,index.originals.get(skill.id))))return 55;
