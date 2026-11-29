@@ -65,7 +65,7 @@ const packs:Phase[]=[
  ["Developing","Factorise an expression with variables","Factorise 15a² + 10a completely. Explain which factors both terms share.","The HCF is 5a. So 15a² + 10a = 5a(3a + 2).","Both terms have a factor of 5 and a factor of a."]],
 ["7.15",6,
  ["Accessible","Find a counterexample","A pupil claims all even numbers are multiples of 4. Find a counterexample and explain why it disproves the claim.","For example 6 is even because 6 = 2 × 3, but it is not a multiple of 4. One counterexample disproves an 'all' statement.","Find an even number that does not appear in the 4 times table."],
- ["Developing","Test a square-number conjecture","A pupil claims the sum of two consecutive whole numbers is always odd. Test three examples and give a general explanation.","Examples: 2 + 3 = 5, 5 + 6 = 11, 10 + 11 = 21. In general n + (n + 1) = 2n + 1, an odd number.","Consecutive numbers are one even and one odd; their sum is odd."]]
+ ["Developing","Test an odd-sum conjecture","A pupil claims the sum of two consecutive whole numbers is always odd. Test three examples and give a general explanation.","Examples: 2 + 3 = 5, 5 + 6 = 11, 10 + 11 = 21. In general n + (n + 1) = 2n + 1, an odd number.","Consecutive numbers are one even and one odd; their sum is odd."]]
 ];
 const marks:Record<KS3Level,number>={Accessible:2,Developing:3,Challenge:4};
 export const year7Units11to15Packs:KS3Question[]=packs.flatMap(([unit,phase,...tasks])=>tasks.map(([difficulty,step,prompt,solution,scaffold])=>({
