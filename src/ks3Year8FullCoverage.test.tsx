@@ -5,18 +5,20 @@ import {year8DepartmentMiniSteps,year8Units} from "./ks3Year8Curriculum";
 import {year8OpeningQuestions,year8QuestionPhaseId} from "./ks3Year8OpeningQuestions";
 import {year8FractionsQuestions} from "./ks3Year8FractionsQuestions";
 import {year8CartesianQuestions} from "./ks3Year8CartesianQuestions";
+import {year8RatioDepthQuestions} from "./ks3Year8RatioDepthQuestions";
+import {year8FractionsCartesianDepthQuestions} from "./ks3Year8FractionsCartesianDepthQuestions";
 import {year8Units5to7Questions} from "./ks3Year8Units5to7Questions";
 import {year8Units8to10Questions} from "./ks3Year8Units8to10Questions";
 import {year8Units11to13Questions} from "./ks3Year8Units11to13Questions";
 import {year8Units14to16Questions} from "./ks3Year8Units14to16Questions";
 import {visualForQuestion} from "./ks3QuestionVisualData";
-const all=[...year8OpeningQuestions,...year8FractionsQuestions,...year8CartesianQuestions,...year8Units5to7Questions,...year8Units8to10Questions,...year8Units11to13Questions,...year8Units14to16Questions];
+const all=[...year8OpeningQuestions,...year8RatioDepthQuestions,...year8FractionsCartesianDepthQuestions,...year8FractionsQuestions,...year8CartesianQuestions,...year8Units5to7Questions,...year8Units8to10Questions,...year8Units11to13Questions,...year8Units14to16Questions];
 describe("Year 8 complete differentiated scheme resources",()=>{
  it("covers every department topic and phase with three distinct levels",()=>{
   expect(year8Units).toHaveLength(16);
   expect(year8DepartmentMiniSteps).toHaveLength(56);
   expect(year8DepartmentMiniSteps.every(p=>p.objectives.length>0)).toBe(true);
-  expect(all).toHaveLength(174);
+  expect(all).toHaveLength(228);
   expect(new Set(all.map(q=>q.id)).size).toBe(all.length);
   const levels=["Accessible","Developing","Challenge"];
   for(const phase of year8DepartmentMiniSteps){
