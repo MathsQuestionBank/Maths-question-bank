@@ -16,7 +16,7 @@ export type MisleadingBarVisual={type:"misleading-bars";label:string;min:number;
 export type CompositeVisual={type:"composite";label:string;parts:(TableVisual|GraphVisual|CartesianVisual|BarAxesVisual)[]};
 export type PatternVisual={type:"pattern";label:string;counts:number[];growth:number;arrangement:"rows"|"tiles"};
 export type TableVisual={type:"table";label:string;header:string[];rows:(string|number|null)[][]};
-export type CartesianVisual={type:"cartesian";label:string;xMin:number;xMax:number;yMin:number;yMax:number;points:{x:number;y:number;name?:string}[];lines?:{orientation:"vertical"|"horizontal";value:number;label:string}[]};
+export type CartesianVisual={type:"cartesian";label:string;xMin:number;xMax:number;yMin:number;yMax:number;points:{x:number;y:number;name?:string}[];lines?:{orientation:"vertical"|"horizontal"|"diagonal";value:number;label:string}[]};
 export type GraphVisual={type:"graph";label:string;xMax:number;yMax:number;yStep:number;points:[number,number][];xLabel:string;yLabel:string};
 export type MachineVisual={type:"machine";label:string;machines:{name?:string;input:string;operations:string[];output:string}[]};
 export type StripVisual={type:"strip";label:string;values:(number|null)[]};
@@ -46,7 +46,7 @@ const V:Record<string,KS3QuestionVisual>={
  "ks3-phase-8-13-2-5":{"type":"year8-geometry","kind":"corner-cut-12-9","label":"12 by 9 rectangle with 5 by 3 top-right corner removed"},
  "ks3-phase-8-13-2-6":{"type":"year8-geometry","kind":"rect-hole","label":"15 by 10 rectangle with 6 by 4 internal rectangular hole"},
  "ks3-phase-8-14-2-4":{"type":"cartesian","label":"Point P minus three four for x axis reflection","xMin":-6,"xMax":6,"yMin":-6,"yMax":6,"points":[{"x":-3,"y":4,"name":"P"}]},
- "ks3-phase-8-14-2-5":{"type":"cartesian","label":"Triangle ABC before reflection in diagonal y equals x","xMin":-6,"xMax":6,"yMin":-6,"yMax":6,"points":[{"x":1,"y":2,"name":"A"},{"x":3,"y":2,"name":"B"},{"x":1,"y":4,"name":"C"}]},
+ "ks3-phase-8-14-2-5":{"type":"cartesian","label":"Triangle ABC and dashed mirror line y equals x","xMin":-6,"xMax":6,"yMin":-6,"yMax":6,"points":[{"x":1,"y":2,"name":"A"},{"x":3,"y":2,"name":"B"},{"x":1,"y":4,"name":"C"}],"lines":[{"orientation":"diagonal","value":0,"label":"y = x"}]},
  "ks3-phase-8-14-2-6":{"type":"cartesian","label":"Triangle ABC before reflection in vertical line x equals three","xMin":-5,"xMax":9,"yMin":-5,"yMax":7,"points":[{"x":-1,"y":1,"name":"A"},{"x":2,"y":1,"name":"B"},{"x":0,"y":4,"name":"C"}],"lines":[{"orientation":"vertical","value":3,"label":"x = 3"}]},
  "ks3-phase-8-15-1-5":{"type":"table","label":"Visitors to a school club for a pictogram","header":["Day","Visitors"],"rows":[["Monday",6],["Tuesday",10],["Wednesday",14]]},
  "ks3-phase-8-15-2-5":{"type":"pie","blank":true,"label":"Blank pie diagram for 60 pupils","caption":"Apples 20 · Bananas 25 · Pears 15"},
@@ -86,6 +86,7 @@ const V:Record<string,KS3QuestionVisual>={
  "ks3-phase-8-12-1-1":{type:"year8-geometry",kind:"straight-angle",label:"Adjacent angles 68 degrees and x on a straight line"},
  "ks3-phase-8-15-2-1":{type:"bar-axes",label:"Blank bar chart axis paper for houses A B C D",categories:["A","B","C","D"],max:12,step:2,xLabel:"House",yLabel:"House points"},
  "ks3-phase-8-15-2-3":{type:"composite",label:"Grouped time frequency table and blank adjacent bar diagram",parts:[table("Journey times grouped into equal ten-minute intervals",["Time (minutes)","Frequency"],[["0 ≤ t < 10",5],["10 ≤ t < 20",9],["20 ≤ t < 30",6]]),{type:"bar-axes",label:"Frequency diagram with touching ten-minute class bars",categories:["0–10","10–20","20–30"],max:10,step:2,xLabel:"Time (minutes)",yLabel:"Frequency",adjacent:true}]},
+ "ks3-phase-8-15-4-4":{type:"misleading-bars",label:"Sales 100 and 108 with vertical axis beginning at 95",min:95,max:110,values:[100,108],categories:["A","B"]},
  "ks3-phase-8-15-4-1":{type:"misleading-bars",label:"Misleading bar chart showing 90 and 110 sales with a vertical axis starting at 80",min:80,max:120,values:[90,110],categories:["A","B"]},
  "ks3-phase-8-12-2-1":{type:"year8-geometry",kind:"parallel",label:"Two parallel lines and transversal with a given acute angle of 63 degrees"},
  "ks3-phase-8-13-1-2":{type:"year8-geometry",kind:"trapezium",label:"Trapezium with parallel sides 8 cm and 14 cm and perpendicular height 5 cm"},
