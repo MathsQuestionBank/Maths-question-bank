@@ -41,10 +41,16 @@ function Ruler({label}:{label:string}){
  </Base>;
 }
 function TriangleAngles({label}:{label:string}){
+ // Vertices are inset to allow degree labels to sit fully inside the triangle.
+ const B:[number,number]=[112,227],A:[number,number]=[292,27],C:[number,number]=[377,227];
  return <Base label={label}>
   <path d="M 112 227 L 292 27 L 377 227 Z" fill="none" stroke={DARK} strokeWidth={S} strokeLinejoin="round"/>
-  <path d="M 150 227 Q 147 213 137 200 M 347 227 Q 347 209 358 201 M 272 50 Q 294 64 306 58" stroke={DARK} strokeWidth="2" fill="none"/>
-  <Text x={156} y={205}>48°</Text><Text x={338} y={206}>67°</Text><Text x={289} y={94} unknown>x°</Text>
+  <path d={arc(B[0],B[1],32,0,48)} stroke={DARK} strokeWidth="2.2" fill="none"/>
+  <path d={arc(C[0],C[1],32,113,180)} stroke={DARK} strokeWidth="2.2" fill="none"/>
+  <path d={arc(A[0],A[1],31,-132,-67)} stroke={DARK} strokeWidth="2.2" fill="none"/>
+  <Text x={185} y={189}>48°</Text>
+  <Text x={328} y={194}>67°</Text>
+  <Text x={291} y={99} unknown>x°</Text>
  </Base>;
 }
 function ScaleSegment({v}:{v:KS3GeometryQuestionVisual}){
@@ -134,9 +140,14 @@ function RightAngle({v}:{v:KS3GeometryQuestionVisual}){
 }
 function Isosceles({v}:{v:KS3GeometryQuestionVisual}){
  const high=v.variant==="apex-40",top=high?20:124,baseline=236;
- const left=high?171:117,right=high?329:383;
- const mid=250;
- // Given apex angle comes from equal-side geometry; side tick marks distinguish equal lengths.
+ const left=high?171:117,right=high?329:383,mid=250;
+ // All arcs use the actual vertex and adjacent rays, never arbitrary Beziers.
+ const direction=(fromX:number,fromY:number,toX:number,toY:number)=>
+   Math.atan2(fromY-toY,toX-fromX)*180/Math.PI;
+ const apexLeft=direction(mid,top,left,baseline);
+ const apexRight=direction(mid,top,right,baseline);
+ const leftBase=direction(left,baseline,mid,top);
+ const rightBase=direction(right,baseline,mid,top);
  const t=0.53;
  const tick=(bx:number)=>{
   const cx=mid+(bx-mid)*t,cy=top+(baseline-top)*t;
@@ -147,9 +158,14 @@ function Isosceles({v}:{v:KS3GeometryQuestionVisual}){
  return <Base label={v.label}>
   <path d={`M ${left} ${baseline} L ${mid} ${top} L ${right} ${baseline} Z`} fill="none" stroke={DARK} strokeWidth={S} strokeLinejoin="round"/>
   {tick(left)}{tick(right)}
-  <path d={`M ${mid-16} ${top+43} Q ${mid} ${top+52} ${mid+16} ${top+43}`} fill="none" stroke={DARK} strokeWidth="2.2"/>
-  <Text x={mid} y={top+78}>{v.values?.[0]}°</Text>
-  {high&&<><Text x={185} y={baseline-14} unknown>x°</Text><Text x={316} y={baseline-14} unknown>x°</Text></>}
+  <path d={arc(mid,top,high?37:37,apexLeft,apexRight)} fill="none" stroke={DARK} strokeWidth="2.2"/>
+  <Text x={mid} y={high?100:202}>{v.values?.[0]}°</Text>
+  {high&&<>
+   <path d={arc(left,baseline,32,0,leftBase)} fill="none" stroke={DARK} strokeWidth="2.2"/>
+   <path d={arc(right,baseline,32,rightBase,180)} fill="none" stroke={DARK} strokeWidth="2.2"/>
+   <Text x={214} y={207} unknown>x°</Text>
+   <Text x={286} y={207} unknown>x°</Text>
+  </>}
  </Base>;
 }
 export default function KS3GeometryQuestionDiagram({visual:v}:{visual:KS3GeometryQuestionVisual}){
