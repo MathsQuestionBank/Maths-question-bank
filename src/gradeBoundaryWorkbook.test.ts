@@ -27,4 +27,24 @@ describe("boundary Excel export",()=>{
   expect(sheet).toContain("MOD(");
   expect(sheet).toContain("Grade boundaries");
  });
+ it("sizes mark formatting and grade formulas to the requested class",async()=>{
+  const zip=await JSZip.loadAsync(await buildGradeBoundaryWorkbook([group],[q],"Higher","Test",true,12));
+  const sheet=await zip.file("xl/worksheets/sheet3.xml")!.async("string");
+  const styles=await zip.file("xl/styles.xml")!.async("string");
+  expect(sheet).toContain('sqref="B3:B14"');
+  expect(sheet).toContain('sqref="B15:B15"');
+  expect(sheet).toContain('r="E14"');
+  expect(sheet).not.toContain('r="E15"');
+  expect(sheet).toContain("B3:B14");
+  expect(sheet).toContain('stopIfTrue="1"');
+  expect(sheet).toContain('dxfId="0" priority="1"');
+  expect(sheet).toContain("ISBLANK");
+  expect(sheet).toContain('xSplit="1" ySplit="2"');
+  expect(styles).toContain('rgb="FF00B0F0"');
+  expect(styles).toContain('textRotation="90"');
+  expect(sheet).toContain("Grade boundaries");
+ });
+ it("rejects invalid class sizes",async()=>{
+  for(const size of [0,1.5,301])await expect(buildGradeBoundaryWorkbook([group],[q],"Higher","Test",true,size)).rejects.toThrow("Class size");
+ });
 });
