@@ -9,21 +9,25 @@ function Cartesian({visual:v}:{visual:CartesianVisual}){
  const left=48,top=22,plotW=420,plotH=380;
  const xx=(x:number)=>left+(x-v.xMin)/(v.xMax-v.xMin)*plotW;
  const yy=(y:number)=>top+(v.yMax-y)/(v.yMax-v.yMin)*plotH;
- const xTicks=Array.from({length:v.xMax-v.xMin+1},(_,i)=>v.xMin+i);
- const yTicks=Array.from({length:v.yMax-v.yMin+1},(_,i)=>v.yMin+i);
+ // Keep the default one-unit grid for existing resources. Real-life Year 9
+ // graphs use explicit major tick intervals so large-value axes remain legible.
+ const xStep=v.xStep??1,yStep=v.yStep??1;
+ const xTicks=Array.from({length:Math.ceil((v.xMax-v.xMin)/xStep)+1},(_,i)=>v.xMin+i*xStep).filter(t=>t<=v.xMax);
+ const yTicks=Array.from({length:Math.ceil((v.yMax-v.yMin)/yStep)+1},(_,i)=>v.yMin+i*yStep).filter(t=>t<=v.yMax);
  const zeroX=xx(0),zeroY=yy(0);
  return <svg className="ks3-visual-svg ks3-coordinate-grid" viewBox="0 0 515 443" role="img" aria-label={v.label}>
   {xTicks.map(t=><g key={`x${t}`}>
    <line x1={xx(t)} y1={top} x2={xx(t)} y2={top+plotH} stroke="currentColor" strokeWidth={t===0?1.9:0.65} opacity={t===0?1:0.22}/>
-   <text x={xx(t)} y={zeroY+15} textAnchor="middle" fontSize="10" fill="currentColor">{t===0?"":t}</text>
+   <text x={xx(t)} y={zeroY+18} textAnchor="middle" fontSize={v.xStep?13:10} fill="currentColor">{t===0?"":t}</text>
   </g>)}
   {yTicks.map(t=><g key={`y${t}`}>
    <line x1={left} y1={yy(t)} x2={left+plotW} y2={yy(t)} stroke="currentColor" strokeWidth={t===0?1.9:0.65} opacity={t===0?1:0.22}/>
-   <text x={zeroX-8} y={yy(t)+3} textAnchor="end" fontSize="10" fill="currentColor">{t===0?"":t}</text>
+   <text x={zeroX-10} y={yy(t)+4} textAnchor="end" fontSize={v.yStep?13:10} fill="currentColor">{t===0?"":t}</text>
   </g>)}
-  <text x={zeroX-8} y={zeroY+15} fontSize="10" textAnchor="end" fill="currentColor">0</text>
-  <text x={left+plotW+13} y={zeroY+4} fontSize="14" fill="currentColor">x</text>
-  <text x={zeroX-3} y={top-7} fontSize="14" fill="currentColor">y</text>
+  <text x={zeroX-10} y={zeroY+18} fontSize={v.xStep||v.yStep?13:10} textAnchor="end" fill="currentColor">0</text>
+  <text x={left+plotW/2} y={top+plotH+37} textAnchor="middle" fontSize="14" fill="currentColor">{v.xLabel??"x"}</text>
+  {v.yLabel?<text x="16" y={top+plotH/2} textAnchor="middle" transform={`rotate(-90 16 ${top+plotH/2})`} fontSize="14" fill="currentColor">{v.yLabel}</text>
+   :<text x={zeroX-3} y={top-7} fontSize="14" fill="currentColor">y</text>}
   {v.lines?.map((line,i)=>line.orientation==="vertical"
    ? <line key={i} x1={xx(line.value)} x2={xx(line.value)} y1={top} y2={top+plotH} stroke="currentColor" strokeWidth="2.2" strokeDasharray="6 3"/>
    : <line key={i} x1={left} x2={left+plotW} y1={yy(line.value)} y2={yy(line.value)} stroke="currentColor" strokeWidth="2.2" strokeDasharray="6 3"/>)}
