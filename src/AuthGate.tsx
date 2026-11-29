@@ -39,6 +39,8 @@ export default function AuthGate({children}:{children:ReactNode}){
  const [password,setPassword]=useState("");
  const [confirmPassword,setConfirmPassword]=useState("");
  const [register,setRegister]=useState(false);
+ const [recover,setRecover]=useState(false);
+ const [resetComplete,setResetComplete]=useState(false);
  const [message,setMessage]=useState("");
  const [busy,setBusy]=useState(false);
  const [newPassword,setNewPassword]=useState("");
@@ -46,14 +48,14 @@ export default function AuthGate({children}:{children:ReactNode}){
  useEffect(()=>{
   let active=true;
   const linkType=new URLSearchParams(window.location.hash.slice(1)).get("type");
-  const setup=linkType==="invite"||linkType==="recovery";
+  let setup=linkType==="invite"||linkType==="recovery";
   if(setup)setStatus("setup");
   const check=async()=>{
    const {data:{user}}=await supabase.auth.getUser();
    if(!active||setup)return;
    if(!user){setStatus("signed-out");return;}
    const {data,error}=await supabase.from("profiles").select("role,approved").eq("user_id",user.id).maybeSingle();
-   if(!active)return;
+   if(!active||setup)return;
    setStatus(!error&&data?.approved===true?(data.role==="owner"?"owner":data.role==="member"?"teacher":"pending"):"pending");
   };
   void check();
@@ -63,8 +65,8 @@ export default function AuthGate({children}:{children:ReactNode}){
   const onVisible=()=>{if(document.visibilityState==="visible")void check();};
   document.addEventListener("visibilitychange",onVisible);
   const {data:{subscription}}=supabase.auth.onAuthStateChange((event)=>{
-   if(event==="PASSWORD_RECOVERY"){setStatus("setup");return;}
-   if(!setup)void check();
+   if(event==="PASSWORD_RECOVERY"){setup=true;setMessage("");setStatus("setup");return;}
+   if(!setup)window.setTimeout(()=>{if(active)void check();},0);
   });
   return()=>{active=false;window.clearInterval(timer);document.removeEventListener("visibilitychange",onVisible);subscription.unsubscribe()};
  },[]);
@@ -74,7 +76,11 @@ export default function AuthGate({children}:{children:ReactNode}){
   if(register&&(password.length<12||password!==confirmPassword)){setMessage("Use at least 12 characters and confirm the matching password.");return;}
   setBusy(true);
   try {
-   if(register){
+   if(recover){
+    const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:window.location.origin});
+    if(error)throw new Error("Unable to send a reset link right now. Please try again later.");
+    setMessage("If an account exists for this email address, you will receive a password reset link. Please check your inbox and junk folder.");
+   } else if(register){
     const {error}=await supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:window.location.origin}});
     if(error)throw error;
     setMessage("Please check your email for a verification link. After confirming, your teacher account will await approval for the departmental pilot.");
@@ -87,12 +93,14 @@ export default function AuthGate({children}:{children:ReactNode}){
   finally{setBusy(false);}
  };
 
+ if(resetComplete)return <AuthShell><section className="auth-card auth-status-card"><h2>Password updated</h2><p>Your password has been saved. You can now sign in with your new password.</p><button className="auth-submit" onClick={()=>window.location.replace(window.location.origin)}>Return to sign in</button></section></AuthShell>;
  if(status==="loading")return <AuthShell><section className="auth-card auth-status-card" aria-live="polite"><h2>Checking access</h2><p>Verifying your account and permissions…</p></section></AuthShell>;
  if(status==="setup")return <AuthShell><section className="auth-card auth-status-card">
   <span className="auth-kicker">ACCOUNT SECURITY</span><h2>Set your password</h2>
   <p>Choose a password to finish setting up your account.</p>
-  <form onSubmit={async e=>{e.preventDefault();setBusy(true);const {error}=await supabase.auth.updateUser({password:newPassword});setBusy(false);if(error)setMessage(error.message);else window.location.replace(window.location.origin)}}>
+  <form onSubmit={async e=>{e.preventDefault();setMessage("");if(newPassword.length<12||newPassword!==confirmPassword){setMessage("Use at least 12 characters and confirm the matching password.");return;}setBusy(true);try{const {error}=await supabase.auth.updateUser({password:newPassword});if(error)throw error;const {error:signOutError}=await supabase.auth.signOut({scope:"local"});if(signOutError)throw signOutError;setResetComplete(true);}catch(e){setMessage(e instanceof Error?e.message:"Unable to save password. Please request a new link.");}finally{setBusy(false);}}}>
    <label>New password<input required type="password" minLength={12} autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)}/></label>
+   <label>Confirm new password<input required type="password" minLength={12} autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)}/></label>
    <button className="auth-submit" disabled={busy}>{busy?"Saving…":"Save password"}</button>
   </form>
   {message&&<p role="alert" className="auth-error">{message}</p>}
@@ -109,20 +117,21 @@ export default function AuthGate({children}:{children:ReactNode}){
    </div>
    <p className="auth-intro-footnote">A resource for approved school staff — not a public question bank.</p>
   </div>
-  <section className="auth-card auth-signin-card" aria-label={register?"Teacher registration":"Staff sign in"}>
-   <span className="auth-kicker">{register?"REQUEST ACCESS":"STAFF ACCESS"}</span>
-   <h2>{register?"Create your account":"Welcome back"}</h2>
-   <p className="auth-card-description">{register?"Register using your school email. Your account will need email verification and manual approval before you can access the bank.":"Sign in to access your question bank and saved assessments."}</p>
+  <section className="auth-card auth-signin-card" aria-label={recover?"Password recovery":register?"Teacher registration":"Staff sign in"}>
+   <span className="auth-kicker">{recover?"ACCOUNT SECURITY":register?"REQUEST ACCESS":"STAFF ACCESS"}</span>
+   <h2>{recover?"Reset your password":register?"Create your account":"Welcome back"}</h2>
+   <p className="auth-card-description">{recover?"Enter your registered email address to receive a password reset link.":register?"Register using your school email. Your account will need email verification and manual approval before you can access the bank.":"Sign in to access your question bank and saved assessments."}</p>
    <form onSubmit={submit}>
     <label>Email address<input required type="email" autoComplete="username" placeholder="you@school.org.uk" value={email} onChange={e=>setEmail(e.target.value)}/></label>
-    <label>Password<input required type="password" minLength={register?12:undefined} autoComplete={register?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)}/></label>
+    {!recover&&<label>Password<input required type="password" minLength={register?12:undefined} autoComplete={register?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)}/></label>}
+    {!recover&&!register&&<button className="auth-switch" type="button" disabled={busy} onClick={()=>{setRecover(true);setPassword("");setMessage("");}}>Forgot password?</button>}
     {register&&<label>Confirm password<input required type="password" minLength={12} autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)}/></label>}
-    <button className="auth-submit" disabled={busy}>{busy?"Working…":register?"Create teacher account":"Sign in"}</button>
+    <button className="auth-submit" disabled={busy}>{busy?"Working…":recover?"Send reset link":register?"Create teacher account":"Sign in"}</button>
    </form>
    {message&&<p role="status" className="auth-feedback">{message}</p>}
    <div className="auth-switch-section">
-    <p>{register?"Already have an account?":"New to Maths Question Bank?"}</p>
-    <button className="auth-switch" type="button" onClick={()=>{setRegister(!register);setMessage("");setPassword("");setConfirmPassword("");}}>{register?"Already have an account? Sign in":"New teacher? Create an account"}</button>
+    <p>{recover?"Remember your password?":register?"Already have an account?":"New to Maths Question Bank?"}</p>
+    <button className="auth-switch" type="button" disabled={busy} onClick={()=>{if(recover){setRecover(false);setRegister(false);}else setRegister(!register);setMessage("");setPassword("");setConfirmPassword("");}}>{recover?"Back to sign in":register?"Already have an account? Sign in":"New teacher? Create an account"}</button>
    </div>
    <p className="auth-privacy-note">Restricted to approved school staff. Do not upload pupil personal data. Eligible Edexcel papers are available to approved accounts; older material remains restricted.</p>
   </section>
