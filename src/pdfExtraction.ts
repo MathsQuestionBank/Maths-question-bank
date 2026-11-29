@@ -1,6 +1,6 @@
 import {getDocument,GlobalWorkerOptions,type PDFDocumentProxy} from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import type {TextLine,Slice} from "./paperExtraction";
+import {splitSlice,type TextLine,type Slice} from "./paperExtraction";
 GlobalWorkerOptions.workerSrc=workerUrl;
 export async function loadSourcePdf(blob:Blob):Promise<PDFDocumentProxy>{
  const data=new Uint8Array(await blob.arrayBuffer());
@@ -32,7 +32,7 @@ export async function readPdfLines(pdf:PDFDocumentProxy,onProgress?:(page:number
  }
  return lines;
 }
-export async function drawSlice(pdf:PDFDocumentProxy,selection:Slice,canvas:HTMLCanvasElement):Promise<void>{
+async function drawSingleSlice(pdf:PDFDocumentProxy,selection:Slice,canvas:HTMLCanvasElement):Promise<void>{
  const page=await pdf.getPage(selection.page);
  const viewport=page.getViewport({scale:1.4});
  const source=document.createElement("canvas");
@@ -45,4 +45,19 @@ export async function drawSlice(pdf:PDFDocumentProxy,selection:Slice,canvas:HTML
  const output=canvas.getContext("2d");if(!output)throw Error("Canvas unavailable");
  output.fillStyle="#fff";output.fillRect(0,0,canvas.width,canvas.height);
  output.drawImage(source,0,start,source.width,Math.min(height,source.height-start),0,0,source.width,height);
+}
+
+export async function drawSlice(pdf:PDFDocumentProxy,selection:Slice,canvas:HTMLCanvasElement):Promise<void>{
+ const slices=splitSlice(selection,pdf.numPages);
+ if(slices.length===1)return drawSingleSlice(pdf,slices[0],canvas);
+ const images:HTMLCanvasElement[]=[];
+ try{
+  for(const slice of slices){const image=document.createElement("canvas");images.push(image);await drawSingleSlice(pdf,slice,image);}
+  const width=Math.max(...images.map(i=>i.width)),height=images.reduce((n,i)=>n+i.height,0);
+  if(height>30000||width*height>40000000)throw Error("Multi-page crop exceeds safe canvas size; reduce the page range.");
+  canvas.width=width;canvas.height=height;
+  const context=canvas.getContext("2d");if(!context)throw Error("Canvas unavailable");
+  context.fillStyle="#fff";context.fillRect(0,0,width,height);
+  let y=0;for(const image of images){context.drawImage(image,0,y);y+=image.height;}
+ }finally{for(const image of images){image.width=0;image.height=0;}}
 }
