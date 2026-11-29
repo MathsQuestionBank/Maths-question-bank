@@ -16,6 +16,7 @@ export function parseNaturalSearch(query:string){
   const start=m.index!,end=start+m[0].length;
   // Do not interpret "higher powers", "higher bounds", "foundation of..." etc as tier filters.
   if(rule.key==="tier"&&/^higher$/i.test(m[0])&&/^\s+(?:powers?|order|degree|bounds?|values?|frequency|frequencies|number|numbers|than)\b/i.test(query.slice(end)))continue;
+  if(rule.key==="calc"&&/^calculator$/i.test(m[0])&&/^\s+(?:expression|skills?|method|functions?)\b/i.test(query.slice(end)))continue;
   if(found.some(f=>start<f.end&&end>f.start))continue;
   const value=rule.value(m);found.push({key:rule.key,value,label:rule.label?.(value)??value,start,end});
  }
