@@ -649,5 +649,231 @@ export const gcseSearchFamilies: readonly (readonly string[])[] = [
   "algebraic proof",
   "proof using algebra",
   "prove a divisibility statement algebraically"
+ ],
+ [
+  "algebraic fractions",
+  "algebraic fraction",
+  "rational expressions",
+  "rational expression"
+ ],
+ [
+  "forming expressions",
+  "forming algebraic expressions",
+  "form an algebraic expression",
+  "write an expression"
+ ],
+ [
+  "forming equations",
+  "forming and solving linear equations",
+  "form an equation",
+  "set up simple equations"
+ ],
+ [
+  "linear equations",
+  "linear equation",
+  "equations of degree one"
+ ],
+ [
+  "quadratic equations",
+  "quadratic equation",
+  "equations of degree two"
+ ],
+ [
+  "coordinate geometry",
+  "coordinate axes",
+  "geometrical problems on coordinate axes"
+ ],
+ [
+  "midpoint",
+  "mid point",
+  "midpoints"
+ ],
+ [
+  "perpendicular gradients",
+  "perpendicular lines",
+  "negative reciprocal gradient"
+ ],
+ [
+  "parallel gradients",
+  "parallel lines",
+  "parallel line gradient"
+ ],
+ [
+  "y intercept",
+  "vertical intercept",
+  "intercept on the y axis"
+ ],
+ [
+  "x intercept",
+  "horizontal intercept",
+  "intercept on the x axis"
+ ],
+ [
+  "negative scale factor",
+  "negative enlargement",
+  "enlarge a shape using a negative scale factor"
+ ],
+ [
+  "fractional scale factor",
+  "fractional enlargement",
+  "enlarge a triangle by a fractional scale factor"
+ ],
+ [
+  "invariant points",
+  "invariant point",
+  "fixed point under transformations"
+ ],
+ [
+  "tangent lengths",
+  "equal tangent lengths",
+  "tangents from an external point"
+ ],
+ [
+  "circumference",
+  "circumference of a circle",
+  "perimeter of a circle"
+ ],
+ [
+  "sectors",
+  "sector",
+  "sector area",
+  "areas of sectors of circles",
+  "arc length",
+  "arc lengths"
+ ],
+ [
+  "density",
+  "mass volume density",
+  "density mass volume"
+ ],
+ [
+  "flow rate",
+  "volume flow rate",
+  "filling rate"
+ ],
+ [
+  "unit conversions",
+  "converting units",
+  "convert units",
+  "change between standard units",
+  "convert lengths"
+ ],
+ [
+  "probability scale",
+  "0 1 probability scale",
+  "probability number line"
+ ],
+ [
+  "expected frequency",
+  "expected number of outcomes",
+  "estimate a frequency"
+ ],
+ [
+  "with replacement",
+  "selection with replacement",
+  "replacement"
+ ],
+ [
+  "grouped median",
+  "median class",
+  "estimate the median from grouped data",
+  "class containing the median"
+ ],
+ [
+  "compare distributions",
+  "compare distributions using medians",
+  "compare distributions using median and spread",
+  "compare consistency using the range"
+ ],
+ [
+  "correlation",
+  "positive correlation",
+  "negative correlation",
+  "correlation and causation"
+ ],
+ [
+  "extrapolation",
+  "extrapolate",
+  "limits of extrapolation",
+  "use a conversion graph outside its plotted range"
+ ],
+ [
+  "conversion graphs",
+  "conversion graph"
+ ],
+ [
+  "outcomes",
+  "probability outcomes",
+  "combined outcomes"
+ ],
+ [
+  "place value",
+  "value of a digit"
+ ],
+ [
+  "calculator skills",
+  "calculator expression",
+  "numerical expression using a calculator"
+ ],
+ [
+  "rounding",
+  "round to the nearest",
+  "rounding whole numbers",
+  "rounding to decimal places",
+  "rounding to significant figures"
+ ],
+ [
+  "mixed numbers",
+  "mixed number",
+  "mixed fractions"
+ ],
+ [
+  "square roots",
+  "square root"
+ ],
+ [
+  "ratio notation",
+  "ratio in simplest form",
+  "ratio notation reduction to simplest form",
+  "express a ratio in the form one to n"
+ ],
+ [
+  "recipe scaling",
+  "scale a recipe",
+  "scale quantities in a recipe"
+ ],
+ [
+  "simple interest",
+  "simple percentage interest"
+ ],
+ [
+  "percentage profit",
+  "profit percentage",
+  "percentage profit from unit sales"
+ ],
+ [
+  "algebraic multiplication",
+  "multiply algebraic terms",
+  "multiply and simplify algebraic terms"
+ ],
+ [
+  "geometric sequences",
+  "geometric sequence",
+  "geometric progression"
+ ],
+ [
+  "arithmetic sequences",
+  "arithmetic sequence",
+  "arithmetic progression"
+ ],
+ [
+  "recurrence relations",
+  "recurrence relation",
+  "recursive sequence"
+ ],
+ [
+  "counterexample",
+  "counterexamples",
+  "disprove by counterexample"
  ]
 ];
