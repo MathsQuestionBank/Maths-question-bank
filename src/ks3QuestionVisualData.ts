@@ -25,6 +25,26 @@ const table=(label:string,header:string[],rows:(string|number|null)[][]):TableVi
 const machine=(label:string,...machines:MachineVisual["machines"]):MachineVisual=>({type:"machine",label,machines});
 const graph=(label:string,xMax:number,yMax:number,yStep:number,points:[number,number][]):GraphVisual=>({type:"graph",label,xMax,yMax,yStep,points,xLabel:"Term number",yLabel:"Term value"});
 const V:Record<string,KS3QuestionVisual>={
+ // 8.4 differentiated objective-depth: exact given coordinates, no answer points.
+ "ks3-phase-8-4-1-4":{"type":"cartesian","label":"Blank grid to plot P in the third quadrant","xMin":-5,"xMax":5,"yMin":-5,"yMax":5,"points":[]},
+ "ks3-phase-8-4-1-5":{"type":"cartesian","label":"Three square vertices are given; complete the missing fourth vertex","xMin":-5,"xMax":5,"yMin":-5,"yMax":5,"points":[{"x":-1,"y":-1,"name":"A"},{"x":3,"y":-1,"name":"B"},{"x":3,"y":3,"name":"C"}]},
+ "ks3-phase-8-4-1-6":{"type":"cartesian","label":"Parallelogram ABCD with final vertex missing","xMin":-5,"xMax":7,"yMin":-5,"yMax":7,"points":[{"x":-2,"y":1,"name":"A"},{"x":3,"y":1,"name":"B"},{"x":5,"y":4,"name":"C"}]},
+ "ks3-phase-8-4-2-4":{"type":"cartesian","label":"Point at minus two four for horizontal line y equals four","xMin":-5,"xMax":5,"yMin":-5,"yMax":6,"points":[{"x":-2,"y":4,"name":"P"}]},
+ "ks3-phase-8-4-2-5":{"type":"cartesian","label":"Draw x equals three and y equals minus two","xMin":-5,"xMax":6,"yMin":-5,"yMax":6,"points":[]},
+ "ks3-phase-8-4-2-6":{"type":"cartesian","label":"Draw four axis parallel boundary lines to find enclosed rectangle","xMin":-6,"xMax":6,"yMin":-5,"yMax":6,"points":[]},
+ "ks3-phase-8-4-3-4":{"type":"composite","label":"Complete the y equals x minus one table and plot","parts":[{"type":"table","label":"Fill the missing y values","header":["x","−2","0","2"],"rows":[["y",null,null,null]]},{"type":"cartesian","label":"Blank graph for y equals x minus one","xMin":-5,"xMax":5,"yMin":-5,"yMax":5,"points":[]}]},
+ "ks3-phase-8-4-3-5":{"type":"composite","label":"Negative three x table with blank graph","parts":[{"type":"table","label":"Complete the y = −3x table","header":["x","−2","−1","0","1","2"],"rows":[["y",null,null,null,null,null]]},{"type":"cartesian","label":"Graph for y equals negative three x","xMin":-5,"xMax":5,"yMin":-8,"yMax":8,"points":[]}]},
+ "ks3-phase-8-4-3-6":{"type":"cartesian","label":"Two known points to calculate the negative gradient","xMin":-5,"xMax":5,"yMin":-5,"yMax":7,"points":[{"x":-3,"y":5,"name":"A"},{"x":1,"y":-3,"name":"B"}]},
+ "ks3-phase-8-4-4-4":{"type":"composite","label":"Complete y equals two x minus three values then plot","parts":[{"type":"table","label":"Fill y = 2x − 3","header":["x","−1","0","1","2"],"rows":[["y",null,null,null,null]]},{"type":"cartesian","label":"Blank graph for y equals two x minus three","xMin":-5,"xMax":5,"yMin":-7,"yMax":7,"points":[]}]},
+ "ks3-phase-8-4-4-5":{"type":"cartesian","label":"Plot the y-axis and x-axis intercepts for y equals minus x plus four","xMin":-5,"xMax":6,"yMin":-5,"yMax":7,"points":[]},
+ "ks3-phase-8-4-4-6":{"type":"cartesian","label":"Line with given points for gradient and equation","xMin":-5,"xMax":5,"yMin":-5,"yMax":9,"points":[{"x":0,"y":-2,"name":"A"},{"x":3,"y":7,"name":"B"}]},
+ "ks3-phase-8-4-5-4":{"type":"composite","label":"Quadratic y equals x squared minus one table and axes","parts":[{"type":"table","label":"Complete the quadratic table","header":["x","−2","−1","0","1","2"],"rows":[["y",null,null,null,null,null]]},{"type":"cartesian","label":"Plot y equals x squared minus one","xMin":-4,"xMax":4,"yMin":-4,"yMax":5,"points":[]}]},
+ "ks3-phase-8-4-5-5":{"type":"composite","label":"Quadratic y equals x squared minus two with table and axes","parts":[{"type":"table","label":"Complete the quadratic table","header":["x","−2","−1","0","1","2"],"rows":[["y",null,null,null,null,null]]},{"type":"cartesian","label":"Plot y equals x squared minus two","xMin":-4,"xMax":4,"yMin":-4,"yMax":5,"points":[]}]},
+ "ks3-phase-8-4-5-6":{"type":"composite","label":"Cubic y equals x cubed with table and four-quadrant axes","parts":[{"type":"table","label":"Complete the cubic table","header":["x","−2","−1","0","1","2"],"rows":[["y",null,null,null,null,null]]},{"type":"cartesian","label":"Plot y equals x cubed","xMin":-4,"xMax":4,"yMin":-10,"yMax":10,"points":[]}]},
+ "ks3-phase-8-4-6-4":{"type":"cartesian","label":"Vertical segment endpoints A and B for midpoint","xMin":-5,"xMax":5,"yMin":-6,"yMax":5,"points":[{"x":-2,"y":-4,"name":"A"},{"x":-2,"y":2,"name":"B"}]},
+ "ks3-phase-8-4-6-5":{"type":"cartesian","label":"Points in opposite quadrants for midpoint","xMin":-7,"xMax":5,"yMin":-5,"yMax":7,"points":[{"x":-5,"y":-3,"name":"A"},{"x":3,"y":5,"name":"B"}]},
+ "ks3-phase-8-4-6-6":{"type":"cartesian","label":"Known midpoint and endpoint but unknown B","xMin":-6,"xMax":5,"yMin":-5,"yMax":9,"points":[{"x":-4,"y":-3,"name":"A"},{"x":-1,"y":2,"name":"M"}]},
+
 
  // Year 8 differentiated ratio and proportion extension: given data only.
  "ks3-phase-8-1-1-4":table("Compare the lengths of the red and blue line segments",["Red segment","Blue segment"],[["4 cm","12 cm"]]),
