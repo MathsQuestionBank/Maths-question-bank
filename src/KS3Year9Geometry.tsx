@@ -49,9 +49,11 @@ export default function KS3Year9Geometry({visual:v}:{visual:Year9GeometryVisual}
   const [a,b,c]=v.values??["length","width","height"];
   return <svg role="img" aria-label={v.label} className="ks3-visual-svg" viewBox="0 0 490 320">
    <path d="M85 105 L300 105 L300 240 L85 240 Z M85 105 L155 55 L370 55 L300 105 M300 240 L370 190 L370 55 M85 240 L155 190 L370 190 M155 190 L155 55" {...lines}/>
+   {v.values&&<>
    <text x="192" y="264" textAnchor="middle" {...label}>{a}</text>
    <text x="340" y="235" {...label}>{b}</text>
    <text x="65" y="177" textAnchor="end" {...label}>{c}</text>
+   </>}
   </svg>;
  }
  if(v.kind==="circle-locus")return <svg role="img" aria-label={v.label} className="ks3-visual-svg" viewBox="0 0 450 310">
