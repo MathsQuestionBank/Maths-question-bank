@@ -54,7 +54,7 @@ export default function QualificationPilotReview(){
    {questionBytes&&<ImagePreview bytes={questionBytes} label="Question image"/>}
    {markBytes&&<ImagePreview bytes={markBytes} label="Mark scheme image"/>}
    </div>
-   <table><thead><tr><th>Part</th><th>Topic</th><th>Skill</th><th>Marks</th></tr></thead><tbody>{q.parts.map(part=><tr key={part.source_id}><td>{part.question_number}</td><td>{part.topic}</td><td>{part.skill}</td><td>{part.marks}</td></tr>)}</tbody></table>
+   <table><thead><tr><th>Part</th><th>Topic</th><th>Skill</th><th>Marks</th></tr></thead><tbody>{q.parts.map(part=><tr key={part.source_id}><td>{part.question_number}</td><td>{part.requires_topic_review?`${part.topic||"Unclassified"} — review required`:part.topic}</td><td>{part.skill}</td><td>{part.marks}</td></tr>)}</tbody></table>
   </div>}
  </section>;
 }
