@@ -34,6 +34,11 @@ import {year9Pack15} from "./ks3Year9Pack15";
 import {year9Pack16} from "./ks3Year9Pack16";
 import {year9Pack17} from "./ks3Year9Pack17";
 import {year8OpeningQuestions,year8QuestionPhaseId} from "./ks3Year8OpeningQuestions";
+import {year8RatioDepthQuestions} from "./ks3Year8RatioDepthQuestions";
+import {year8FractionsCartesianDepthQuestions} from "./ks3Year8FractionsCartesianDepthQuestions";
+import {year8DeepPractice5to8} from "./ks3Year8DeepPractice5to8";
+import {year8DeepPractice9to12} from "./ks3Year8DeepPractice9to12";
+import {year8DeepPractice13to16} from "./ks3Year8DeepPractice13to16";
 import {year8FractionsQuestions} from "./ks3Year8FractionsQuestions";
 import {year8CartesianQuestions} from "./ks3Year8CartesianQuestions";
 import {year8Units5to7Questions} from "./ks3Year8Units5to7Questions";
@@ -48,7 +53,7 @@ const allYear7Questions = [...year7OriginalQuestions, ...year7ReasoningExpansion
   ...year7EqualityFdpPacks.map(q=>({...q,topic:topicLookup.get(q.unit)??q.unit})),
   ...year7Units6to10Packs.map(q=>({...q,topic:topicLookup.get(q.unit)??q.unit})),
   ...year7Units11to15Packs.map(q=>({...q,topic:topicLookup.get(q.unit)??q.unit}))];
-const allYear8Questions=[...year8OpeningQuestions,...year8FractionsQuestions,...year8CartesianQuestions,...year8Units5to7Questions,...year8Units8to10Questions,...year8Units11to13Questions,...year8Units14to16Questions];
+const allYear8Questions=[...year8OpeningQuestions,...year8RatioDepthQuestions,...year8FractionsCartesianDepthQuestions,...year8DeepPractice5to8,...year8DeepPractice9to12,...year8DeepPractice13to16,...year8FractionsQuestions,...year8CartesianQuestions,...year8Units5to7Questions,...year8Units8to10Questions,...year8Units11to13Questions,...year8Units14to16Questions];
 const allYear9Questions=[...year9StraightLineQuestions,...year9Pack2,...year9Pack3,...year9Pack4,...year9Pack5,...year9Pack6,...year9Pack7,...year9Pack8,...year9Pack9,...year9Pack10,...year9Pack11,...year9Pack12,...year9Pack13,...year9Pack14,...year9Pack15,...year9Pack16,...year9Pack17];
 const allQuestions=[...allYear7Questions,...allYear8Questions,...allYear9Questions];
 const questionPhaseId=(id:string)=>year9QuestionPhaseId(id)??year8QuestionPhaseId(id)??miniStepForQuestionId(id)??stepPackPhaseId(id)??equalityFdpPackPhaseId(id)??units6to10PhaseId(id)??units11to15PhaseId(id);
