@@ -1,5 +1,6 @@
 import {describe,expect,it} from "vitest";
 import {keySkillsCollections,keySkillsForYear,keySkillsQuestionIds,weeklyKeySkillsIds} from "./ks3KeySkills";
+import {year7KeySkillsQuestions,year7KeySkillsPhaseId} from "./ks3Year7KeySkillsQuestions";
 import {year7MiniStepQuestions,miniStepForQuestionId} from "./ks3Year7DepartmentMiniSteps";
 import {year7StepPacks,stepPackPhaseId} from "./ks3Year7StepPacks";
 import {year7EqualityFdpPacks,equalityFdpPackPhaseId} from "./ks3Year7EqualityFdpPacks";
@@ -15,9 +16,9 @@ import {year9Pack8} from "./ks3Year9Pack8";
 import {year9Pack9} from "./ks3Year9Pack9";
 import {year9Pack10} from "./ks3Year9Pack10";
 import {year9Pack11} from "./ks3Year9Pack11";
-const year7=[...year7MiniStepQuestions,...year7StepPacks,...year7EqualityFdpPacks,...year7Units6to10Packs];
+const year7=[...year7KeySkillsQuestions,...year7MiniStepQuestions,...year7StepPacks,...year7EqualityFdpPacks,...year7Units6to10Packs];
 const year9=[...year9StraightLineQuestions,...year9Pack2,...year9Pack3,...year9Pack4,...year9Pack5,...year9Pack6,...year9Pack7,...year9Pack8,...year9Pack9,...year9Pack10,...year9Pack11];
-const phase=(id:string)=>year9QuestionPhaseId(id)??miniStepForQuestionId(id)??stepPackPhaseId(id)??equalityFdpPackPhaseId(id)??units6to10PhaseId(id);
+const phase=(id:string)=>year7KeySkillsPhaseId(id)??year9QuestionPhaseId(id)??miniStepForQuestionId(id)??stepPackPhaseId(id)??equalityFdpPackPhaseId(id)??units6to10PhaseId(id);
 describe("KS3 differentiated Key Skills pilots",()=>{
  it("defines six level-specific collections with six named skills each",()=>{
   expect(keySkillsCollections).toHaveLength(6);
