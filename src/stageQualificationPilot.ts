@@ -3,7 +3,7 @@ import {digest,validateQualificationPilot} from "./qualificationPilotIntake";
 
 const TEST_URL="https://pyetsddztbxjmwdnqbnm.supabase.co";
 export async function stageQualificationPilot(file:File,email:string,password:string,onProgress:(message:string)=>void){
- const key=(import.meta as unknown as {env:Record<string,string|undefined>}).env.VITE_QUALIFICATION_TEST_PUBLISHABLE_KEY;
+ const key=(import.meta as unknown as {env:Record<string,string|undefined>}).env.VITE_QUALIFICATION_TEST_PUBLISHABLE_KEY || "sb_publishable_7lbCRqWocf4cSIdlIzBtZQ_3iBGheYI";
  if(!key||!key.startsWith("sb_publishable_"))throw Error("Test publishable key is not configured. No files were uploaded.");
  const validated=await validateQualificationPilot(file);
  const hash=await digest(new Uint8Array(await file.arrayBuffer()));
