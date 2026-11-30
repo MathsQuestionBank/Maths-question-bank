@@ -45,7 +45,7 @@ describe("KS3 differentiated Key Skills pilots",()=>{
  });
  it("matches existing question IDs and generates editable ten-question selections",()=>{
   for(const c of keySkillsCollections){
-   const questions=c.year===7?year7:year9;
+   const questions=[...year7,...year9].filter(q=>q.year===c.year);
    const all=keySkillsQuestionIds(c,questions,phase);
    expect(all.length,c.id).toBeGreaterThanOrEqual(10);
    expect(new Set(all).size).toBe(all.length);
