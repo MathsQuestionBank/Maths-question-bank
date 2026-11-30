@@ -8,6 +8,8 @@ import KS3ResourceImporter from "./KS3ResourceImporter";
 import KS3BulkSources from "./KS3BulkSources";
 import KS3QuestionExtractionReview from "./KS3QuestionExtractionReview";
 import { year7OriginalQuestions, year7Units, type KS3Level } from "./ks3OriginalYear7Questions";
+import {keySkillsForYear,keySkillsQuestionIds,weeklyKeySkillsIds} from "./ks3KeySkills";
+import {year7KeySkillsQuestions,year7KeySkillsPhaseId} from "./ks3Year7KeySkillsQuestions";
 import { year7ReasoningExpansion } from "./ks3Year7ReasoningExpansion";
 import { year7StepPacks, stepPackPhaseId } from "./ks3Year7StepPacks";
 import { year7EqualityFdpPacks, equalityFdpPackPhaseId } from "./ks3Year7EqualityFdpPacks";
@@ -47,7 +49,7 @@ import {year8Units11to13Questions} from "./ks3Year8Units11to13Questions";
 import {year8Units14to16Questions} from "./ks3Year8Units14to16Questions";
 
 const topicLookup = new Map(year7Units.map(u=>[u.code,u.topic]));
-const allYear7Questions = [...year7OriginalQuestions, ...year7ReasoningExpansion,
+const allYear7Questions = [...year7OriginalQuestions, ...year7ReasoningExpansion,...year7KeySkillsQuestions,
   ...year7MiniStepQuestions.map(q=>({...q,topic:topicLookup.get(q.unit)??q.unit})),
   ...year7StepPacks.map(q=>({...q,topic:topicLookup.get(q.unit)??q.unit})),
   ...year7EqualityFdpPacks.map(q=>({...q,topic:topicLookup.get(q.unit)??q.unit})),
@@ -56,7 +58,7 @@ const allYear7Questions = [...year7OriginalQuestions, ...year7ReasoningExpansion
 const allYear8Questions=[...year8OpeningQuestions,...year8RatioDepthQuestions,...year8FractionsCartesianDepthQuestions,...year8DeepPractice5to8,...year8DeepPractice9to12,...year8DeepPractice13to16,...year8FractionsQuestions,...year8CartesianQuestions,...year8Units5to7Questions,...year8Units8to10Questions,...year8Units11to13Questions,...year8Units14to16Questions];
 const allYear9Questions=[...year9StraightLineQuestions,...year9Pack2,...year9Pack3,...year9Pack4,...year9Pack5,...year9Pack6,...year9Pack7,...year9Pack8,...year9Pack9,...year9Pack10,...year9Pack11,...year9Pack12,...year9Pack13,...year9Pack14,...year9Pack15,...year9Pack16,...year9Pack17];
 const allQuestions=[...allYear7Questions,...allYear8Questions,...allYear9Questions];
-const questionPhaseId=(id:string)=>year9QuestionPhaseId(id)??year8QuestionPhaseId(id)??miniStepForQuestionId(id)??stepPackPhaseId(id)??equalityFdpPackPhaseId(id)??units6to10PhaseId(id)??units11to15PhaseId(id);
+const questionPhaseId=(id:string)=>year7KeySkillsPhaseId(id)??year9QuestionPhaseId(id)??year8QuestionPhaseId(id)??miniStepForQuestionId(id)??stepPackPhaseId(id)??equalityFdpPackPhaseId(id)??units6to10PhaseId(id)??units11to15PhaseId(id);
 const allPhases=[...year7DepartmentMiniSteps,...year8DepartmentMiniSteps,...year9DepartmentMiniSteps];
 
 const levels: KS3Level[] = ["Accessible", "Developing", "Challenge"];
@@ -64,6 +66,10 @@ const levels: KS3Level[] = ["Accessible", "Developing", "Challenge"];
 export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedKS3Worksheet|null}) {
   const owner = useAccountRole() === "owner";
   const [year, setYear] = useState<7|8|9>(7);
+  const [libraryView,setLibraryView]=useState<"topics"|"skills">("topics");
+  const [keyCollectionId,setKeyCollectionId]=useState("");
+  const [keySkillId,setKeySkillId]=useState("all");
+  const [weeklyVersion,setWeeklyVersion]=useState(0);
   const [unit, setUnit] = useState("all");
   const [level, setLevel] = useState<KS3Level|"all">("all");
   const [miniStep, setMiniStep] = useState("all");
@@ -81,7 +87,7 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
     if(!openWorksheet)return;
     setSelected(openWorksheet.question_ids);
     setYear(openWorksheet.year_group===9?9:openWorksheet.year_group===8?8:7);
-    setUnit("all");setMiniStep("all");setLevel("all");setSearch("");
+    setUnit("all");setMiniStep("all");setLevel("all");setSearch("");setLibraryView("topics");setKeyCollectionId("");setKeySkillId("all");
     setOnlySelected(true);setTeacherCopy(false);
     setIncludeScaffolds(openWorksheet.include_scaffolds);
     setWorksheetTitle(openWorksheet.title);
@@ -101,13 +107,17 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
 
   const [expandedHints, setExpandedHints] = useState<string[]>([]);
   const [expandedSolutions, setExpandedSolutions] = useState<string[]>([]);
+  const availableKeyCollections=keySkillsForYear(year);
+  const keyCollection=availableKeyCollections.find(c=>c.id===keyCollectionId)??availableKeyCollections[0];
+  const keySkillIds=new Set(keyCollection?keySkillsQuestionIds(keyCollection,allQuestions,questionPhaseId,keySkillId==="all"?undefined:keySkillId):[]);
   const filtered = useMemo(() => allQuestions.filter(q =>
+    (libraryView!=="skills" || keySkillIds.has(q.id)) &&
     q.year === year &&
-    (unit === "all" || q.unit === unit) &&
-    (level === "all" || q.difficulty === level) &&
-    (miniStep === "all" || questionPhaseId(q.id) === miniStep) &&
+    (libraryView==="skills" || unit === "all" || q.unit === unit) &&
+    (libraryView==="skills" || level === "all" || q.difficulty === level) &&
+    (libraryView==="skills" || miniStep === "all" || questionPhaseId(q.id) === miniStep) &&
     (!search.trim() || [q.topic,q.step,q.prompt,q.unit, allPhases.find(p=>p.id===questionPhaseId(q.id))?.intention??""].join(" ").toLowerCase().includes(search.trim().toLowerCase()))
-  ),[year,unit,miniStep,level,search]);
+  ),[year,unit,miniStep,level,search,libraryView,keyCollectionId,keySkillId]);
   const picked = allQuestions.filter(q => selected.includes(q.id));
   const visible = onlySelected ? picked : filtered;
   const toggle = (id:string) => setSelected(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);
@@ -123,38 +133,67 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
   return <>
     <section className="panel ks3-area ks3-library" aria-label="KS3 Question Library">
       {!onlySelected && <div className="print-hide ks3-library-intro">
-        <p>Browse original problems organised around your department's learning sequence. Select the questions you need and print a student worksheet or a teacher copy with answers.</p>
+        <p>Browse original questions by department topic or differentiated Key Skills. Select the questions you need and print a student worksheet or a teacher copy with answers.</p>
         <p className="hint">Year 7: <strong>{allYear7Questions.length} original questions</strong> across <strong>{year7Units.length} topics</strong>. Year 8: <strong>{allYear8Questions.length} questions</strong> across <strong>{year8Units.length} curriculum topics</strong> and <strong>{year8DepartmentMiniSteps.length} teaching phases</strong>; all 56 Year 8 phases now have differentiated question packs. Year 9: <strong>{allYear9Questions.length} questions</strong> in <strong>{year9Units.length} available topic</strong> with <strong>{year9DepartmentMiniSteps.length} teaching phases</strong>. All questions are independently written; White Rose resources remain private.</p>
+      </div>}
+      {!onlySelected && <div className="print-hide" role="group" aria-label="KS3 resource type" style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:16}}>
+        <button type="button" className={libraryView==="topics"?"primary small":"secondary small"} aria-pressed={libraryView==="topics"} onClick={()=>setLibraryView("topics")}>Topics & mini-phases</button>
+        <button type="button" className={libraryView==="skills"?"primary small":"secondary small"} aria-pressed={libraryView==="skills"} onClick={()=>setLibraryView("skills")}>Key Skills</button>
       </div>}
       {!onlySelected && <div className="ks3-filters print-hide">
         <label>Year group
-          <select value={year} onChange={e=>{setYear(Number(e.target.value) as 7|8|9);setUnit("all");setMiniStep("all");setSelected([]);setEditingKS3Id(null);setWorksheetTitle(`Year ${e.target.value} Maths Worksheet`);setOnlySelected(false);}}>
+          <select value={year} onChange={e=>{setYear(Number(e.target.value) as 7|8|9);setKeyCollectionId("");setKeySkillId("all");setUnit("all");setMiniStep("all");setSelected([]);setEditingKS3Id(null);setWorksheetTitle(`Year ${e.target.value} Maths Worksheet`);setOnlySelected(false);}}>
             <option value={7}>Year 7</option><option value={8}>Year 8</option><option value={9}>Year 9</option>
           </select>
         </label>
-        <label>Department topic
+        {libraryView==="topics" && <label>Department topic
           <select value={unit} onChange={e=>{setUnit(e.target.value);setMiniStep("all");setOnlySelected(false);}} >
             <option value="all">All Year {year} topics</option>
             {(year===9?year9Units:year===8?year8Units:year7Units).map(u=><option value={u.code} key={u.code}>{u.code} · {u.topic}</option>)}
           </select>
-        </label>
-        <label>Teaching mini-step
+        </label>}
+        {libraryView==="topics" && <label>Teaching mini-step
           <select value={miniStep} onChange={e=>{setMiniStep(e.target.value);setOnlySelected(false);}} disabled={year===9}>
             <option value="all">All mini-steps</option>
             {(year===9?year9DepartmentMiniSteps:year===8?year8DepartmentMiniSteps:year7DepartmentMiniSteps).filter(p=>unit==="all"||p.unit===unit).map(p=>
               <option value={p.id} key={p.id}>{p.unit} · Phase {p.phase} — {p.intention}</option>
             )}
           </select>
-        </label>
-        <label>Difficulty
+        </label>}
+        {libraryView==="topics" && <label>Difficulty
           <select value={level} onChange={e=>{setLevel(e.target.value as KS3Level|"all");setOnlySelected(false);}}>
             <option value="all">All difficulties</option>
             {levels.map(v=><option key={v} value={v}>{v}</option>)}
           </select>
-        </label>
+        </label>}
+        {libraryView==="skills" && (availableKeyCollections.length===0
+          ? <p role="status" className="hint">Pilot Key Skills are available for Year 7 and Year 9. Choose either year to view them.</p>
+          : <>
+            <label>Checkpoint and difficulty
+              <select aria-label="Key Skills collection" value={keyCollection?.id??""} onChange={e=>{setKeyCollectionId(e.target.value);setKeySkillId("all");}}>
+                {availableKeyCollections.map(c=><option key={c.id} value={c.id}>{c.checkpoint} · {c.calculator} · {c.difficulty}</option>)}
+              </select>
+            </label>
+            <label>Key skill
+              <select aria-label="Key skill" value={keySkillId} onChange={e=>setKeySkillId(e.target.value)}>
+                <option value="all">All key skills</option>
+                {keyCollection?.skills.map(skill=><option key={skill.id} value={skill.id}>{skill.title}</option>)}
+              </select>
+            </label>
+          </>)}
         <label>Search
           <input aria-label="Search KS3 questions" placeholder="Search a skill or question…" value={search} onChange={e=>{setSearch(e.target.value);setOnlySelected(false);}}/>
         </label>
+      </div>}
+      {!onlySelected && libraryView==="skills" && keyCollection && <div className="print-hide" style={{marginBottom:14}}>
+        <p className="hint">{keyCollection.checkpoint} · {keyCollection.calculator} · {keyCollection.difficulty}: six skills based on taught mini-phases.</p>
+        <button type="button" className="primary small" onClick={()=>{
+          const version=weeklyVersion+1;setWeeklyVersion(version);
+          const ids=weeklyKeySkillsIds(keyCollection,allQuestions,questionPhaseId,version);
+          setSelected(ids);setEditingKS3Id(null);
+          setWorksheetTitle("Year "+year+" "+keyCollection.checkpoint+" "+keyCollection.difficulty+" Key Skills — Week "+version);
+          setTeacherCopy(false);setOnlySelected(true);
+        }}>Create 10-question weekly worksheet</button>
       </div>}
       {!onlySelected && <div className="ks3-toolbar print-hide">
         <strong>{onlySelected ? picked.length : filtered.length} questions shown · {selected.length} selected</strong>
