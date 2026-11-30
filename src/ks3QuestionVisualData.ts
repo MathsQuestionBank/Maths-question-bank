@@ -17,7 +17,7 @@ export type MisleadingBarVisual={type:"misleading-bars";label:string;min:number;
 export type CompositeVisual={type:"composite";label:string;parts:(TableVisual|GraphVisual|CartesianVisual|BarAxesVisual)[]};
 export type PatternVisual={type:"pattern";label:string;counts:number[];growth:number;arrangement:"rows"|"tiles"};
 export type TableVisual={type:"table";label:string;header:string[];rows:(string|number|null)[][]};
-export type CartesianVisual={type:"cartesian";label:string;xMin:number;xMax:number;yMin:number;yMax:number;points:{x:number;y:number;name?:string}[];xStep?:number;yStep?:number;xLabel?:string;yLabel?:string;lines?:{orientation:"vertical"|"horizontal";value:number;label:string}[]};
+export type CartesianVisual={type:"cartesian";label:string;xMin:number;xMax:number;yMin:number;yMax:number;points:{x:number;y:number;name?:string}[];xStep?:number;yStep?:number;xLabel?:string;yLabel?:string;lines?:{orientation:"vertical"|"horizontal"|"diagonal";value:number;label:string}[]};
 export type GraphVisual={type:"graph";label:string;xMax:number;yMax:number;yStep:number;points:[number,number][];xLabel:string;yLabel:string};
 export type MachineVisual={type:"machine";label:string;machines:{name?:string;input:string;operations:string[];output:string}[]};
 export type StripVisual={type:"strip";label:string;values:(number|null)[]};
@@ -26,6 +26,60 @@ const table=(label:string,header:string[],rows:(string|number|null)[][]):TableVi
 const machine=(label:string,...machines:MachineVisual["machines"]):MachineVisual=>({type:"machine",label,machines});
 const graph=(label:string,xMax:number,yMax:number,yStep:number,points:[number,number][]):GraphVisual=>({type:"graph",label,xMax,yMax,yStep,points,xLabel:"Term number",yLabel:"Term value"});
 const V:Record<string,KS3QuestionVisual>={
+ // Restored Year 8 depth-pack student diagrams from PR #152.
+ "ks3-phase-8-5-2-4":{"type":"composite","label":"Practice and correct answers data ready for plotting","parts":[{"type":"table","label":"Survey of hours practised and correct answers","header":["Hours","Correct"],"rows":[[1,3],[2,5],[3,6],[4,9],[5,10]]},{"type":"graph","label":"Blank positive-correlation scatter graph","xMax":6,"yMax":12,"yStep":2,"points":[],"xLabel":"Hours","yLabel":"Correct answers"}]},
+ "ks3-phase-8-5-2-5":{"type":"composite","label":"Paired data with blank graph for line of best fit","parts":[{"type":"table","label":"Paired survey readings","header":["x","y"],"rows":[[1,20],[2,24],[3,29],[4,33],[5,38]]},{"type":"graph","label":"Blank graph for line of best fit","xMax":7,"yMax":50,"yStep":10,"points":[],"xLabel":"x","yLabel":"y"}]},
+ "ks3-phase-8-5-2-6":{"type":"composite","label":"Nonlinear square pattern data and blank graph","parts":[{"type":"table","label":"Number of tiles in squares","header":["Side length","Tiles"],"rows":[[1,1],[2,4],[3,9],[4,16],[5,25]]},{"type":"graph","label":"Blank graph for curved correlation","xMax":6,"yMax":30,"yStep":5,"points":[],"xLabel":"Side length","yLabel":"Tiles"}]},
+ "ks3-phase-8-5-3-4":{"type":"table","label":"Fill in the frequencies for siblings","header":["Siblings","Frequency"],"rows":[[0,null],[1,null],[2,null],[3,null]]},
+ "ks3-phase-8-5-3-5":{"type":"table","label":"Calculate estimated mean from class midpoints","header":["Interval","Frequency","Midpoint"],"rows":[["0 ≤ x < 10",3,null],["10 ≤ x < 20",5,null],["20 ≤ x < 30",2,null]]},
+ "ks3-phase-8-5-3-6":{"type":"table","label":"Find the median grouped-time class","header":["Time (min)","Frequency"],"rows":[["0 ≤ t < 10",4],["10 ≤ t < 20",8],["20 ≤ t < 30",6],["30 ≤ t < 40",2]]},
+ "ks3-phase-8-5-4-4":{"type":"table","label":"Complete travel two-way table","header":["","Walk","Cycle","Total"],"rows":[["Girls",9,7,null],["Boys",6,8,null],["Total",null,null,null]]},
+ "ks3-phase-8-5-4-5":{"type":"table","label":"Complete Year 8 and Year 9 choices","header":["","Football","Other","Total"],"rows":[["Year 8",7,null,20],["Year 9",null,null,28],["Total",17,null,48]]},
+ "ks3-phase-8-5-4-6":{"type":"table","label":"Complete chess players in the club","header":["","Chess","Other","Total"],"rows":[["Girls",10,null,16],["Boys",15,null,24],["Total",null,null,40]]},
+ "ks3-phase-8-6-1-5":{"type":"table","label":"Spinner coordinates: first spinner and second spinner","header":["First / second","1","2"],"rows":[[1,null,null],[2,null,null],[3,null,null]]},
+ "ks3-phase-8-6-1-6":{"type":"table","label":"Four-sided dice sample space for sums at least six","header":["Die A / B","1","2","3","4"],"rows":[[1,null,null,null,null],[2,null,null,null,null],[3,null,null,null,null],[4,null,null,null,null]]},
+ "ks3-phase-8-6-2-5":{"type":"venn","label":"Venn diagram for football and tennis with overlap missing","left":"Football","right":"Tennis","total":30},
+ "ks3-phase-8-6-2-6":{"type":"venn","label":"Two overlapping pupil-interest sets, all regions blank","left":"Reading","right":"Gaming","total":50},
+ "ks3-phase-8-12-2-4":{"type":"year8-geometry","kind":"parallel","label":"Parallel arrow marked lines with 63 degrees for corresponding-angle task"},
+ "ks3-phase-8-12-3-5":{"type":"year8-geometry","kind":"rhombus-diagonals","label":"Rhombus with perpendicular diagonals measuring 12 and 16 centimetres"},
+ "ks3-phase-8-13-1-5":{"type":"year8-geometry","kind":"trapezium-unknown-height","label":"Trapezium area 72 square centimetres and parallel sides 10 and 14 centimetres"},
+ "ks3-phase-8-13-2-4":{"type":"year8-geometry","kind":"corner-cut-10-7","label":"10 by 7 rectangle with 4 by 2 top-right corner removed"},
+ "ks3-phase-8-13-2-5":{"type":"year8-geometry","kind":"corner-cut-12-9","label":"12 by 9 rectangle with 5 by 3 top-right corner removed"},
+ "ks3-phase-8-13-2-6":{"type":"year8-geometry","kind":"rect-hole","label":"15 by 10 rectangle with 6 by 4 internal rectangular hole"},
+ "ks3-phase-8-14-2-4":{"type":"cartesian","label":"Point P minus three four for x axis reflection","xMin":-6,"xMax":6,"yMin":-6,"yMax":6,"points":[{"x":-3,"y":4,"name":"P"}]},
+ "ks3-phase-8-14-2-5":{"type":"cartesian","label":"Triangle ABC and dashed mirror line y equals x","xMin":-6,"xMax":6,"yMin":-6,"yMax":6,"points":[{"x":1,"y":2,"name":"A"},{"x":3,"y":2,"name":"B"},{"x":1,"y":4,"name":"C"}],"lines":[{"orientation":"diagonal","value":0,"label":"y = x"}]},
+ "ks3-phase-8-14-2-6":{"type":"cartesian","label":"Triangle ABC before reflection in vertical line x equals three","xMin":-5,"xMax":9,"yMin":-5,"yMax":7,"points":[{"x":-1,"y":1,"name":"A"},{"x":2,"y":1,"name":"B"},{"x":0,"y":4,"name":"C"}],"lines":[{"orientation":"vertical","value":3,"label":"x = 3"}]},
+ "ks3-phase-8-15-1-5":{"type":"table","label":"Visitors to a school club for a pictogram","header":["Day","Visitors"],"rows":[["Monday",6],["Tuesday",10],["Wednesday",14]]},
+ "ks3-phase-8-15-2-5":{"type":"pie","blank":true,"label":"Blank pie diagram for 60 pupils","caption":"Apples 20 · Bananas 25 · Pears 15"},
+ "ks3-phase-8-15-2-6":{"type":"composite","label":"Two-house points by week and blank double-bar plotting axes","parts":[{"type":"table","label":"House points","header":["House","Week 1","Week 2"],"rows":[["A",15,21],["B",18,17]]},{"type":"bar-axes","label":"Blank paired bar-chart grid for house points","categories":["A W1","A W2","B W1","B W2"],"max":24,"step":4,"xLabel":"House and week","yLabel":"Points"}]},
+ "ks3-phase-8-15-3-6":{"type":"table","label":"Grouped journeys to estimate mean travel time","header":["Journey time","Frequency","Midpoint"],"rows":[["0 ≤ t < 10",6,null],["10 ≤ t < 20",10,null],["20 ≤ t < 30",4,null]]},
+ "ks3-phase-8-4-1-4":{"type":"cartesian","label":"Blank grid to plot P in the third quadrant","xMin":-5,"xMax":5,"yMin":-5,"yMax":5,"points":[]},
+ "ks3-phase-8-4-1-5":{"type":"cartesian","label":"Three square vertices are given; complete the missing fourth vertex","xMin":-5,"xMax":5,"yMin":-5,"yMax":5,"points":[{"x":-1,"y":-1,"name":"A"},{"x":3,"y":-1,"name":"B"},{"x":3,"y":3,"name":"C"}]},
+ "ks3-phase-8-4-1-6":{"type":"cartesian","label":"Parallelogram ABCD with final vertex missing","xMin":-5,"xMax":7,"yMin":-5,"yMax":7,"points":[{"x":-2,"y":1,"name":"A"},{"x":3,"y":1,"name":"B"},{"x":5,"y":4,"name":"C"}]},
+ "ks3-phase-8-4-2-4":{"type":"cartesian","label":"Point at minus two four for horizontal line y equals four","xMin":-5,"xMax":5,"yMin":-5,"yMax":6,"points":[{"x":-2,"y":4,"name":"P"}]},
+ "ks3-phase-8-4-2-5":{"type":"cartesian","label":"Draw x equals three and y equals minus two","xMin":-5,"xMax":6,"yMin":-5,"yMax":6,"points":[]},
+ "ks3-phase-8-4-2-6":{"type":"cartesian","label":"Draw four axis parallel boundary lines to find enclosed rectangle","xMin":-6,"xMax":6,"yMin":-5,"yMax":6,"points":[]},
+ "ks3-phase-8-4-3-4":{"type":"composite","label":"Complete the y equals x minus one table and plot","parts":[{"type":"table","label":"Fill the missing y values","header":["x","−2","0","2"],"rows":[["y",null,null,null]]},{"type":"cartesian","label":"Blank graph for y equals x minus one","xMin":-5,"xMax":5,"yMin":-5,"yMax":5,"points":[]}]},
+ "ks3-phase-8-4-3-5":{"type":"composite","label":"Negative three x table with blank graph","parts":[{"type":"table","label":"Complete the y = −3x table","header":["x","−2","−1","0","1","2"],"rows":[["y",null,null,null,null,null]]},{"type":"cartesian","label":"Graph for y equals negative three x","xMin":-5,"xMax":5,"yMin":-8,"yMax":8,"points":[]}]},
+ "ks3-phase-8-4-3-6":{"type":"cartesian","label":"Two known points to calculate the negative gradient","xMin":-5,"xMax":5,"yMin":-5,"yMax":7,"points":[{"x":-3,"y":5,"name":"A"},{"x":1,"y":-3,"name":"B"}]},
+ "ks3-phase-8-4-4-4":{"type":"composite","label":"Complete y equals two x minus three values then plot","parts":[{"type":"table","label":"Fill y = 2x − 3","header":["x","−1","0","1","2"],"rows":[["y",null,null,null,null]]},{"type":"cartesian","label":"Blank graph for y equals two x minus three","xMin":-5,"xMax":5,"yMin":-7,"yMax":7,"points":[]}]},
+ "ks3-phase-8-4-4-5":{"type":"cartesian","label":"Plot the y-axis and x-axis intercepts for y equals minus x plus four","xMin":-5,"xMax":6,"yMin":-5,"yMax":7,"points":[]},
+ "ks3-phase-8-4-4-6":{"type":"cartesian","label":"Line with given points for gradient and equation","xMin":-5,"xMax":5,"yMin":-5,"yMax":9,"points":[{"x":0,"y":-2,"name":"A"},{"x":3,"y":7,"name":"B"}]},
+ "ks3-phase-8-4-5-4":{"type":"composite","label":"Quadratic y equals x squared minus one table and axes","parts":[{"type":"table","label":"Complete the quadratic table","header":["x","−2","−1","0","1","2"],"rows":[["y",null,null,null,null,null]]},{"type":"cartesian","label":"Plot y equals x squared minus one","xMin":-4,"xMax":4,"yMin":-4,"yMax":5,"points":[]}]},
+ "ks3-phase-8-4-5-5":{"type":"composite","label":"Quadratic y equals x squared minus two with table and axes","parts":[{"type":"table","label":"Complete the quadratic table","header":["x","−2","−1","0","1","2"],"rows":[["y",null,null,null,null,null]]},{"type":"cartesian","label":"Plot y equals x squared minus two","xMin":-4,"xMax":4,"yMin":-4,"yMax":5,"points":[]}]},
+ "ks3-phase-8-4-5-6":{"type":"composite","label":"Cubic y equals x cubed with table and four-quadrant axes","parts":[{"type":"table","label":"Complete the cubic table","header":["x","−2","−1","0","1","2"],"rows":[["y",null,null,null,null,null]]},{"type":"cartesian","label":"Plot y equals x cubed","xMin":-4,"xMax":4,"yMin":-10,"yMax":10,"points":[]}]},
+ "ks3-phase-8-4-6-4":{"type":"cartesian","label":"Vertical segment endpoints A and B for midpoint","xMin":-5,"xMax":5,"yMin":-6,"yMax":5,"points":[{"x":-2,"y":-4,"name":"A"},{"x":-2,"y":2,"name":"B"}]},
+ "ks3-phase-8-4-6-5":{"type":"cartesian","label":"Points in opposite quadrants for midpoint","xMin":-7,"xMax":5,"yMin":-5,"yMax":7,"points":[{"x":-5,"y":-3,"name":"A"},{"x":3,"y":5,"name":"B"}]},
+ "ks3-phase-8-4-6-6":{"type":"cartesian","label":"Known midpoint and endpoint but unknown B","xMin":-6,"xMax":5,"yMin":-5,"yMax":9,"points":[{"x":-4,"y":-3,"name":"A"},{"x":-1,"y":2,"name":"M"}]},
+ "ks3-phase-8-1-1-4":table("Compare the lengths of the red and blue line segments",["Red segment","Blue segment"],[["4 cm","12 cm"]]),
+ "ks3-phase-8-1-2-6":table("Three ratio parts for sharing 72 stickers",["A","B","C"],[[2,3,4]]),
+ "ks3-phase-8-1-3-7":{type:"cartesian",label:"Given starting point for negative gradient and missing end point",xMin:-5,xMax:5,yMin:-5,yMax:5,points:[{x:-2,y:3,name:"A"}]},
+ "ks3-phase-8-2-1-5":table("Scale ingredient amounts from four to ten people",["Servings","Milk (ml)","Flour (g)"],[[4,250,160],[10,null,null]]),
+ "ks3-phase-8-2-2-4":table("Convert pounds into euros at a fixed rate",["Pounds (£)","Euros (€)"],[[2,null],[4,null],[8,null]]),
+ "ks3-phase-8-2-2-6":{...graph("A blank direct-proportion graph containing its given point",8,22,2,[[4,10]]),xLabel:"x",yLabel:"y"},
+ "ks3-phase-8-2-3-6":table("Similar triangle dimensions for fractional scaling",["Original sides (cm)","6","8","10"],[["After scale factor 3/4",null,null,null]]),
+ "ks3-phase-8-15-4-4":{type:"misleading-bars",label:"Sales 100 and 108 with vertical axis beginning at 95",min:95,max:110,values:[100,108],categories:["A","B"]},
+
  // Year 9 9.4 Phase 1: unlabelled shape pictures, no names or counts on student page.
  "ks3-phase-9-4-1-1":{"type":"year9-geometry","kind":"cylinder","label":"Outline of a solid with two circular ends and one curved surface"},
  "ks3-phase-9-4-1-2":{"type":"year9-geometry","kind":"cube","label":"Outline of a six-faced equal-edged solid"},
