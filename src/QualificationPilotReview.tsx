@@ -1,6 +1,7 @@
 import {useState,useEffect} from "react";
 import {supabase} from "./supabase";
 import {validateQualificationPilot} from "./qualificationPilotIntake";
+import {stageQualificationPilot} from "./stageQualificationPilot";
 
 type Result=Awaited<ReturnType<typeof validateQualificationPilot>>;
 function ImagePreview({bytes,label}:{bytes:Uint8Array;label:string}){
@@ -20,6 +21,15 @@ export default function QualificationPilotReview(){
  const [question,setQuestion]=useState(0);
  const [busy,setBusy]=useState(false);
  const [status,setStatus]=useState("");
+ const [testEmail,setTestEmail]=useState("");
+ const [testPassword,setTestPassword]=useState("");
+ const stage=async()=>{
+  if(!file||!result||busy)return;
+  setBusy(true);setStatus("Connecting to MathsQuestionBank-Test…");
+  try{const staged=await stageQualificationPilot(file,testEmail,testPassword,setStatus);setStatus(`${staged.count} images verified in private test storage. Manifest saved. Nothing published. Bundle: ${staged.hash}`);}
+  catch(e){setStatus(e instanceof Error?e.message:"Test staging failed.");}
+  finally{setTestPassword("");setBusy(false);}
+ };
  const inspect=async()=>{
   if(!file||busy)return;
   setBusy(true);setResult(null);setStatus("");
@@ -39,7 +49,7 @@ export default function QualificationPilotReview(){
  const markBytes=q&&result?.assets.get(q.mark_asset.path);
  return <section style={{marginTop:24,borderTop:"1px solid var(--border, #ddd)",paddingTop:16}}>
   <h3>Review qualification pilot ZIP</h3>
-  <p className="hint">June 2025 Statistics Higher and Level 2 Further Mathematics. Inspect the private bundle locally before staging. This does not publish or upload any resources.</p>
+  <p className="hint">June 2025 Statistics Higher and Level 2 Further Mathematics. Validate locally, then optionally stage into MathsQuestionBank-Test. Nothing is published.</p>
   <label>Pilot archive <input type="file" accept=".zip,application/zip" disabled={busy} onChange={e=>{setFile(e.target.files?.[0]||null);setResult(null);setStatus("");}}/></label>
   <button className="secondary" disabled={!file||busy} onClick={()=>void inspect()}>{busy?"Validating…":"Validate pilot ZIP"}</button>
   {status&&<p role="status">{status}</p>}
@@ -50,6 +60,7 @@ export default function QualificationPilotReview(){
     <label>Question <select value={question} onChange={e=>setQuestion(Number(e.target.value))}>{p.questions.map((item,i)=><option key={item.number} value={i}>Q{item.number} ({item.marks} marks)</option>)}</select></label>
    </div>
    <p className="hint">Requires final visual review. Dependent question parts remain grouped.</p>
+   <fieldset disabled={busy} style={{marginBottom:16}}><legend>Private test staging only</legend><p className="hint">Use the approved owner login for MathsQuestionBank-Test, not your production account.</p><label>Test account email<input type="email" autoComplete="off" value={testEmail} onChange={e=>setTestEmail(e.target.value)}/></label><label>Test account password<input type="password" autoComplete="new-password" value={testPassword} onChange={e=>setTestPassword(e.target.value)}/></label><button type="button" className="secondary" disabled={busy||!testEmail||!testPassword} onClick={()=>void stage()}>Stage privately in test project</button></fieldset>
    <div style={{display:"flex",flexWrap:"wrap",gap:16}}>
    {questionBytes&&<ImagePreview bytes={questionBytes} label="Question image"/>}
    {markBytes&&<ImagePreview bytes={markBytes} label="Mark scheme image"/>}
