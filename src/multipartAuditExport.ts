@@ -190,3 +190,21 @@ export async function createMultipartAuditZip(paperId:string,numbers:number[],op
  await requireAuditOwner(owner,signal);
  return {bytes,manifest,filename:`multipart-audit-${paper.series.replace(/[^a-z0-9]/gi,"-")}-${paper.paper_code.replace(/[^a-z0-9]/gi,"")}-q${chosen.map(g=>g.number).join("-")}-${new Date().toISOString().slice(0,10)}.zip`,ownerId:owner};
 }
+
+/** Load one complete family using the same owner-checked, hashed export pipeline.
+ * The caller owns the returned ZIP bytes; no production records are changed.
+ */
+export async function loadMultipartReviewFamily(paperId:string,number:number,signal?:AbortSignal){
+ const result=await createMultipartAuditZip(paperId,[number],{signal});
+ const zip=await JSZip.loadAsync(result.bytes);
+ const images=await Promise.all(result.manifest.assets.map(async asset=>{
+  const file=zip.file(asset.file);
+  if(!file)throw Error("Audit image missing.");
+  const bytes=await file.async("uint8array");
+  if(await sha256(bytes)!==asset.sha256)throw Error("Audit image checksum mismatch.");
+  const extension=asset.file.split(".").pop();
+  return {...asset,blob:new Blob([new Uint8Array(bytes)],{type:extension==="jpg"?"image/jpeg":"image/"+extension})};
+ }));
+ await requireAuditOwner(result.ownerId,signal);
+ return {manifest:result.manifest,images};
+}
