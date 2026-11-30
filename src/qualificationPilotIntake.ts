@@ -1,7 +1,7 @@
 import JSZip from "jszip";
 
 type Asset={path:string;sha256:string;width:number;height:number};
-type Part={source_id:string;question_number:string;marks:number;topic:string;skill:string;grade_performance:Record<string,number|null>};
+type Part={source_id:string;question_number:string;marks:number;topic:string|null;requires_topic_review?:boolean;skill:string;grade_performance:Record<string,number|null>};
 type Group={number:number;approved:false;review_status:string;marks:number;parts:Part[];question_asset:Asset;mark_asset:Asset};
 type Paper={exam_board:string;qualification:string;specification_code:string;series:string;paper_code:string;tier:string;questions:Group[]};
 export type PilotManifest={schema_version:1;status:string;papers:Paper[]};
@@ -28,7 +28,7 @@ export async function validateQualificationPilot(file:File){
  if(q.number!==i+1||q.approved!==false||q.review_status!=="requires-final-visual-review"||!Array.isArray(q.parts)||!q.parts.length||!Number.isInteger(q.marks)||q.marks<1)throw Error("Invalid or approved question group.");
  let subtotal=0;
  for(const part of q.parts){
- if(typeof part.source_id!=="string"||!part.source_id||ids.has(part.source_id)||typeof part.question_number!=="string"||!new RegExp("^"+q.number+"(?:[a-z]+)?$","i").test(part.question_number)||!Number.isInteger(part.marks)||part.marks<1||typeof part.topic!=="string"||!part.topic.trim()||typeof part.skill!=="string"||!part.skill.trim())throw Error("Invalid mapped part.");
+ if(typeof part.source_id!=="string"||!part.source_id||ids.has(part.source_id)||typeof part.question_number!=="string"||!new RegExp("^"+q.number+"(?:[a-z]+)?$","i").test(part.question_number)||!Number.isInteger(part.marks)||part.marks<1||((typeof part.topic!=="string"||!part.topic.trim())&&!(part.topic===null&&part.requires_topic_review===true))||typeof part.skill!=="string"||!part.skill.trim())throw Error("Invalid mapped part.");
  if(!part.grade_performance||Object.entries(part.grade_performance).some(([k,v])=>!/^[1-9]$/.test(k)||(v!==null&&(typeof v!=="number"||!Number.isFinite(v)||v<0||v>100))))throw Error("Invalid historic performance.");
  ids.add(part.source_id);subtotal+=part.marks;parts++;
  }
