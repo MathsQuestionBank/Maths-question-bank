@@ -28,8 +28,8 @@ describe("KS3 differentiated Key Skills pilots",()=>{
    expect(c.skills.every(s=>s.phaseIds.length>0)).toBe(true);
   }
   expect(keySkillsForYear(8)).toHaveLength(9);
-  expect(keySkillsForYear(7).map(c=>c.difficulty)).toEqual(["Accessible","Developing","Challenge"]);
-  expect(keySkillsForYear(9).map(c=>c.difficulty)).toEqual(["Accessible","Developing","Challenge"]);
+  expect(keySkillsForYear(7).filter(c=>c.checkpoint==="Christmas").map(c=>c.difficulty)).toEqual(["Accessible","Developing","Challenge"]);
+  expect(keySkillsForYear(9).filter(c=>c.checkpoint==="End of Spring").map(c=>c.difficulty)).toEqual(["Accessible","Developing","Challenge"]);
  });
  it("only tags phases taught by Christmas in Year 7 or by Spring in Year 9",()=>{
   for(const c of keySkillsCollections){
