@@ -1,3 +1,4 @@
+import {triangleTopics,matchesTriangleTopic} from "./triangleTopics";
 import { BoundaryWorkbookExport } from "./BoundaryWorkbookExport";
 import { EstimatedGradeBoundaries } from "./EstimatedGradeBoundaries";
 import {parseNaturalSearch,removeSearchFilter,replaceSearchKeyword} from "./naturalSearch";
@@ -52,7 +53,7 @@ function pageFromPath(path:string,isOwner:boolean):Page {
 }
 
 type Question = BankQuestion;
-const groups=["Algebra","Geometry","Number","Probability","Ratio","Statistics"];
+const groups=["Algebra","Geometry","Number","Probability","Ratio","Statistics",...triangleTopics];
 const navigation:{page:Page;label:string}[]=[{page:"bank",label:"KS4 Question Bank"},{page:"builder",label:"KS4 Assessment Builder"},{page:"saved",label:"KS4 Assessments"},{page:"ks3",label:"KS3 Resources"},{page:"ks3saved",label:"KS3 Worksheets"},{page:"further",label:"Further Maths"},{page:"statistics",label:"Statistics"},{page:"account",label:"Account"}];
 const tiles:{page:Page;icon:string;name:string;desc:string}[]=[
 {page:"bank",icon:"⌕",name:"Enhanced Skills Mapped Question Bank",desc:"Search GCSE questions by skill, topic, student-grade performance and assessment objective."},
@@ -314,7 +315,7 @@ const filtered=useMemo(()=>questions.filter(q=>
   &&(effectivePaper==="All"||paperNumberFromCode(q.paperCode)===Number(effectivePaper))
  &&(!natural.values.marks||q.marks===Number(natural.values.marks))
  &&!natural.conflicts.length
- &&(!tags.length||(match==="All selected topics"?tags.every(t=>q.tags.includes(t)):tags.some(t=>q.tags.includes(t))))
+ &&(!tags.length||(match==="All selected topics"?tags.every(t=>(q.tags.includes(t)||matchesTriangleTopic(q.skill,t))):tags.some(t=>q.tags.includes(t))))
  &&matchesQuestionKeywords(q,natural.keyword,questionSkillIndex)
 ).sort((a,b)=>{
  const aPct=gradePercentage(a),bPct=gradePercentage(b);
