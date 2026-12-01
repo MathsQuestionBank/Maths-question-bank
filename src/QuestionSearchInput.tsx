@@ -25,7 +25,7 @@ export default function QuestionSearchInput({value,onChange,index,suggestionQuer
     if(e.key==="Enter"&&visible&&active>=0){e.preventDefault();choose(suggestions[active]);}
     else if(e.key==="Enter"){setOpen(false);}
    }}/>
-  {visible&&<ul className="cb-suggestions" id={id} role="listbox" aria-label="Suggested searches">
+  {visible&&<ul className="cb-suggestions" id={id} role="listbox" aria-label="Suggested skills">
    {suggestions.map((label,i)=><li id={id+"-"+i} key={label} role="option" aria-selected={active===i} onMouseDown={e=>e.preventDefault()} onClick={()=>choose(label)}>{label}</li>)}
   </ul>}
  </div>;
