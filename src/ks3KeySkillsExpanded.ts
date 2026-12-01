@@ -710,11 +710,11 @@ function preciseTitle(phaseId:string,difficulty:KS3Level):string{
  if(!phase)throw new Error("Unknown KS3 curriculum phase: "+phaseId);
  // Year 8 question steps provide more exact assessable actions than topic titles.
  const y8=phaseId.startsWith("8.")?y8Questions.find(q=>{
-  const m=q.id.match(/^ks3-phase-8-(\\d+)-(\\d+)-\\d+$/);
+  const m=q.id.match(/^ks3-phase-8-(\d+)-(\d+)-\d+$/);
   return q.difficulty===difficulty&&m&&`8.${m[1]}-p${m[2]}`===phaseId;
  }):undefined;
  const title=y8&&!genericSteps.has(y8.step)?y8.step:phase.intention;
- return title.replace(/^To /i,"").replace(/\\.$/,"").trim();
+ return title.replace(/^To /i,"").replace(/\.$/,"").trim();
 }
 function makeCollection(plan:Plan,difficulty:KS3Level):KeySkillsCollection{
  const id=`y${plan.year}-${checkpointSlug(plan.checkpoint)}-${difficulty.toLowerCase()}`;
