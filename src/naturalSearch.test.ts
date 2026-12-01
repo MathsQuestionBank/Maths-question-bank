@@ -3,6 +3,11 @@ import {parseNaturalSearch,removeSearchFilter,replaceSearchKeyword} from "./natu
 describe("natural language question filters",()=>{
  it.each([
  ["Foundation non-calculator fractions","fractions",{tier:"Foundation",calc:"Non-calculator"}],
+ ["Most frequent non-calculator","",{frequency:"most-frequent",calc:"Non-calculator"}],
+ ["Most frequent calculator skills","skills",{frequency:"most-frequent",calc:"Calculator"}],
+ ["Higher most frequent algebra","algebra",{frequency:"most-frequent",tier:"Higher"}],
+ ["Most common Foundation","",{frequency:"most-frequent",tier:"Foundation"}],
+ ["Reasoning percentages","percentages",{ao:"AO2"}],
  ["Grade 5 ratio","ratio",{grade:"5"}],
  ["Higher trigonometry","trigonometry",{tier:"Higher"}],
  ["Problem solving percentages","percentages",{ao:"AO3"}],
