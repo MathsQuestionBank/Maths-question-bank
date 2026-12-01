@@ -1,20 +1,14 @@
-import {createClient} from "@supabase/supabase-js";
+import {supabase} from "./supabase";
 import {digest,validateQualificationPilot} from "./qualificationPilotIntake";
 
-const TEST_URL="https://pyetsddztbxjmwdnqbnm.supabase.co";
-export async function stageQualificationPilot(file:File,email:string,password:string,onProgress:(message:string)=>void){
- const key=(import.meta as unknown as {env:Record<string,string|undefined>}).env.VITE_QUALIFICATION_TEST_PUBLISHABLE_KEY || "sb_publishable_7lbCRqWocf4cSIdlIzBtZQ_3iBGheYI";
- if(!key||!key.startsWith("sb_publishable_"))throw Error("Test publishable key is not configured. No files were uploaded.");
+export async function stageQualificationPilot(file:File,onProgress:(message:string)=>void){
  const validated=await validateQualificationPilot(file);
  const hash=await digest(new Uint8Array(await file.arrayBuffer()));
- const client=createClient(TEST_URL,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:"qualification-test-pilot-session"}});
- try{
- const {data,error}=await client.auth.signInWithPassword({email,password});
- if(error||!data.user)throw Error("Test project login failed.");
- const {data:owner,error:roleError}=await client.rpc("is_approved_owner");
- if(roleError||owner!==true)throw Error("An approved test owner account is required.");
- const base="qualification-pilot-intake/"+data.user.id+"/"+hash+"/";
- const storage=client.storage.from("exam-materials-private");
+ const {data:{user},error:authError}=await supabase.auth.getUser();
+ const {data:owner,error:roleError}=await supabase.rpc("is_approved_owner");
+ if(authError||!user||roleError||owner!==true)throw Error("An approved MathsQuestionBank owner session is required.");
+ const base="qualification-pilot-intake/"+user.id+"/"+hash+"/";
+ const storage=supabase.storage.from("exam-materials-private");
  let count=0;
  const put=async(path:string,bytes:Uint8Array,type:string)=>{
  const copy=new Uint8Array(bytes.length);copy.set(bytes);
@@ -36,5 +30,5 @@ export async function stageQualificationPilot(file:File,email:string,password:st
  const manifestBytes=new TextEncoder().encode(JSON.stringify(validated.manifest));
  await put(base+"intake-manifest.json",manifestBytes,"application/json");
  return {count,hash};
- }finally{await client.auth.signOut({scope:"local"});}
+
 }
