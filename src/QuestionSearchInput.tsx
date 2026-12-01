@@ -1,3 +1,4 @@
+import {parseNaturalSearch} from "./naturalSearch";
 import {useEffect,useId,useMemo,useState} from "react";
 import {suggestQuestionSkills,type QuestionSkillIndex} from "./questionSkillSearch";
 
@@ -8,9 +9,11 @@ export default function QuestionSearchInput({value,onChange,index,suggestionQuer
  const suggestions=useMemo(()=>{
   const term=suggestionQuery.trim().toLowerCase().replace(/-/g," ");
   const commands=["Most frequent","Most frequent non-calculator","Most frequent calculator","Problem solving","Reasoning"];
-  const matching=term?commands.filter(label=>label.toLowerCase().replace(/-/g," ").startsWith(term)):[];
+  const commandTerm=value.trim().toLowerCase().replace(/-/g," ").replace(/\s+/g," ");
+  const parsed=parseNaturalSearch(value);
+  const matching=commands.filter(label=>{const normal=label.toLowerCase().replace(/-/g," ");return (!!term&&normal.startsWith(term))|| (!!commandTerm&&normal.startsWith(commandTerm))|| (!!parsed.values.frequency&&!parsed.values.calc&&!term&&normal.startsWith("most frequent"));});
   return [...new Set([...matching,...suggestQuestionSkills(suggestionQuery,index)])].slice(0,10);
- },[suggestionQuery,index]);
+ },[suggestionQuery,index,value]);
  const visible=open&&suggestions.length>0;
  useEffect(()=>setActive(-1),[value,index]);
  const choose=(label:string)=>{onChoose(label);setOpen(false);setActive(-1);};
