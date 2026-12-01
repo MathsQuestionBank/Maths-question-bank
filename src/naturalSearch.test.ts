@@ -4,7 +4,7 @@ describe("natural language question filters",()=>{
  it.each([
  ["Foundation non-calculator fractions","fractions",{tier:"Foundation",calc:"Non-calculator"}],
  ["Most frequent non-calculator","",{frequency:"most-frequent",calc:"Non-calculator"}],
- ["Most frequent calculator skills","skills",{frequency:"most-frequent",calc:"Calculator"}],
+ ["Most frequent calculator skills","",{frequency:"most-frequent",calc:"Calculator"}],
  ["Higher most frequent algebra","algebra",{frequency:"most-frequent",tier:"Higher"}],
  ["Most common Foundation","",{frequency:"most-frequent",tier:"Foundation"}],
  ["Reasoning percentages","percentages",{ao:"AO2"}],
@@ -26,6 +26,8 @@ describe("natural language question filters",()=>{
  ])("parses %s without losing keywords",(query,keyword,values)=>{
  const parsed=parseNaturalSearch(query as string);expect(parsed.keyword).toBe(keyword);expect(parsed.values).toEqual(values);
  });
+ it("replaces existing frequency modifiers without conflicts",()=>expect(replaceSearchKeyword("Foundation most frequent calculator","Most frequent non-calculator")).toBe("Foundation Most frequent non-calculator"));
+ it("removes generic question words in frequency searches",()=>expect(parseNaturalSearch("Most frequent questions").keyword).toBe(""));
  it("removes one modifier without dropping the rest",()=>expect(removeSearchFilter("Foundation non-calculator fractions","calc")).toBe("Foundation fractions"));
  it("preserves modifiers when selecting autocomplete",()=>expect(replaceSearchKeyword("Foundation non-calculator frac","Add fractions")).toBe("Foundation non-calculator Add fractions"));
  it("reports contradictory filters instead of silently overriding",()=>expect(parseNaturalSearch("Foundation Higher fractions").conflicts).toEqual(["tier"]));
