@@ -8,7 +8,7 @@ export default function QuestionSearchInput({value,onChange,index,suggestionQuer
  const [active,setActive]=useState(-1);
  const suggestions=useMemo(()=>{
   const term=suggestionQuery.trim().toLowerCase().replace(/-/g," ");
-  const commands=["Most frequent","Most frequent non-calculator","Most frequent calculator","Problem solving","Reasoning"];
+  const commands=["Most frequent","Most frequent non-calculator","Most frequent calculator","Problem solving","Reasoning","Crossover skills","Most frequent crossover skills","Crossover non-calculator","Crossover calculator"];
   const commandTerm=value.trim().toLowerCase().replace(/-/g," ").replace(/\s+/g," ");
   const parsed=parseNaturalSearch(value);
   const matching=commands.filter(label=>{const normal=label.toLowerCase().replace(/-/g," ");return (!!term&&normal.startsWith(term))|| (!!commandTerm&&normal.startsWith(commandTerm))|| (!!parsed.values.frequency&&!parsed.values.calc&&!term&&normal.startsWith("most frequent"));});
