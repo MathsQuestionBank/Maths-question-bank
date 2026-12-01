@@ -3,6 +3,7 @@ import {supabase} from "./supabase";
 import {digest,validateQualificationPilot} from "./qualificationPilotIntake";
 import {pilotPublicationPlan} from "./qualificationPilotPublicationPlan";
 import {stageQualificationPilot} from "./stageQualificationPilot";
+import {archiveApprovedPilotAssets} from "./archiveApprovedPilotAssets";
 import {buildPilotReview,restorePilotReview} from "./qualificationPilotReviewState";
 
 type Result=Awaited<ReturnType<typeof validateQualificationPilot>>;
@@ -54,7 +55,7 @@ export default function QualificationPilotReview(){
    const {data:progress,error:progressError}=await storage.download(base+"review-progress.json");
    if(progressError||!progress){setStatus("Staged archive matched. No review progress restored.");return;}
    const restored=restorePilotReview(JSON.parse(await progress.text()),proposed,hash,user.id);
-   setApproved(restored);
+   setApproved(restored);setSaved(true);
    setStatus("Saved review progress restored. Nothing published.");
   }catch(e){setStatus(e instanceof Error?e.message:"Unable to validate the ZIP.");}
   finally{setBusy(false);}
@@ -87,6 +88,15 @@ export default function QualificationPilotReview(){
   }catch(e){setStatus(e instanceof Error?e.message:"Unable to save review.");}
   finally{setBusy(false);}
  };
+ const archiveImages=async()=>{
+  if(!file||busy||!saved||!stagedHash||!plan||plan.some(p=>p.issues.length)||plan.some(p=>p.items.some(q=>approved[p.key+"/Q"+q.number]!==true)))return;
+  setBusy(true);setStatus("Verifying saved owner review and staged images…");
+  try{
+   const archived=await archiveApprovedPilotAssets(file,setStatus);
+   setStatus(archived.count+" destination images verified for "+archived.papers+" papers. No questions published.");
+  }catch(e){setStatus(e instanceof Error?e.message:"Private image transfer failed.");}
+  finally{setBusy(false);}
+ };
  const p=result?.manifest.papers[paper];
  const q=p?.questions[question];
  const currentPlan=plan?.[paper];
@@ -113,7 +123,7 @@ export default function QualificationPilotReview(){
    {questionBytes&&<ImagePreview bytes={questionBytes} label="Question image"/>}
    {markBytes&&<ImagePreview bytes={markBytes} label="Mark scheme image"/>}
    </div>
-   {plan&&<section style={{marginTop:16}}><h4>Owner visual review</h4><p>{approvedCount} of {result.groups} complete question groups approved. {issueCount} mapping issues.</p>{issueCount>0&&<ul>{plan.flatMap(p=>p.issues).map(issue=><li key={issue}>{issue}</li>)}</ul>}<label><input type="checkbox" disabled={busy||!approvalKey||!questionBytes||!markBytes} checked={approved[approvalKey]===true} onChange={e=>{const checked=e.target.checked;setSaved(false);setApproved(prev=>({...prev,[approvalKey]:checked}));}}/> I have checked this complete question, its mark scheme and mapped parts against the source. Keep all parts together.</label><div><button type="button" className="secondary" disabled={busy||saved||!stagedHash} onClick={()=>void saveReview()}>{approvedCount===result.groups&&issueCount===0?"Save complete owner review":"Save review progress"}</button></div><p className="hint">No automatic approval or publication. Review is tied to the staged archive and image hashes. Reopen the same ZIP to restore saved progress. Unsaved edits are lost on refresh.</p></section>}
+   {plan&&<section style={{marginTop:16}}><h4>Owner visual review</h4><p>{approvedCount} of {result.groups} complete question groups approved. {issueCount} mapping issues.</p>{issueCount>0&&<ul>{plan.flatMap(p=>p.issues).map(issue=><li key={issue}>{issue}</li>)}</ul>}<label><input type="checkbox" disabled={busy||!approvalKey||!questionBytes||!markBytes} checked={approved[approvalKey]===true} onChange={e=>{const checked=e.target.checked;setSaved(false);setApproved(prev=>({...prev,[approvalKey]:checked}));}}/> I have checked this complete question, its mark scheme and mapped parts against the source. Keep all parts together.</label><div><button type="button" className="secondary" disabled={busy||saved||!stagedHash} onClick={()=>void saveReview()}>{approvedCount===result.groups&&issueCount===0?"Save complete owner review":"Save review progress"}</button></div><div><button type="button" className="secondary" disabled={busy||!saved||!stagedHash||issueCount>0||approvedCount!==result.groups} onClick={()=>void archiveImages()}>Prepare approved images for publication</button></div><p className="hint">This copies and verifies approved images in private storage only. It does not insert questions into the bank.</p><p className="hint">No automatic approval or publication. Review is tied to the staged archive and image hashes. Reopen the same ZIP to restore saved progress. Unsaved edits are lost on refresh.</p></section>}
    <table><thead><tr><th>Part</th><th>Topic</th><th>Skill</th><th>Marks</th></tr></thead><tbody>{q.parts.map(part=><tr key={part.source_id}><td>{part.question_number}</td><td>{part.requires_topic_review?`${part.topic||"Unclassified"} — review required`:part.topic}</td><td>{part.skill}</td><td>{part.marks}</td></tr>)}</tbody></table>
   </div>}
  </section>;
