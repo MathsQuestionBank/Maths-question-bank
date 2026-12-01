@@ -198,4 +198,49 @@ begin
 end;
 $function$;
 
+-- REVIEW ONLY. Apply together with reviewed paper function in test first.
+create or replace function public.publish_qualification_pilot_bundle(p_papers jsonb)
+returns uuid[]
+language plpgsql
+security invoker
+set search_path to 'public', 'pg_temp'
+as $bundle$
+declare
+  p jsonb;
+  ids uuid[] := array[]::uuid[];
+  keys text[] := array[]::text[];
+  k text;
+  review_path text;
+begin
+  if auth.uid() is null or public.is_approved_owner() is distinct from true then
+    raise exception 'An approved owner session is required' using errcode='42501';
+  end if;
+  if jsonb_typeof(p_papers) is distinct from 'array' then
+    raise exception 'Expected four pilot papers';
+  end if;
+  if jsonb_array_length(p_papers) <> 4 then raise exception 'Expected four pilot papers'; end if;
+  for p in select value from jsonb_array_elements(p_papers) loop
+    k := concat_ws('/',p->>'p_board',p->>'p_qualification',p->>'p_tier',p->>'p_code');
+    if p->>'p_series' is distinct from 'June 2025' or k not in (
+      'Edexcel/GCSE Statistics/Higher/1H','Edexcel/GCSE Statistics/Higher/2H',
+      'AQA/Level 2 Further Mathematics/Untiered/1','AQA/Level 2 Further Mathematics/Untiered/2'
+    ) or k=any(keys) then raise exception 'Invalid or duplicate pilot paper'; end if;
+    keys:=array_append(keys,k);
+    if p->>'p_review_path' is null or p->>'p_review_path' !~ ('^qualification-pilot-intake/' || auth.uid()::text || '/[a-f0-9]{64}/owner-review-[a-f0-9]{64}[.]json$') then
+      raise exception 'Owner pilot review required';
+    end if;
+    if review_path is null then review_path:=p->>'p_review_path';
+    elsif review_path is distinct from p->>'p_review_path' then raise exception 'All papers must share the same review'; end if;
+  end loop;
+  -- Stable ordering prevents competing bundle calls taking locks in opposite orders.
+  for p in select value from jsonb_array_elements(p_papers) order by value->>'p_board',value->>'p_code' loop
+    ids:=array_append(ids,public.publish_reviewed_exam_paper(
+      p->>'p_board',p->>'p_qualification',p->>'p_series',p->>'p_code',p->>'p_tier',p->>'p_review_path',p->'p_items'));
+  end loop;
+  return ids;
+end;
+$bundle$;
+revoke execute on function public.publish_qualification_pilot_bundle(jsonb) from public, anon;
+grant execute on function public.publish_qualification_pilot_bundle(jsonb) to authenticated;
+
 rollback;
