@@ -311,7 +311,7 @@ const frequencyRanks=useMemo(()=>{
  const papers=new Map<string,ExamPaper>();
  const rows:ExamQuestion[]=[];
  for(const q of questions){
-  if(q.examBoard!=="Edexcel"||!q.paperId||!q.paperCode||! /^[123][FH]$/i.test(q.paperCode)||q.shadowPaperId||q.shadowOfQuestionId)continue;
+  if(q.examBoard!=="Edexcel"||q.qualification!=="GCSE Mathematics"||!q.paperId||!q.paperCode||! /^[123][FH]$/i.test(q.paperCode)||q.shadowPaperId||q.shadowOfQuestionId)continue;
   papers.set(q.paperId,{id:q.paperId,exam_board:"Edexcel",qualification:"GCSE Mathematics",tier:q.tier,series:q.series,paper_code:q.paperCode});
   rows.push({id:q.id,paper_id:q.paperId,question_number:q.questionNumber??q.id,topic:q.topic,skill:q.skill,skillMemberships:canonicalInsightSkills(q).map(s=>({key:insightSkillRowKey(s,q.topic,q.tier),label:s.label})),marks:q.marks,shadow_paper_id:null,shadow_of_question_id:null});
  }
@@ -335,7 +335,7 @@ const filtered=useMemo(()=>questions.filter(q=>
  &&(effectiveCalc==="All"||(effectiveCalc==="Calculator"?q.calculator:!q.calculator))
   &&(effectivePaper==="All"||paperNumberFromCode(q.paperCode)===Number(effectivePaper))
  &&(!natural.values.marks||q.marks===Number(natural.values.marks))
- &&(!natural.values.frequency||(q.examBoard==="Edexcel"&&!q.shadowPaperId&&!q.shadowOfQuestionId&&!!frequencyRank(q)))
+ &&(!natural.values.frequency||(q.examBoard==="Edexcel"&&q.qualification==="GCSE Mathematics"&&!q.shadowPaperId&&!q.shadowOfQuestionId&&!!frequencyRank(q)))
  &&!natural.conflicts.length
  &&(!tags.length||(match==="All selected topics"?tags.every(t=>matchesTopicTag(q,t)):tags.some(t=>matchesTopicTag(q,t))))
  &&matchesQuestionKeywords(q,natural.keyword,questionSkillIndex)
