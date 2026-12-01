@@ -1,3 +1,4 @@
+import {canonicalInsightSkills,insightSkillRowKey} from "./insightsSkills";
 import {calculateExamFrequency,type ExamPaper,type ExamQuestion} from "./examFrequency";
 import {triangleTopics,matchesTriangleTopic} from "./triangleTopics";
 import { BoundaryWorkbookExport } from "./BoundaryWorkbookExport";
@@ -312,7 +313,7 @@ const frequencyRanks=useMemo(()=>{
  for(const q of questions){
   if(q.examBoard!=="Edexcel"||!q.paperId||!q.paperCode||! /^[123][FH]$/i.test(q.paperCode)||q.shadowPaperId||q.shadowOfQuestionId)continue;
   papers.set(q.paperId,{id:q.paperId,exam_board:"Edexcel",qualification:"GCSE Mathematics",tier:q.tier,series:q.series,paper_code:q.paperCode});
-  rows.push({id:q.id,paper_id:q.paperId,question_number:q.questionNumber??q.id,topic:q.topic,skill:q.skill,marks:q.marks,shadow_paper_id:null,shadow_of_question_id:null});
+  rows.push({id:q.id,paper_id:q.paperId,question_number:q.questionNumber??q.id,topic:q.topic,skill:q.skill,skillMemberships:canonicalInsightSkills(q).map(s=>({key:insightSkillRowKey(s,q.topic,q.tier),label:s.label})),marks:q.marks,shadow_paper_id:null,shadow_of_question_id:null});
  }
  for(const t of ["Foundation","Higher"]){
   if(effectiveTier!=="All"&&effectiveTier!==t)continue;
@@ -321,7 +322,7 @@ const frequencyRanks=useMemo(()=>{
  }
  return ranks;
 },[questions,natural.values.frequency,effectiveTier,effectiveCalc]);
-const frequencyRank=(q:Question)=>frequencyRanks.get(q.tier+":"+q.skill.trim().replace(/\s+/g," ").toLowerCase());
+const frequencyRank=(q:Question)=>canonicalInsightSkills(q).map(s=>frequencyRanks.get(q.tier+":"+insightSkillRowKey(s,q.topic,q.tier))).filter((r):r is NonNullable<typeof r>=>!!r).sort((a,b)=>b.frequency-a.frequency||b.marks-a.marks)[0];
 const filtered=useMemo(()=>questions.filter(q=>
  (versionFilter==="All versions"||(versionFilter==="Original questions"?!q.shadowPaperId:shadowIsReady(q)))
  &&(effectiveTier==="All"||q.tier===effectiveTier)
