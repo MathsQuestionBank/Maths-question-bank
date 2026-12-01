@@ -85,3 +85,21 @@ test("live owner revocation prevents archive release after a download has starte
 test("owner can cancel a pending private download safely",async({page})=>{
  const state=await setup(page,{holdDownload:true});await state.open();const panel=page.locator(".multipart-audit-export"),files:string[]=[];page.on("download",d=>files.push(d.suggestedFilename()));await panel.getByRole("checkbox").first().check();await panel.getByRole("button",{name:"Download audit ZIP",exact:true}).click();await expect.poll(state.started).toBe(true);await panel.getByRole("button",{name:"Cancel export",exact:true}).click();state.release();await expect(panel.getByRole("alert")).toContainText("Export cancelled");expect(files).toEqual([]);expect(state.counts().downloads).toBe(1);
 });
+
+test("owner reviews original images and downloads an unapproved dependency draft without writes",async({page})=>{
+ const state=await setup(page);await state.open();
+ await page.getByRole("combobox",{name:"Review individual multipart question",exact:true}).selectOption("14");
+ const panel=page.getByRole("region",{name:"Multipart review workbench"});
+ await expect(panel.getByRole("img")).toHaveCount(2);
+ const a=panel.getByRole("group",{name:"Q14a · 2 marks"}),b=panel.getByRole("group",{name:"Q14b · 3 marks"});
+ await a.getByLabel("Classification").selectOption("independent");
+ await b.getByLabel("Classification").selectOption("dependent");
+ await b.getByRole("checkbox",{name:"Q14a"}).check();
+ await b.getByLabel("Evidence and crop notes").fill("Uses previous answer.");
+ const pending=page.waitForEvent("download");await panel.getByRole("button",{name:"Download dependency review draft (JSON)"}).click();
+ const file=await pending;const draft=JSON.parse(await readFile((await file.path())!,"utf8"));
+ expect(draft.status).toBe("draft_not_approved");
+ expect(draft.parts[1]).toMatchObject({id:"fixture-14b",requires:["fixture-14a"],question_crop_verified:false,mark_crop_verified:false});
+ expect(state.counts().writes).toBe(0);
+ expect(state.counts().downloads).toBe(2);
+});
