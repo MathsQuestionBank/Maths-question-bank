@@ -5,7 +5,12 @@ export default function QuestionSearchInput({value,onChange,index,suggestionQuer
  const id=useId();
  const [open,setOpen]=useState(false);
  const [active,setActive]=useState(-1);
- const suggestions=useMemo(()=>suggestQuestionSkills(suggestionQuery,index),[suggestionQuery,index]);
+ const suggestions=useMemo(()=>{
+  const term=suggestionQuery.trim().toLowerCase().replace(/-/g," ");
+  const commands=["Most frequent","Most frequent non-calculator","Most frequent calculator","Problem solving","Reasoning"];
+  const matching=term?commands.filter(label=>label.toLowerCase().replace(/-/g," ").startsWith(term)):[];
+  return [...new Set([...matching,...suggestQuestionSkills(suggestionQuery,index)])].slice(0,10);
+ },[suggestionQuery,index]);
  const visible=open&&suggestions.length>0;
  useEffect(()=>setActive(-1),[value,index]);
  const choose=(label:string)=>{onChoose(label);setOpen(false);setActive(-1);};
@@ -20,7 +25,7 @@ export default function QuestionSearchInput({value,onChange,index,suggestionQuer
     if(e.key==="Enter"&&visible&&active>=0){e.preventDefault();choose(suggestions[active]);}
     else if(e.key==="Enter"){setOpen(false);}
    }}/>
-  {visible&&<ul className="cb-suggestions" id={id} role="listbox" aria-label="Suggested skills">
+  {visible&&<ul className="cb-suggestions" id={id} role="listbox" aria-label="Suggested searches">
    {suggestions.map((label,i)=><li id={id+"-"+i} key={label} role="option" aria-selected={active===i} onMouseDown={e=>e.preventDefault()} onClick={()=>choose(label)}>{label}</li>)}
   </ul>}
  </div>;
