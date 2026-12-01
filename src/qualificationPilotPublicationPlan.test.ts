@@ -1,0 +1,29 @@
+import {describe,it,expect} from "vitest";
+import {pilotPublicationPlan} from "./qualificationPilotPublicationPlan";
+import type {PilotManifest} from "./qualificationPilotIntake";
+const fixture=():PilotManifest=>({schema_version:1,status:"private-intake-only-not-publishable",papers:[{exam_board:"Edexcel",qualification:"GCSE Statistics",specification_code:"1ST0",series:"June 2025",paper_code:"1H",tier:"Higher",questions:Array.from({length:8},(_,i)=>({number:i+1,approved:false,review_status:"requires-final-visual-review",marks:10,question_asset:{path:"q"+i,sha256:"a".repeat(64),width:100,height:200},mark_asset:{path:"m"+i,sha256:"b".repeat(64),width:100,height:200},parts:[{source_id:"test-"+i,question_number:String(i+1),marks:10,topic:"Probability",skill:"Probability",grade_performance:{"9":75},assessment_objectives:["AO1","AO3"],assessment_objective_marks:{AO1:4,AO2:0,AO3:6},specification_refs:"3p.05",calculator:true}]}))}]});
+describe("qualification pilot publication planning",()=>{
+ it("preserves mapped parts and does not approve any question",()=>{
+  const m=fixture(),before=JSON.stringify(m),p=pilotPublicationPlan(m)[0];
+  expect(p.marks).toBe(80);expect(p.parts).toBe(8);expect(p.issues).toEqual([]);
+  expect(p.items.every(q=>!q.approved&&q.selection_policy==="whole-parent-only")).toBe(true);
+  expect(p.items[0].parts[0].ao).toBe("AO1, AO3");
+  expect(p.items[0].parts[0].grade_percent).toEqual({"9":75});
+  expect(JSON.stringify(m)).toBe(before);
+ });
+ it("reports unresolved topic, invalid objective allocation and calculator mismatch",()=>{
+  const m=fixture(),part=m.papers[0].questions[0].parts[0];
+  part.requires_topic_review=true;part.assessment_objective_marks={AO1:2,AO3:3};part.calculator=false;
+  expect(pilotPublicationPlan(m)[0].issues).toHaveLength(3);
+ });
+ it("rejects duplicate papers, incorrect marks and mismatched question references",()=>{
+  const m=fixture();m.papers.push(m.papers[0]);expect(()=>pilotPublicationPlan(m)).toThrow("Duplicate");
+  const n=fixture();n.papers[0].questions[0].marks=9;expect(()=>pilotPublicationPlan(n)).toThrow("mark mismatch");
+  const o=fixture();o.papers[0].questions[0].parts[0].question_number="2";expect(()=>pilotPublicationPlan(o)).toThrow("mismatched");
+ });
+ it("keeps structured AQA specification references",()=>{
+  const m=fixture(),p=m.papers[0];p.exam_board="AQA";p.qualification="Level 2 Further Mathematics";p.specification_code="8365";p.tier="Untiered";p.paper_code="1";
+  for(const q of p.questions)for(const part of q.parts){part.calculator=false;part.assessment_objectives=["AO1","AO2"];part.assessment_objective_marks={AO1:4,AO2:6};part.specification_refs={Algebra:"2.20"};}
+  const plan=pilotPublicationPlan(m)[0];expect(plan.issues).toEqual([]);expect(plan.items[0].parts[0].spec).toBe('{"Algebra":"2.20"}');
+ });
+});
