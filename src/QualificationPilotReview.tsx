@@ -3,6 +3,7 @@ import {supabase} from "./supabase";
 import {digest,validateQualificationPilot} from "./qualificationPilotIntake";
 import {pilotPublicationPlan} from "./qualificationPilotPublicationPlan";
 import {stageQualificationPilot} from "./stageQualificationPilot";
+import {buildPilotReview,restorePilotReview} from "./qualificationPilotReviewState";
 
 type Result=Awaited<ReturnType<typeof validateQualificationPilot>>;
 function ImagePreview({bytes,label}:{bytes:Uint8Array;label:string}){
@@ -43,14 +44,23 @@ export default function QualificationPilotReview(){
    const validated=await validateQualificationPilot(file);
    const proposed=pilotPublicationPlan(validated.manifest);
    setPaper(0);setQuestion(0);setResult(validated);setPlan(proposed);
-   setStatus("Archive validated locally. No files uploaded or questions published. Visual review is still required.");
+   const hash=await digest(new Uint8Array(await file.arrayBuffer()));
+   const storage=supabase.storage.from("exam-materials-private");
+   const base="qualification-pilot-intake/"+user.id+"/"+hash+"/";
+   const {data:manifest,error:manifestError}=await storage.download(base+"intake-manifest.json");
+   if(manifestError||!manifest){setStatus("Archive validated locally. Stage this bundle before saving review progress.");return;}
+   if(await manifest.text()!==JSON.stringify(validated.manifest))throw Error("Stored manifest differs from selected ZIP.");
+   setStagedHash(hash);
+   const {data:progress,error:progressError}=await storage.download(base+"review-progress.json");
+   if(progressError||!progress){setStatus("Staged archive matched. No review progress restored.");return;}
+   const restored=restorePilotReview(JSON.parse(await progress.text()),proposed,hash,user.id);
+   setApproved(restored);
+   setStatus("Saved review progress restored. Nothing published.");
   }catch(e){setStatus(e instanceof Error?e.message:"Unable to validate the ZIP.");}
   finally{setBusy(false);}
  };
  const saveReview=async()=>{
   if(!file||!result||!plan||!stagedHash||busy)return;
-  const entries=plan.flatMap(p=>p.items.map(q=>({key:p.key+"/Q"+q.number,question_sha256:q.question_asset.sha256,mark_sha256:q.mark_asset.sha256,approved:approved[p.key+"/Q"+q.number]===true})));
-  if(plan.some(p=>p.issues.length)||entries.some(e=>!e.approved))return;
   setBusy(true);setSaved(false);
   try{
    const {data:{user},error:authError}=await supabase.auth.getUser();
@@ -61,15 +71,19 @@ export default function QualificationPilotReview(){
    const base="qualification-pilot-intake/"+user.id+"/"+stagedHash+"/";
    const {data:manifest,error:readError}=await storage.download(base+"intake-manifest.json");
    if(readError||!manifest||await manifest.text()!==JSON.stringify(result.manifest))throw Error("The staged manifest does not match this review. Stage the archive again.");
-   const review={version:1,status:"owner-reviewed-not-published",bundle_sha256:stagedHash,reviewed_by:user.id,entries,selection_policy:"whole-parent-only"};
+   const review=buildPilotReview(plan,approved,stagedHash,user.id);
    const bytes=new TextEncoder().encode(JSON.stringify(review));
    const hash=await digest(bytes);
-   const path=base+"owner-review-"+hash+".json";
+   const path=base+(review.status==="owner-reviewed-not-published"?"owner-review-"+hash+".json":"review-progress-"+hash+".json");
    const existing=await storage.download(path);
    if(!existing.data){const {error}=await storage.upload(path,new Blob([JSON.stringify(review)],{type:"application/json"}),{contentType:"application/json",upsert:false});if(error)throw Error(error.message);}
    const checked=await storage.download(path);
    if(checked.error||!checked.data||await digest(new Uint8Array(await checked.data.arrayBuffer()))!==hash)throw Error("Review read-back verification failed.");
-   setSaved(true);setStatus("Private owner review saved and verified. Nothing published.");
+   const {error:progressError}=await storage.upload(base+"review-progress.json",new Blob([JSON.stringify(review)],{type:"application/json"}),{contentType:"application/json",upsert:true});
+   if(progressError)throw Error("Review snapshot saved, but progress pointer could not be updated: "+progressError.message);
+   const current=await storage.download(base+"review-progress.json");
+   if(current.error||!current.data||await digest(new Uint8Array(await current.data.arrayBuffer()))!==hash)throw Error("Review progress verification failed.");
+   setSaved(true);setStatus(review.status==="owner-reviewed-not-published"?"Complete private owner review saved and verified. Nothing published.":"Partial review saved and verified. Reopen the same ZIP to resume.");
   }catch(e){setStatus(e instanceof Error?e.message:"Unable to save review.");}
   finally{setBusy(false);}
  };
@@ -99,7 +113,7 @@ export default function QualificationPilotReview(){
    {questionBytes&&<ImagePreview bytes={questionBytes} label="Question image"/>}
    {markBytes&&<ImagePreview bytes={markBytes} label="Mark scheme image"/>}
    </div>
-   {plan&&<section style={{marginTop:16}}><h4>Owner visual review</h4><p>{approvedCount} of {result.groups} complete question groups approved. {issueCount} mapping issues.</p>{issueCount>0&&<ul>{plan.flatMap(p=>p.issues).map(issue=><li key={issue}>{issue}</li>)}</ul>}<label><input type="checkbox" disabled={busy||saved||!approvalKey||!questionBytes||!markBytes} checked={approved[approvalKey]===true} onChange={e=>setApproved(prev=>({...prev,[approvalKey]:e.target.checked}))}/> I have checked this complete question, its mark scheme and mapped parts against the source. Keep all parts together.</label><div><button type="button" className="secondary" disabled={busy||saved||!stagedHash||issueCount>0||approvedCount!==result.groups} onClick={()=>void saveReview()}>Save private owner review</button></div><p className="hint">No automatic approval or publication. Review is tied to the staged archive and image hashes. Changing the ZIP resets approvals. Unsaved approvals are lost on refresh.</p></section>}
+   {plan&&<section style={{marginTop:16}}><h4>Owner visual review</h4><p>{approvedCount} of {result.groups} complete question groups approved. {issueCount} mapping issues.</p>{issueCount>0&&<ul>{plan.flatMap(p=>p.issues).map(issue=><li key={issue}>{issue}</li>)}</ul>}<label><input type="checkbox" disabled={busy||!approvalKey||!questionBytes||!markBytes} checked={approved[approvalKey]===true} onChange={e=>{const checked=e.target.checked;setSaved(false);setApproved(prev=>({...prev,[approvalKey]:checked}));}}/> I have checked this complete question, its mark scheme and mapped parts against the source. Keep all parts together.</label><div><button type="button" className="secondary" disabled={busy||saved||!stagedHash} onClick={()=>void saveReview()}>{approvedCount===result.groups&&issueCount===0?"Save complete owner review":"Save review progress"}</button></div><p className="hint">No automatic approval or publication. Review is tied to the staged archive and image hashes. Reopen the same ZIP to restore saved progress. Unsaved edits are lost on refresh.</p></section>}
    <table><thead><tr><th>Part</th><th>Topic</th><th>Skill</th><th>Marks</th></tr></thead><tbody>{q.parts.map(part=><tr key={part.source_id}><td>{part.question_number}</td><td>{part.requires_topic_review?`${part.topic||"Unclassified"} — review required`:part.topic}</td><td>{part.skill}</td><td>{part.marks}</td></tr>)}</tbody></table>
   </div>}
  </section>;
