@@ -12,6 +12,7 @@ export interface ExamQuestion {
   question_number: string;
   topic: string;
   skill: string;
+  skillMemberships?: {key:string;label:string}[];
   marks: number;
   shadow_paper_id: string | null;
   shadow_of_question_id: string | null;
@@ -42,13 +43,14 @@ export function calculateExamFrequency(papers: ExamPaper[], questions: ExamQuest
     if (seen.has(q.id)) continue;
     seen.add(q.id);
     const label = (level === 'topic' ? q.topic : q.skill).trim().replace(/\s+/g,' ');
-    if (!label) continue;
-    const key = level === 'topic' ? normaliseTopic(label) : label.toLowerCase();
+    const memberships = level === 'skill' && q.skillMemberships !== undefined ? q.skillMemberships : label ? [{key:level === 'topic' ? normaliseTopic(label) : label.toLowerCase(),label:level === 'topic' ? normaliseTopic(label) : label}] : [];
+    for (const {key,label} of new Map(memberships.map(m=>[m.key,m])).values()) {
     const group = groups.get(key) ?? {label:level === 'topic' ? key : label,papers:new Set<string>(),questions:new Set<string>(),marks:0};
     group.papers.add(q.paper_id);
     group.questions.add(q.paper_id + ':' + parentQuestion(q.question_number));
     group.marks += q.marks;
     groups.set(key,group);
+    }
   }
   const rankings = [...groups].map(([key,g]) => ({key,label:g.label,paperCount:g.papers.size,questionCount:g.questions.size,totalMarks:g.marks,paperFrequency:g.papers.size / represented.size,averageMarksPerPaper:g.marks / represented.size})).sort((a,b)=>b.paperCount-a.paperCount || b.totalMarks-a.totalMarks || a.key.localeCompare(b.key));
   return {paperCount:represented.size,seriesCount:series.size,rankings};
