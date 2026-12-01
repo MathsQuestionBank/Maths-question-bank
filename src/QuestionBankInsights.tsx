@@ -22,7 +22,7 @@ export default function QuestionBankInsights({questions,loading,error}:{question
  const trends=useMemo(()=>{
   const papers=new Map<string,ExamPaper>(),rows:ExamQuestion[]=[];
   for(const q of questions){
-   if(q.examBoard!=="Edexcel"||!q.paperId||!q.paperCode||! /^[123][FH]$/i.test(q.paperCode)||q.shadowPaperId||q.shadowOfQuestionId)continue;
+   if(q.examBoard!=="Edexcel"||q.qualification!=="GCSE Mathematics"||!q.paperId||!q.paperCode||! /^[123][FH]$/i.test(q.paperCode)||q.shadowPaperId||q.shadowOfQuestionId)continue;
    papers.set(q.paperId,{id:q.paperId,exam_board:"Edexcel",qualification:"GCSE Mathematics",tier:q.tier,series:q.series,paper_code:q.paperCode});
    rows.push({id:q.id,paper_id:q.paperId,question_number:q.questionNumber??q.id,topic:q.topic,skill:q.skill,skillMemberships:canonicalInsightSkills(q).map(s=>({key:insightSkillRowKey(s,q.topic,q.tier),label:s.label})),marks:q.marks,shadow_paper_id:null,shadow_of_question_id:null});
   }
