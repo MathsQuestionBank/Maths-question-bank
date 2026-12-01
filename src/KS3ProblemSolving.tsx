@@ -200,7 +200,7 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
             {keySkillCoverage.map(skill=><li key={skill.id}>{skill.title}: <strong>{skill.count} question{skill.count===1?"":"s"}</strong>{skill.count<4?" · Expand":""}</li>)}
           </ul>
         </details>}
-        {!weeklyEligible && <p role="status" className="hint">This collection has fewer than 10 distinct questions. Add more questions before creating a weekly worksheet.</p>
+        {!weeklyEligible && <p role="status" className="hint">This collection has fewer than 10 distinct questions. Add more questions before creating a weekly worksheet.</p>}
         <button type="button" className="primary small" onClick={()=>{
           const version=weeklyVersion+1;setWeeklyVersion(version);
           const ids=weeklyKeySkillsIds(keyCollection,allQuestions,questionPhaseId,version);
