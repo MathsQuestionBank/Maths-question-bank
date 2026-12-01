@@ -1,3 +1,4 @@
+import {canonicalInsightSkills,insightSkillRowKey} from "./insightsSkills";
 import {calculateExamFrequency,type ExamPaper,type ExamQuestion} from "./examFrequency";
 import HistoricalPerformanceChart from "./HistoricalPerformanceChart";
 import {useMemo,useRef,useState,type ReactNode} from "react";
@@ -23,7 +24,7 @@ export default function QuestionBankInsights({questions,loading,error}:{question
   for(const q of questions){
    if(q.examBoard!=="Edexcel"||!q.paperId||!q.paperCode||! /^[123][FH]$/i.test(q.paperCode)||q.shadowPaperId||q.shadowOfQuestionId)continue;
    papers.set(q.paperId,{id:q.paperId,exam_board:"Edexcel",qualification:"GCSE Mathematics",tier:q.tier,series:q.series,paper_code:q.paperCode});
-   rows.push({id:q.id,paper_id:q.paperId,question_number:q.questionNumber??q.id,topic:q.topic,skill:q.skill,marks:q.marks,shadow_paper_id:null,shadow_of_question_id:null});
+   rows.push({id:q.id,paper_id:q.paperId,question_number:q.questionNumber??q.id,topic:q.topic,skill:q.skill,skillMemberships:canonicalInsightSkills(q).map(s=>({key:insightSkillRowKey(s,q.topic,q.tier),label:s.label})),marks:q.marks,shadow_paper_id:null,shadow_of_question_id:null});
   }
   return calculateExamFrequency([...papers.values()],rows,{examBoard:"Edexcel",qualification:"GCSE Mathematics",tier:trendTier,calculator:trendCalc==="Calculator"?"calculator":trendCalc==="Non-calculator"?"non-calculator":undefined},trendLevel);
  },[questions,trendTier,trendCalc,trendLevel]);
@@ -65,7 +66,7 @@ export default function QuestionBankInsights({questions,loading,error}:{question
    </div>
    <p role="status">{trends.paperCount} represented papers · {trends.seriesCount} exam series · {trends.rankings.length} observed {trendLevel}s</p>
    {loading?<p>Loading exam trends…</p>:!trends.paperCount?<p>No historical papers in this selection.</p>:<table className="insights-table"><caption>Historical {trendLevel} frequency</caption><thead><tr><th scope="col">Rank</th><th scope="col">{trendLevel==="skill"?"Skill":"Topic"}</th><th scope="col">Papers</th><th scope="col">Frequency</th><th scope="col">Average marks per paper</th></tr></thead><tbody>{trends.rankings.slice(0,trendLimit).map((row,i)=><tr key={row.key}><InsightCell label="Rank">{i+1}</InsightCell><InsightCell label="Skill or topic" header name={row.label}>{row.label}</InsightCell><InsightCell label="Papers">{row.paperCount}/{trends.paperCount}</InsightCell><InsightCell label="Frequency">{Math.round(row.paperFrequency*100)}%</InsightCell><InsightCell label="Average marks per paper">{row.averageMarksPerPaper.toFixed(1)}</InsightCell></tr>)}</tbody></table>}
-   <p className="hint">Frequency uses papers represented by loaded original records. Skill wording variants may be separate; marks include all mapped parts.</p>
+   <p className="hint">Frequency uses papers represented by loaded original records. Verified skill aliases are consolidated; unresolved labels remain separate. Marks include all mapped parts and are not additive across skills.</p>
   </section>
   <section className="panel insights-panel" ref={tableSection} aria-labelledby="insights-skills-title"><div className="insights-section-heading"><div><h2 id="insights-skills-title">Enhanced skills coverage</h2><p className="hint">Find where more resources or metadata repairs would help. Filters below apply to this table and its CSV.</p></div><button type="button" className="secondary" disabled={loading||!rows.length} onClick={download}>Export filtered CSV ({rows.length} rows)</button></div>
    <div className="insights-filters">
