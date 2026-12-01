@@ -27,7 +27,7 @@ describe("KS3 differentiated Key Skills pilots",()=>{
    expect(new Set(c.skills.map(s=>s.id)).size).toBe(6);
    expect(c.skills.every(s=>s.phaseIds.length>0)).toBe(true);
   }
-  expect(keySkillsForYear(8)).toEqual([]);
+  expect(keySkillsForYear(8)).toHaveLength(9);
   expect(keySkillsForYear(7).map(c=>c.difficulty)).toEqual(["Accessible","Developing","Challenge"]);
   expect(keySkillsForYear(9).map(c=>c.difficulty)).toEqual(["Accessible","Developing","Challenge"]);
  });
