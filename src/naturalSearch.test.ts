@@ -33,3 +33,14 @@ describe("natural language question filters",()=>{
  it("reports contradictory filters instead of silently overriding",()=>expect(parseNaturalSearch("Foundation Higher fractions").conflicts).toEqual(["tier"]));
  it("removes repeated identical modifiers",()=>expect(removeSearchFilter("grade 5 ratio grade 5","grade")).toBe("ratio"));
 });
+
+ describe("crossover commands",()=>{
+ it("combines crossover, frequency, tier and calculator modifiers",()=>{
+ const result=parseNaturalSearch("Foundation most frequent crossover non-calculator skills");
+ expect(result.keyword).toBe("");
+ expect(result.values).toMatchObject({tier:"Foundation",frequency:"most-frequent",crossover:"shared",calc:"Non-calculator"});
+ });
+ it("preserves a specific skill keyword",()=>{
+ expect(parseNaturalSearch("Higher crossover fractions").keyword).toBe("fractions");
+ });
+ });
