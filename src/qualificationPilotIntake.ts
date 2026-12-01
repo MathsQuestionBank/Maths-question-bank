@@ -1,7 +1,7 @@
 import JSZip from "jszip";
 
 type Asset={path:string;sha256:string;width:number;height:number};
-export type PilotPart={source_id:string;question_number:string;marks:number;topic:string|null;requires_topic_review?:boolean;skill:string;grade_performance:Record<string,number|null>;assessment_objectives?:string[];assessment_objective_marks?:Record<string,number>;specification_refs?:string;source_topic?:string|null;tags?:string[];calculator?:boolean};
+export type PilotPart={source_id:string;question_number:string;marks:number;topic:string|null;requires_topic_review?:boolean;skill:string;grade_performance:Record<string,number|null>;assessment_objectives?:string[];assessment_objective_marks?:Record<string,number>;specification_refs?:string|Record<string,string>;source_topic?:string|null;tags?:string[];calculator?:boolean};
 type Group={number:number;approved:false;review_status:string;marks:number;parts:PilotPart[];question_asset:Asset;mark_asset:Asset};
 type Paper={exam_board:string;qualification:string;specification_code:string;series:string;paper_code:string;tier:string;questions:Group[]};
 export type PilotManifest={schema_version:1;status:string;papers:Paper[]};
