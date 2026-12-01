@@ -64,9 +64,9 @@ describe("full differentiated KS3 Key Skills framework",()=>{
    }
   }
  });
- it("maps all 162 skills to taught curriculum phases by each checkpoint",()=>{
+ it("maps precise key skills to taught curriculum phases by each checkpoint",()=>{
   for(const c of allKeySkillsCollections){
-   expect(c.skills,c.id).toHaveLength(6);
+   expect(c.skills,c.id).toHaveLength(c.year===7&&c.checkpoint!=="Christmas"?12:6);
    for(const skill of c.skills){
     expect(skill.phaseIds.length,c.id+" "+skill.title).toBeGreaterThan(0);
     for(const phaseId of skill.phaseIds){
@@ -84,6 +84,7 @@ describe("full differentiated KS3 Key Skills framework",()=>{
    const allIds=keySkillsQuestionIds(c,yearQs,getPhase);
    expect(allIds.length,c.id+" total").toBeGreaterThanOrEqual(10);
    expect(new Set(allIds).size,c.id).toBe(allIds.length);
+   if(!(c.year===7&&c.checkpoint==="Christmas")&&!(c.year===9&&c.checkpoint==="End of Spring"))expect(c.skills.every(skill=>skill.phaseIds.length===1),c.id+" phase-specific skills").toBe(true);
    for(const skill of c.skills){
     const ids=keySkillsQuestionIds(c,yearQs,getPhase,skill.id);
     expect(ids.length,c.id+" "+skill.title).toBeGreaterThan(0);
