@@ -1,3 +1,4 @@
+import {triangleTopics,triangleTopicMemberships} from "./triangleTopics";
 import {bracketCanonicalSkill,bracketReviewFor,replacedBracketLabels,type SkillQuestion} from "./bracketSkillClassification";
 import mapping from "./insightsSkillAliases.json";
 
@@ -39,6 +40,7 @@ export function canonicalInsightSkills(q:SkillQuestion):InsightSkill[]{
  }else if(!reviewed){
   for(const membership of result.values())if(membership.originalLabels.some(raw=>replacedBracketLabels.has(normalInsightSkill(raw))))membership.reviewReason="Bracket content has not been verified for this record. The stored classification is retained; teacher source review is required before assigning one of the three focused bracket categories.";
  }
+ for(const membership of result.values())if(membership.originalLabels.some(raw=>triangleTopicMemberships(raw).includes(triangleTopics[2])))membership.reviewReason="Combined Pythagoras and trigonometry label requires source verification; neither method is inferred.";
  return [...result.values()];
 }
 /** Ambiguous labels keep the pre-existing topic/tier partitions. They are not
