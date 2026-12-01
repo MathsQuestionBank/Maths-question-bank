@@ -69,6 +69,8 @@ describe("full differentiated KS3 Key Skills framework",()=>{
    expect(c.skills,c.id).toHaveLength(c.year===7&&c.checkpoint!=="Christmas"?12:6);
    for(const skill of c.skills){
     expect(skill.phaseIds.length,c.id+" "+skill.title).toBeGreaterThan(0);
+    expect(skill.title.trim().length,c.id+" meaningful skill title").toBeGreaterThan(5);
+    expect(/^(Core |Apply |Reason with )/i.test(skill.title),c.id+" old generic title").toBe(false);
     for(const phaseId of skill.phaseIds){
      const m=/^(7|8|9)\.(\d+)-p\d+$/.exec(phaseId);
      expect(m,phaseId).not.toBeNull();
