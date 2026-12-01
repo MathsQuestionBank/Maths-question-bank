@@ -28,7 +28,7 @@ export function pilotPublicationPlan(manifest:PilotManifest){
     if(!aos.length||new Set(aos).size!==aos.length||aos.some(ao=>!allowed.includes(ao))||Object.entries(allocation).some(([ao,n])=>!allowed.includes(ao)||!Number.isInteger(n)||n<0||(n>0)!==aos.includes(ao))||aos.some(ao=>!(allocation[ao]>0))||Object.values(allocation).reduce((a,b)=>a+b,0)!==part.marks)issues.push(part.source_id+": assessment-objective allocation requires review");
     const calculator=stats||paper.paper_code==="2";
     if(part.calculator!==calculator)issues.push(part.source_id+": calculator classification requires review");
-    return {id:part.source_id,question:part.question_number,marks:part.marks,ao:allowed.filter(ao=>aos.includes(ao)).join(", "),topic:part.topic,skill:part.skill,tags:[...new Set([...(part.tags??[]),...(part.topic?[part.topic]:[])])],spec:part.specification_refs??"",source_topic:part.source_topic??null,grade_percent:part.grade_performance,assessment_objective_marks:allocation,calculator};
+    return {id:part.source_id,question:part.question_number,marks:part.marks,ao:allowed.filter(ao=>aos.includes(ao)).join(", "),topic:part.topic,skill:part.skill,tags:[...new Set([...(part.tags??[]),...(part.topic?[part.topic]:[])])],spec:typeof part.specification_refs==="string"?part.specification_refs:JSON.stringify(part.specification_refs??{}),source_topic:part.source_topic??null,grade_percent:part.grade_performance,assessment_objective_marks:allocation,calculator};
    });
    if(mapped.reduce((sum,p)=>sum+p.marks,0)!==question.marks)throw Error("Question mark mismatch.");
    return {number:question.number,approved:false as const,question_asset:question.question_asset,mark_asset:question.mark_asset,selection_policy:"whole-parent-only" as const,parts:mapped};
