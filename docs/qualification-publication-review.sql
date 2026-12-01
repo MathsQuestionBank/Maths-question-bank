@@ -163,6 +163,8 @@ begin
         'topic',v_part->>'topic',
         'marks',(v_part->>'marks')::integer,
         'ao',v_part->>'ao',
+        'assessment_objective_marks',v_part->'assessment_objective_marks',
+        'source_topic',v_part->'source_topic',
         'whole_key',p_board||'_'||p_qualification||'_'||p_series||'_'||p_code||'_Q'||lpad(v_number::text,2,'0'),
         'whole_marks',v_whole_marks,
         'grade',case when p_qualification<>'GCSE Mathematics' then null when p_tier='Foundation' then 3 else 7 end,
@@ -191,6 +193,6 @@ begin
   end loop;
   return v_paper;
 end;
-$function$
+$function$;
 
 rollback;
