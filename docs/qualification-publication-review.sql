@@ -44,8 +44,11 @@ begin
     then raise exception 'A full set of reviewed questions is required'; end if;
   v_prefix := (case when p_qualification='GCSE Mathematics' then 'published-papers/' else 'published-qualifications/' || replace(lower(p_qualification),' ','-') || '/' end) || lower(p_board) || '/' ||
     replace(lower(p_series),' ','-') || '/' || lower(p_code) || '/' || auth.uid()::text || '/';
-  if not ((p_review_path = ('new-paper-intake/' || p_board || '/' || replace(p_qualification,' ','-') || '/' || replace(p_series,' ','-') || '/' || p_code || '/' || auth.uid()::text || '/extraction-review.json'))
-    or (p_qualification <> 'GCSE Mathematics' and p_series = 'June 2025' and p_review_path ~ ('^qualification-pilot-intake/' || auth.uid()::text || '/[a-f0-9]{64}/owner-review-[a-f0-9]{64}\.json
+  if not (
+      p_review_path = ('new-paper-intake/' || p_board || '/' || replace(p_qualification,' ','-') || '/' || replace(p_series,' ','-') || '/' || p_code || '/' || auth.uid()::text || '/extraction-review.json')
+      or (p_qualification <> 'GCSE Mathematics' and p_series = 'June 2025'
+          and p_review_path ~ ('^qualification-pilot-intake/' || auth.uid()::text || '/[a-f0-9]{64}/owner-review-[a-f0-9]{64}[.]json$'))
+    ) or not exists (
       select 1 from storage.objects
       where bucket_id='exam-materials-private' and name=p_review_path
     ) then
