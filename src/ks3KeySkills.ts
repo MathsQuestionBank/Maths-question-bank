@@ -1,4 +1,5 @@
 import type {KS3Level} from "./ks3OriginalYear7Questions";
+import {expandedKeySkillsCollections} from "./ks3KeySkillsExpanded";
 
 /** Original teacher-curated retrieval framework, not a prescribed assessment.
  * Checkpoints follow the department 2026–27 Overview sheet: Y7 Autumn covers
@@ -9,7 +10,7 @@ export type KeySkill={
  id:string; title:string; phaseIds:string[];
 };
 export type KeySkillsCollection={
- id:string;year:7|9;checkpoint:string;calculator:"Non-calculator"|"Calculator";
+ id:string;year:7|8|9;checkpoint:string;calculator:"Non-calculator"|"Calculator";
  difficulty:KS3Level;skills:KeySkill[];
 };
 type Seed=[title:string,phaseIds:string[]];
@@ -69,7 +70,8 @@ export const keySkillsCollections:KeySkillsCollection[]=[
   ["Reason about Pythagoras' theorem",["9.11-p3"]]
  ])
 ];
-export const keySkillsForYear=(year:7|8|9)=>keySkillsCollections.filter(c=>c.year===year);
+export const allKeySkillsCollections=[...keySkillsCollections,...expandedKeySkillsCollections];
+export const keySkillsForYear=(year:7|8|9)=>allKeySkillsCollections.filter(c=>c.year===year).sort((a,b)=>({"Christmas":0,"End of Spring":1,"End of Summer":2}[a.checkpoint]??3)-({"Christmas":0,"End of Spring":1,"End of Summer":2}[b.checkpoint]??3));
 export function keySkillsQuestionIds<T extends {id:string;difficulty:KS3Level}>(
  collection:KeySkillsCollection,questions:readonly T[],phaseForId:(id:string)=>string|null,skillId?:string
 ):string[]{
