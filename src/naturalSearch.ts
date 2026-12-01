@@ -26,13 +26,16 @@ export function parseNaturalSearch(query:string){
  const filters=found.filter(f=>!conflicts.includes(f.key)).sort((a,b)=>a.start-b.start);
  let keyword=query;for(const f of [...filters].reverse())keyword=keyword.slice(0,f.start)+" "+keyword.slice(f.end);
  const values=Object.fromEntries(filters.map(f=>[f.key,f.value])) as Partial<Record<SearchFilterKey,string>>;
- return {keyword:keyword.replace(/\s+/g," ").trim(),filters,values,conflicts};
+ keyword=keyword.replace(/\s+/g," ").trim();
+ if(values.frequency&&/^(?:skills?|questions?)$/i.test(keyword))keyword="";
+ return {keyword,filters,values,conflicts};
 }
 export function removeSearchFilter(query:string,key:SearchFilterKey){
  let result=query;for(const f of parseNaturalSearch(query).filters.filter(f=>f.key===key).reverse())result=result.slice(0,f.start)+" "+result.slice(f.end);
  return result.replace(/\s+/g," ").trim();
 }
 export function replaceSearchKeyword(query:string,keyword:string){
- const modifiers=parseNaturalSearch(query).filters.map(f=>query.slice(f.start,f.end));
+ const selected=parseNaturalSearch(keyword);
+ const modifiers=parseNaturalSearch(query).filters.filter(f=>!selected.values[f.key]).map(f=>query.slice(f.start,f.end));
  return [...modifiers,keyword].filter(Boolean).join(" ");
 }
