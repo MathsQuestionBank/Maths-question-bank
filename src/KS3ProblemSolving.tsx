@@ -110,6 +110,12 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
   const availableKeyCollections=keySkillsForYear(year);
   const keyCollection=availableKeyCollections.find(c=>c.id===keyCollectionId)??availableKeyCollections[0];
   const keySkillIds=new Set(keyCollection?keySkillsQuestionIds(keyCollection,allQuestions,questionPhaseId,keySkillId==="all"?undefined:keySkillId):[]);
+  const keySkillCoverage=keyCollection?.skills.map(skill=>({
+    id:skill.id,title:skill.title,
+    count:keySkillsQuestionIds(keyCollection,allQuestions,questionPhaseId,skill.id).length
+  }))??[];
+  const keySkillNeedsExpansion=keySkillCoverage.filter(skill=>skill.count<4);
+  const weeklyEligible=keyCollection?keySkillsQuestionIds(keyCollection,allQuestions,questionPhaseId).length>=10:false;
   const filtered = useMemo(() => allQuestions.filter(q =>
     (libraryView!=="skills" || keySkillIds.has(q.id)) &&
     q.year === year &&
@@ -186,14 +192,22 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
         </label>
       </div>}
       {!onlySelected && libraryView==="skills" && keyCollection && <div className="print-hide" style={{marginBottom:14}}>
-        <p className="hint">{keyCollection.checkpoint} · {keyCollection.calculator} · {keyCollection.difficulty}: six skills based on taught mini-phases.</p>
+        <p className="hint">{keyCollection.checkpoint} · {keyCollection.calculator} · {keyCollection.difficulty}: {keyCollection.skills.length} curriculum-linked skills, {keySkillIds.size} original questions in the current selection.</p>
+        {owner && <details className="ks3-key-skills-audit" style={{marginBottom:12}}>
+          <summary>Key Skills coverage audit · {keySkillNeedsExpansion.length} skills need more variety</summary>
+          <p className="hint">Counts show existing questions at this difficulty. Fewer than four questions is flagged for further development; this is a coverage audit, not a guarantee that every answer or diagram has been reviewed.</p>
+          <ul>
+            {keySkillCoverage.map(skill=><li key={skill.id}>{skill.title}: <strong>{skill.count} question{skill.count===1?"":"s"}</strong>{skill.count<4?" · Expand":""}</li>)}
+          </ul>
+        </details>}
+        {!weeklyEligible && <p role="status" className="hint">This collection has fewer than 10 distinct questions. Add more questions before creating a weekly worksheet.</p>}
         <button type="button" className="primary small" onClick={()=>{
           const version=weeklyVersion+1;setWeeklyVersion(version);
           const ids=weeklyKeySkillsIds(keyCollection,allQuestions,questionPhaseId,version);
           setSelected(ids);setEditingKS3Id(null);
           setWorksheetTitle("Year "+year+" "+keyCollection.checkpoint+" "+keyCollection.difficulty+" Key Skills — Week "+version);
           setTeacherCopy(false);setOnlySelected(true);
-        }}>Create 10-question weekly worksheet</button>
+        }} disabled={!weeklyEligible}>Create 10-question weekly worksheet</button>
       </div>}
       {!onlySelected && <div className="ks3-toolbar print-hide">
         <strong>{onlySelected ? picked.length : filtered.length} questions shown · {selected.length} selected</strong>

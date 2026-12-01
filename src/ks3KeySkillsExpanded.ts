@@ -1,44 +1,732 @@
 import type {KeySkillsCollection,KeySkill} from "./ks3KeySkills";
 import type {KS3Level} from "./ks3OriginalYear7Questions";
-import {year7Units} from "./ks3OriginalYear7Questions";
 import {year7DepartmentMiniSteps} from "./ks3Year7DepartmentMiniSteps";
-import {year8Units,year8DepartmentMiniSteps} from "./ks3Year8Curriculum";
-import {year9Units,year9DepartmentMiniSteps} from "./ks3Year9Curriculum";
+import {year8DepartmentMiniSteps} from "./ks3Year8Curriculum";
+import {year9DepartmentMiniSteps} from "./ks3Year9Curriculum";
+import {year8OpeningQuestions} from "./ks3Year8OpeningQuestions";
+import {year8RatioDepthQuestions} from "./ks3Year8RatioDepthQuestions";
+import {year8FractionsCartesianDepthQuestions} from "./ks3Year8FractionsCartesianDepthQuestions";
+import {year8DeepPractice5to8} from "./ks3Year8DeepPractice5to8";
+import {year8DeepPractice9to12} from "./ks3Year8DeepPractice9to12";
+import {year8DeepPractice13to16} from "./ks3Year8DeepPractice13to16";
+import {year8FractionsQuestions} from "./ks3Year8FractionsQuestions";
+import {year8CartesianQuestions} from "./ks3Year8CartesianQuestions";
+import {year8Units5to7Questions} from "./ks3Year8Units5to7Questions";
+import {year8Units8to10Questions} from "./ks3Year8Units8to10Questions";
+import {year8Units11to13Questions} from "./ks3Year8Units11to13Questions";
+import {year8Units14to16Questions} from "./ks3Year8Units14to16Questions";
 
-/** Checkpoints are aligned to the department 2026–27 Overview sheet.
- * Autumn: 7.1–7.6 / 8.1–8.7 / 9.1–9.6.
- * Spring: 7.1–7.10 / 8.1–8.11 / 9.1–9.11.
- * Summer: 7.1–7.15 / 8.1–8.16 / 9.1–9.17.
- *
- * These are curated retrieval priorities rather than an exhaustive list of
- * everything taught by a checkpoint. Every difficulty has its own collection
- * and selects original questions at that difficulty from the stated phases.
+/** Carefully selected individual teaching phases, not broad topic-wide filters.
+ * All checkpoints respect the department 2026–27 scheme. A Year 7 collection
+ * deliberately includes 12 independently selectable mini-skills; other years
+ * offer six, each represented by at least two original questions at its level.
+ * This is a curriculum-linked first-pass audit, not a human review of answers.
  */
 type Year=7|8|9;
 type Checkpoint="Christmas"|"End of Spring"|"End of Summer";
-type NewCheckpoint={year:Year;checkpoint:Checkpoint;calculator:KeySkillsCollection["calculator"];units:string[]};
-const plans:NewCheckpoint[]=[
- {year:7,checkpoint:"End of Spring",calculator:"Non-calculator",units:["7.2","7.6","7.7","7.8","7.9","7.10"]},
- {year:7,checkpoint:"End of Summer",calculator:"Non-calculator",units:["7.10","7.11","7.12","7.13","7.14","7.15"]},
- {year:8,checkpoint:"Christmas",calculator:"Non-calculator",units:["8.1","8.2","8.3","8.5","8.6","8.7"]},
- {year:8,checkpoint:"End of Spring",calculator:"Calculator",units:["8.4","8.7","8.8","8.9","8.10","8.11"]},
- {year:8,checkpoint:"End of Summer",calculator:"Calculator",units:["8.11","8.12","8.13","8.14","8.15","8.16"]},
- {year:9,checkpoint:"Christmas",calculator:"Non-calculator",units:["9.1","9.2","9.3","9.4","9.5","9.6"]},
- {year:9,checkpoint:"End of Summer",calculator:"Calculator",units:["9.12","9.13","9.14","9.15","9.16","9.17"]}
+type Plan={year:Year;checkpoint:Checkpoint;calculator:KeySkillsCollection["calculator"];units:{unit:string;perLevel:number[][]}[]};
+const plans:Plan[]=[
+ {
+  "year": 7,
+  "checkpoint": "End of Spring",
+  "calculator": "Non-calculator",
+  "units": [
+   {
+    "unit": "7.2",
+    "perLevel": [
+     [
+      1,
+      3
+     ],
+     [
+      2,
+      6
+     ],
+     [
+      5,
+      8
+     ]
+    ]
+   },
+   {
+    "unit": "7.6",
+    "perLevel": [
+     [
+      1,
+      3
+     ],
+     [
+      2,
+      4
+     ],
+     [
+      5,
+      6
+     ]
+    ]
+   },
+   {
+    "unit": "7.7",
+    "perLevel": [
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      1,
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "7.8",
+    "perLevel": [
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "7.9",
+    "perLevel": [
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      1,
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "7.10",
+    "perLevel": [
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      3
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "year": 7,
+  "checkpoint": "End of Summer",
+  "calculator": "Non-calculator",
+  "units": [
+   {
+    "unit": "7.10",
+    "perLevel": [
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "7.11",
+    "perLevel": [
+     [
+      1,
+      3
+     ],
+     [
+      2,
+      4
+     ],
+     [
+      4,
+      5
+     ]
+    ]
+   },
+   {
+    "unit": "7.12",
+    "perLevel": [
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "7.13",
+    "perLevel": [
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   },
+   {
+    "unit": "7.14",
+    "perLevel": [
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "7.15",
+    "perLevel": [
+     [
+      1,
+      2
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      5,
+      6
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "year": 8,
+  "checkpoint": "Christmas",
+  "calculator": "Non-calculator",
+  "units": [
+   {
+    "unit": "8.1",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "8.2",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "8.3",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "8.5",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "8.6",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "8.7",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "year": 8,
+  "checkpoint": "End of Spring",
+  "calculator": "Calculator",
+  "units": [
+   {
+    "unit": "8.4",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ]
+    ]
+   },
+   {
+    "unit": "8.7",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "8.8",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "8.9",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      2
+     ]
+    ]
+   },
+   {
+    "unit": "8.10",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      4
+     ]
+    ]
+   },
+   {
+    "unit": "8.11",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "year": 8,
+  "checkpoint": "End of Summer",
+  "calculator": "Calculator",
+  "units": [
+   {
+    "unit": "8.11",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "8.12",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      4
+     ]
+    ]
+   },
+   {
+    "unit": "8.13",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "8.14",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      2
+     ]
+    ]
+   },
+   {
+    "unit": "8.15",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "8.16",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "year": 9,
+  "checkpoint": "Christmas",
+  "calculator": "Non-calculator",
+  "units": [
+   {
+    "unit": "9.1",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "9.2",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      4
+     ]
+    ]
+   },
+   {
+    "unit": "9.3",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "9.4",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      3
+     ],
+     [
+      5
+     ]
+    ]
+   },
+   {
+    "unit": "9.5",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "9.6",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      4
+     ],
+     [
+      5
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "year": 9,
+  "checkpoint": "End of Summer",
+  "calculator": "Calculator",
+  "units": [
+   {
+    "unit": "9.12",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "9.13",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "9.14",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      4
+     ]
+    ]
+   },
+   {
+    "unit": "9.15",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      2
+     ]
+    ]
+   },
+   {
+    "unit": "9.16",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "unit": "9.17",
+    "perLevel": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   }
+  ]
+ }
 ];
-const unitTopics=new Map([...year7Units,...year8Units,...year9Units].map(u=>[u.code,u.topic]));
-const phases=[...year7DepartmentMiniSteps,...year8DepartmentMiniSteps,...year9DepartmentMiniSteps];
+const phaseById=new Map([...year7DepartmentMiniSteps,...year8DepartmentMiniSteps,...year9DepartmentMiniSteps].map(p=>[p.id,p]));
+const y8Questions=[...year8OpeningQuestions,...year8RatioDepthQuestions,...year8FractionsCartesianDepthQuestions,...year8DeepPractice5to8,...year8DeepPractice9to12,...year8DeepPractice13to16,...year8FractionsQuestions,...year8CartesianQuestions,...year8Units5to7Questions,...year8Units8to10Questions,...year8Units11to13Questions,...year8Units14to16Questions];
 const levels:KS3Level[]=["Accessible","Developing","Challenge"];
 const checkpointSlug=(checkpoint:Checkpoint)=>checkpoint==="Christmas"?"christmas":checkpoint==="End of Spring"?"spring":"summer";
-const levelVerb:Record<KS3Level,string>={Accessible:"Core",Developing:"Apply",Challenge:"Reason with"};
-function makeCollection(plan:NewCheckpoint,difficulty:KS3Level):KeySkillsCollection{
+const genericSteps=new Set(["Recall","Apply","Reason","Calculate","Problem solving","One-step practice","Multi-step practice","Recognise","Identify","Find","Understand"]);
+function preciseTitle(phaseId:string,difficulty:KS3Level):string{
+ const phase=phaseById.get(phaseId);
+ if(!phase)throw new Error("Unknown KS3 curriculum phase: "+phaseId);
+ // Year 8 question steps provide more exact assessable actions than topic titles.
+ const y8=phaseId.startsWith("8.")?y8Questions.find(q=>{
+  const m=q.id.match(/^ks3-phase-8-(\d+)-(\d+)-\d+$/);
+  return q.difficulty===difficulty&&m&&`8.${m[1]}-p${m[2]}`===phaseId;
+ }):undefined;
+ const title=y8&&!genericSteps.has(y8.step)?y8.step:phase.intention;
+ return title.replace(/^To /i,"").replace(/\.$/,"").trim();
+}
+function makeCollection(plan:Plan,difficulty:KS3Level):KeySkillsCollection{
  const id=`y${plan.year}-${checkpointSlug(plan.checkpoint)}-${difficulty.toLowerCase()}`;
- const skills:KeySkill[]=plan.units.map((unit,index)=>{
-  const title=unitTopics.get(unit)??unit;
-  const phaseIds=phases.filter(p=>p.unit===unit).map(p=>p.id);
-  if(phaseIds.length===0)throw new Error(`Missing curriculum phases for ${unit}`);
-  return {id:`${id}-skill-${index+1}`,title:`${levelVerb[difficulty]} ${title.toLowerCase()}`,phaseIds};
- });
+ const tier=levels.indexOf(difficulty);
+ const skills:KeySkill[]=[];
+ for(const {unit,perLevel} of plan.units){
+  for(const phaseNumber of perLevel[tier]){
+   const phaseId=`${unit}-p${phaseNumber}`;
+   const title=preciseTitle(phaseId,difficulty);
+   skills.push({id:`${id}-skill-${skills.length+1}`,title,phaseIds:[phaseId]});
+  }
+ }
  return {id,year:plan.year,checkpoint:plan.checkpoint,calculator:plan.calculator,difficulty,skills};
 }
-export const expandedKeySkillsCollections:KeySkillsCollection[]=plans.flatMap(plan=>levels.map(level=>makeCollection(plan,level)));
+export const expandedKeySkillsCollections:KeySkillsCollection[]=plans.flatMap(p=>levels.map(l=>makeCollection(p,l)));
