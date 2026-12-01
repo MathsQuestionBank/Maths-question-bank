@@ -71,7 +71,8 @@ export const keySkillsCollections:KeySkillsCollection[]=[
  ])
 ];
 export const allKeySkillsCollections=[...keySkillsCollections,...expandedKeySkillsCollections];
-export const keySkillsForYear=(year:7|8|9)=>allKeySkillsCollections.filter(c=>c.year===year).sort((a,b)=>({"Christmas":0,"End of Spring":1,"End of Summer":2}[a.checkpoint]??3)-({"Christmas":0,"End of Spring":1,"End of Summer":2}[b.checkpoint]??3));
+const termOrder=(term:string)=>term==="Christmas"?0:term==="End of Spring"?1:term==="End of Summer"?2:3;
+export const keySkillsForYear=(year:7|8|9)=>allKeySkillsCollections.filter(c=>c.year===year).sort((a,b)=>termOrder(a.checkpoint)-termOrder(b.checkpoint));
 export function keySkillsQuestionIds<T extends {id:string;difficulty:KS3Level}>(
  collection:KeySkillsCollection,questions:readonly T[],phaseForId:(id:string)=>string|null,skillId?:string
 ):string[]{
