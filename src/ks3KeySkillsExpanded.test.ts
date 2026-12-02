@@ -68,7 +68,11 @@ describe("full differentiated KS3 Key Skills framework",()=>{
  });
  it("maps precise key skills to taught curriculum phases by each checkpoint",()=>{
   for(const c of allKeySkillsCollections){
-   expect(c.skills,c.id).toHaveLength(c.year===7&&c.checkpoint!=="Christmas"?12:6);
+   const expected=c.year===7&&c.checkpoint!=="Christmas"?12
+     :c.year===9&&c.checkpoint==="Christmas"?({Accessible:9,Developing:8,Challenge:8}[c.difficulty])
+     :c.year===9&&c.checkpoint==="End of Summer"?({Accessible:8,Developing:7,Challenge:9}[c.difficulty])
+     :6;
+   expect(c.skills,c.id).toHaveLength(expected);
    for(const skill of c.skills){
     expect(skill.phaseIds.length,c.id+" "+skill.title).toBeGreaterThan(0);
     expect(skill.title.trim().length,c.id+" meaningful skill title").toBeGreaterThan(5);
