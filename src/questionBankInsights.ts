@@ -1,4 +1,3 @@
-import {triangleTopicMemberships} from "./triangleTopics";
 import {canonicalInsightSkills,insightSkillRowKey,insightSkillMatchesText} from "./insightsSkills";
 import {weightedGradePerformance,validStudentGrade} from "./teacherQuestionStats";
 import type {BankQuestion} from "./questionData";
@@ -73,14 +72,14 @@ export function buildInsightsModel(all:BankQuestion[]){
   if(skill.reviewReason)reviewSkills.add(skill.id);
  }
  const readiness={records:records.length,questionImages:records.filter(q=>q.questionPath).length,markImages:records.filter(q=>q.markSchemePath).length,bothImages:records.filter(q=>q.questionPath&&q.markSchemePath).length,missingQuestion:records.filter(q=>!q.questionPath).length,missingMark:records.filter(q=>!q.markSchemePath).length,unavailableLinks:records.filter(q=>q.questionPath&&!q.questionUrl||q.markSchemePath&&!q.markSchemeUrl).length,incompleteMetadata:records.filter(q=>missingInsightMetadata(q).length).length,cropOutstanding:records.filter(q=>q.questionPath&&q.cropReview.question!=="approved"||q.markSchemePath&&q.cropReview.mark!=="approved").length,cropNeedsFix:records.filter(q=>q.questionPath&&q.cropReview.question==="needs-fix"||q.markSchemePath&&q.cropReview.mark==="needs-fix").length};
- return {records,groups,byPart,readiness,metadataIssues:[...metadataIssues].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])),excluded:all.length-records.length,skillMemberships,skillOriginals,reviewSkills,skillNames,skills:[...skillNames.values()].sort((a,b)=>a.localeCompare(b)),series:series.size,topics:[...new Set(records.flatMap(q=>[known(q.topic)?q.topic.trim():"Unmapped",...triangleTopicMemberships(q.skill)]))].sort(),boards:[...new Set(records.filter(q=>known(q.examBoard)).map(q=>q.examBoard!.trim()))].sort()};
+ return {records,groups,byPart,readiness,metadataIssues:[...metadataIssues].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])),excluded:all.length-records.length,skillMemberships,skillOriginals,reviewSkills,skillNames,skills:[...skillNames.values()].sort((a,b)=>a.localeCompare(b)),series:series.size,topics:[...new Set(records.map(q=>known(q.topic)?q.topic.trim():"Unmapped"))].sort(),boards:[...new Set(records.filter(q=>known(q.examBoard)).map(q=>q.examBoard!.trim()))].sort()};
 }
 export function skillCoverage(model:InsightsModel,filters:CoverageFilters=emptyCoverageFilters,thresholds:CoverageThresholds=defaultCoverageThresholds,sort:CoverageSort="least"):CoverageRow[]{
  const targetStudentGrade=validStudentGrade(Number(filters.targetGrade))?Number(filters.targetGrade):null;
  const buckets=new Map<string,{row:CoverageRow;groups:Set<InsightGroup>;records:Set<string>;originals:Set<string>;topics:Set<string>;tiers:Set<string>}>();
  for(const q of model.records){
   const tier=storedTier(q),topic=known(q.topic)?q.topic.trim():"Unmapped",calc=storedCalculator(q);
-  if(filters.tier!=="All"&&tier!==filters.tier||filters.topic!=="All"&&normal(topic)!==normal(filters.topic)&&!triangleTopicMemberships(q.skill).includes(filters.topic)||filters.calculator!=="All"&&calc!==filters.calculator||filters.board!=="All"&&normal(q.examBoard||"")!==normal(filters.board))continue;
+  if(filters.tier!=="All"&&tier!==filters.tier||filters.topic!=="All"&&normal(topic)!==normal(filters.topic)||filters.calculator!=="All"&&calc!==filters.calculator||filters.board!=="All"&&normal(q.examBoard||"")!==normal(filters.board))continue;
   const whole=model.byPart.get(q.id)!;
   if(targetStudentGrade!==null&&!matchesPerformanceBand(weightedGradePerformance(whole.group.parts,targetStudentGrade),filters.performanceBand))continue;
   for(const membership of model.skillMemberships.get(q.id)||[]){
@@ -88,7 +87,7 @@ export function skillCoverage(model:InsightsModel,filters:CoverageFilters=emptyC
    if(!insightSkillMatchesText({...membership,label:skill},filters.skill,model.skillOriginals.get(membership.id)))continue;
    const key=insightSkillRowKey(membership,topic,tier);
    if(!buckets.has(key))buckets.set(key,{row:{key,canonicalSkillId:membership.id,originalLabels:[],reviewReason:membership.reviewReason,topics:[],tiers:[],topic:"",skill,tier:"",targetStudentGrade,performanceBand:targetStudentGrade===null?"All":filters.performanceBand,withPerformance:0,missingPerformance:0,medianPercent:null,records:0,questions:0,available:0,usable:0,calculator:0,nonCalculator:0,unknownCalculator:0,status:"No coverage"},groups:new Set(),records:new Set(),originals:new Set(),topics:new Set(),tiers:new Set()});
-   const entry=buckets.get(key)!;entry.records.add(q.id);entry.groups.add(whole);entry.topics.add(topic);for(const tag of triangleTopicMemberships(q.skill))entry.topics.add(tag);entry.tiers.add(tier);
+   const entry=buckets.get(key)!;entry.records.add(q.id);entry.groups.add(whole);entry.topics.add(topic);entry.tiers.add(tier);
    for(const original of membership.originalLabels)entry.originals.add(original);
   }
  }

@@ -1,7 +1,6 @@
 import {calculateExamCrossover} from "./examCrossover";
 import {canonicalInsightSkills,insightSkillRowKey} from "./insightsSkills";
 import {calculateExamFrequency,type ExamPaper,type ExamQuestion} from "./examFrequency";
-import {triangleTopics,matchesTriangleTopic} from "./triangleTopics";
 import { BoundaryWorkbookExport } from "./BoundaryWorkbookExport";
 import { EstimatedGradeBoundaries } from "./EstimatedGradeBoundaries";
 import {parseNaturalSearch,removeSearchFilter,replaceSearchKeyword} from "./naturalSearch";
@@ -56,8 +55,8 @@ function pageFromPath(path:string,isOwner:boolean):Page {
 }
 
 type Question = BankQuestion;
-const groups=["Algebra","Geometry","Number","Probability","Ratio","Statistics",...triangleTopics];
-const matchesTopicTag=(q:BankQuestion,t:string)=>triangleTopics.some(topic=>topic===t)?matchesTriangleTopic(q.skill,t):q.tags.includes(t);
+const groups=["Algebra","Geometry","Number","Probability","Ratio","Statistics"];
+const matchesTopicTag=(q:BankQuestion,t:string)=>q.tags.includes(t);
 const navigation:{page:Page;label:string}[]=[{page:"bank",label:"KS4 Question Bank"},{page:"builder",label:"KS4 Assessment Builder"},{page:"saved",label:"KS4 Assessments"},{page:"ks3",label:"KS3 Resources"},{page:"ks3saved",label:"KS3 Worksheets"},{page:"further",label:"Further Maths"},{page:"statistics",label:"Statistics"},{page:"account",label:"Account"}];
 const tiles:{page:Page;icon:string;name:string;desc:string}[]=[
 {page:"bank",icon:"⌕",name:"Enhanced Skills Mapped Question Bank",desc:"Search GCSE questions by skill, topic, student-grade performance and assessment objective."},
