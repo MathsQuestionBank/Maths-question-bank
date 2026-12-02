@@ -154,3 +154,20 @@ test("intelligent frequency commands and Exam Trends agree on represented papers
  await expect(trends.getByRole("table")).toBeVisible();
  expect(counts().writes).toBe(0);
 });
+
+test("crossover Insights compares both tiers and calculator coverage",async({page})=>{
+ const counts=await openBracketFixture(page,true);
+ const section=page.locator('section[aria-labelledby="crossover-skills-title"]');
+ await expect(section.getByRole("heading",{name:"Crossover skills",exact:true})).toBeVisible();
+ const expected=(tier:string,code:RegExp)=>new Set([...rows,pending].filter(q=>q.exam_papers.tier===tier&&code.test(q.exam_papers.paper_code)).map(q=>q.paper_id)).size;
+ for(const [value,f,h] of [["All",/^[123]F$/i,/^[123]H$/i],["Non-calculator",/^1F$/i,/^1H$/i],["Calculator",/^[23]F$/i,/^[23]H$/i]] as const){
+  await section.getByLabel("Crossover paper type").selectOption(value);
+  await expect(section.getByRole("status")).toContainText(expected("Foundation",f)+" Foundation papers · "+expected("Higher",h)+" Higher papers");
+ }
+ await section.getByLabel("Crossover paper type").selectOption("All");
+ await section.getByLabel("Show crossover skills").selectOption("25");
+ await expect(section.getByRole("table")).toBeVisible();
+ expect(await section.locator("tbody tr").count()).toBeLessThanOrEqual(25);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ expect(counts().writes).toBe(0);
+});
