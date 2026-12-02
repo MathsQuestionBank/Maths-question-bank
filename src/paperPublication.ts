@@ -28,5 +28,5 @@ export const preparePublication=(drafts:QuestionDraft[])=>{
 export const exportMappedParts=(draft:QuestionDraft)=>draft.parts.map(p=>({
  id:p.id,question:p.question,marks:p.marks,ao:p.ao,topic:p.topic,
  skill:p.skills,tags:[...new Set(p.strands.split(/[;,]/).map(t=>t.trim()).filter(Boolean).concat(p.topic))],
- spec:p.spec,grade_percent:Object.fromEntries([1,2,3,4,5].map(n=>[String(n),p.gradePercent[n]??null]))
+ spec:p.spec,grade_percent:Object.fromEntries([1,2,3,4,5,6,7,8,9].map(n=>[String(n),p.gradePercent[n]??null]))
 }));

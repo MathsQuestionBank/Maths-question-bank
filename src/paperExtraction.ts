@@ -84,7 +84,10 @@ export function makeReviewDrafts(rows:MappingRow[],questionLines:TextLine[],mark
  }
  const nums=[...groups.keys()].sort((a,b)=>a-b);
  const questionAnchors=findQuestionAnchors(questionLines,nums);
- const markAnchors=findQuestionAnchors(markSchemeStartPage===null?[]:markLines.filter(line=>line.page>=markSchemeStartPage),nums);
+ // Pearson mark-table question labels occupy the first column. A wider gutter
+ // also admits leading numerals in the answer column (for example 3 × 5 × 7),
+ // which can prematurely end the previous question's marking crop.
+ const markAnchors=findQuestionAnchors(markSchemeStartPage===null?[]:markLines.filter(line=>line.page>=markSchemeStartPage&&line.left<=.16),nums);
  return nums.map((number,index)=>{
   const q=questionAnchors.get(number),m=markAnchors.get(number);
   const nextQ=nums.slice(index+1).map(n=>questionAnchors.get(n)).find(Boolean);

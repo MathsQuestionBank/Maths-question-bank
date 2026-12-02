@@ -40,6 +40,18 @@ describe("staged question extraction proposals",()=>{
   const d=makeReviewDrafts([row("Q01",1)],[],guidance)[0];
   expect(d.markDetected).toBe(false);
  });
+ it("does not treat an answer-column factor as the next question",()=>{
+  const paper:TextLine[]=[{page:2,top:.2,left:.09,text:"2 Factorise"},{page:2,top:.5,left:.09,text:"3 Solve"}];
+  const scheme:TextLine[]=[
+   {page:6,top:.13,left:.09,text:"Question Answer Mark Mark scheme Additional guidance"},
+   {page:6,top:.24,left:.095,text:"2 2 × 2 × 3 M1"},
+   {page:6,top:.27,left:.187,text:"3 × 5 × 7 3 marks only"},
+   {page:6,top:.62,left:.096,text:"3 x = 4 B1"}
+  ];
+  const drafts=makeReviewDrafts([row("Q02",2),row("Q03",1)],paper,scheme);
+  expect(drafts[0].mark.bottom).toBeCloseTo(.598);
+  expect(drafts[1].mark.top).toBeCloseTo(.602);
+ });
  it("recovers missing Q5 from the printed total-for-question line on the page before Q6",()=>{
   const paper:TextLine[]=[
    {page:2,top:.46,left:.08,text:"4 Write down a factor of 60"},

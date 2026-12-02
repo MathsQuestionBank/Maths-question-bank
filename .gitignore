@@ -13,3 +13,5 @@ public/ocr/
 private-audit-exports/
 multipart-audit-*.zip
 multipart-audit-*/
+staging/edexcel-2025-2026/
+tmp/edexcel-source-inventory.json
