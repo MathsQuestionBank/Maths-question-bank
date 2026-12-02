@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {convertToShadowAssessment,shadowIsReady} from "./shadowAssessments";
+import {convertToShadowAssessment,shadowIsReady,shadowOptionsForOriginal} from "./shadowAssessments";
 import type {BankQuestion} from "./questionData";
 const q=(id:string,sourceId:string,opts:Partial<BankQuestion>={}):BankQuestion=>({
  id,sourceId,questionNumber:sourceId.split("_").pop(),topic:"Algebra",skill:"Solving",tier:"Higher",
@@ -27,4 +27,17 @@ describe("shadow assessment conversion",()=>{
   expect(shadowIsReady(q("s","SHADOW",{shadowPaperId:"set",shadowOfQuestionId:"a",shadowSet:"Set 1",shadowStatus:"awaiting-review"}))).toBe(false);
   expect(shadowIsReady(shadowA)).toBe(true);
  });
+});
+
+it("indexes shadow options per immutable catalogue and refreshes when review status changes",()=>{
+ const original=q("o","2022_2H_Q1");
+ const first=q("s1","SHADOW_1",{shadowPaperId:"one",shadowOfQuestionId:"o",shadowSet:"Set 1",shadowStatus:"reviewed"});
+ const second=q("s2","SHADOW_2",{shadowPaperId:"two",shadowOfQuestionId:"o",shadowSet:"Set 2",shadowStatus:"awaiting-review"});
+ const catalogue=[original,second,first];
+ expect(shadowOptionsForOriginal(catalogue,"o")).toEqual([first]);
+ shadowOptionsForOriginal(catalogue,"o").pop();
+ expect(shadowOptionsForOriginal(catalogue,"o")).toEqual([first]);
+ const updated={...second,shadowStatus:"reviewed"};
+ expect(shadowOptionsForOriginal([original,updated,first],"o")).toEqual([first,updated]);
+ expect(shadowOptionsForOriginal(catalogue,"unknown")).toEqual([]);
 });
