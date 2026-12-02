@@ -10,6 +10,7 @@ import KS3QuestionExtractionReview from "./KS3QuestionExtractionReview";
 import { year7OriginalQuestions, year7Units, type KS3Level } from "./ks3OriginalYear7Questions";
 import {keySkillsForYear,keySkillsQuestionIds,weeklyKeySkillsIds} from "./ks3KeySkills";
 import {year7KeySkillsQuestions,year7KeySkillsPhaseId} from "./ks3Year7KeySkillsQuestions";
+import {ks3KeySkillsDepthQuestions,ks3KeySkillsDepthPhaseId} from "./ks3KeySkillsDepthQuestions";
 import { year7ReasoningExpansion } from "./ks3Year7ReasoningExpansion";
 import { year7StepPacks, stepPackPhaseId } from "./ks3Year7StepPacks";
 import { year7EqualityFdpPacks, equalityFdpPackPhaseId } from "./ks3Year7EqualityFdpPacks";
@@ -57,8 +58,8 @@ const allYear7Questions = [...year7OriginalQuestions, ...year7ReasoningExpansion
   ...year7Units11to15Packs.map(q=>({...q,topic:topicLookup.get(q.unit)??q.unit}))];
 const allYear8Questions=[...year8OpeningQuestions,...year8RatioDepthQuestions,...year8FractionsCartesianDepthQuestions,...year8DeepPractice5to8,...year8DeepPractice9to12,...year8DeepPractice13to16,...year8FractionsQuestions,...year8CartesianQuestions,...year8Units5to7Questions,...year8Units8to10Questions,...year8Units11to13Questions,...year8Units14to16Questions];
 const allYear9Questions=[...year9StraightLineQuestions,...year9Pack2,...year9Pack3,...year9Pack4,...year9Pack5,...year9Pack6,...year9Pack7,...year9Pack8,...year9Pack9,...year9Pack10,...year9Pack11,...year9Pack12,...year9Pack13,...year9Pack14,...year9Pack15,...year9Pack16,...year9Pack17];
-const allQuestions=[...allYear7Questions,...allYear8Questions,...allYear9Questions];
-const questionPhaseId=(id:string)=>year7KeySkillsPhaseId(id)??year9QuestionPhaseId(id)??year8QuestionPhaseId(id)??miniStepForQuestionId(id)??stepPackPhaseId(id)??equalityFdpPackPhaseId(id)??units6to10PhaseId(id)??units11to15PhaseId(id);
+const allQuestions=[...allYear7Questions,...allYear8Questions,...allYear9Questions,...ks3KeySkillsDepthQuestions];
+const questionPhaseId=(id:string)=>ks3KeySkillsDepthPhaseId(id)??year7KeySkillsPhaseId(id)??year9QuestionPhaseId(id)??year8QuestionPhaseId(id)??miniStepForQuestionId(id)??stepPackPhaseId(id)??equalityFdpPackPhaseId(id)??units6to10PhaseId(id)??units11to15PhaseId(id);
 const allPhases=[...year7DepartmentMiniSteps,...year8DepartmentMiniSteps,...year9DepartmentMiniSteps];
 
 const levels: KS3Level[] = ["Accessible", "Developing", "Challenge"];
