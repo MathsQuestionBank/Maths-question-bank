@@ -37,7 +37,7 @@ jobs:
       - uses: actions/setup-node@v4
         if: steps.scope.outputs.app == 'true'
         with:
-          node-version: '20'
+          node-version: '22'
           cache: npm
       - run: npm ci
         if: steps.scope.outputs.app == 'true'
