@@ -6,22 +6,42 @@ import { supabase } from "./supabase";
 export type BankQuestion = { boundaryPerformance?:BoundaryPerformance; numberingPositions?:Partial<Record<"question"|"mark",AutomaticNumberingLayout>>; id:string; paperId?:string; topic:string; skill:string; tier:"Foundation"|"Higher"; sourceTier?:string;sourceCalculator?:boolean; examBoard?:string; qualification?:string; paperCode?:string; questionNumber?:string; shadowPaperId?:string;shadowOfQuestionId?:string;shadowSet?:string;shadowStatus?:string;questionPath?:string;markSchemePath?:string; /** Legacy metadata.grade retained for compatibility; not an intrinsic question grade. */ grade:number; marks:number; calculator:boolean; series:string; ao:string; challenge:string; prompt:string; answer:string; tags:string[]; sourceId?:string; meanPct?:number; /** g1–g9: average % available marks for students achieving each final GCSE grade. */ gradePerformance:Record<number,number|null>; originalContent?:boolean; imagePending?:boolean; questionUrl?:string; markSchemeUrl?:string; imageCrops:{question:Crop;mark:Crop}; cropReview:{question:string;mark:string} };
 type Row = { id:string; paper_id?:string|null; question_number?:string|null; shadow_paper_id?:string|null; shadow_of_question_id?:string|null; shadow_papers?:{shadow_set:string;status:string}|null; topic:string|null; skill:string|null; assessment_objective:string|null; marks:number|null; metadata:Record<string,unknown>; question_storage_path?:string|null; mark_scheme_storage_path?:string|null; exam_papers?:{qualification?:string|null;exam_board:string;series:string;paper_code:string;tier:string|null}|null };
 const str=(v:unknown, fallback="")=>typeof v==="string"?v:fallback;
-export async function loadBankQuestions(onImageUrls?: (questions:BankQuestion[])=>void,imageUrlLifetimeSeconds=3600):Promise<BankQuestion[]> {
+export async function loadBankQuestions(onImageUrls?: (questions:BankQuestion[])=>void,imageUrlLifetimeSeconds=3600,onFirstPage?: (questions:BankQuestion[])=>void):Promise<BankQuestion[]> {
  const {data:{session},error:sessionError}=await supabase.auth.getSession();
  if(sessionError)throw new Error("Authentication unavailable: "+sessionError.message);
  if(!session)throw new Error("Your session is not ready. Please sign in again.");
- const rows:Row[]=[];
- for(let offset=0;;offset+=1000){
-  const {data,error}=await supabase.from("questions").select("id,paper_id,question_number,shadow_paper_id,shadow_of_question_id,shadow_papers(shadow_set,status),topic,skill,assessment_objective,marks,metadata,question_storage_path,mark_scheme_storage_path,exam_papers(exam_board,qualification,series,paper_code,tier)").order("created_at",{ascending:false}).order("id",{ascending:true}).range(offset,offset+999);
-  if(error)throw new Error(`Supabase question query failed: ${error.message} (${error.code})`);
-  const page=(data||[]) as unknown as Row[];rows.push(...page);
-  if(page.length<1000)break;
- }
- const mapRows=(signed:Map<string,string>):BankQuestion[]=>rows.map(r=>{const m=reconcileLegacyImageMetadata(r.metadata||{},r.question_storage_path,r.mark_scheme_storage_path);const originalContent=m.content_rights==="original"&&m.demo===true&&!r.question_storage_path&&!r.mark_scheme_storage_path;return {
+ const mapRows=(rows:Row[],signed:Map<string,string>):BankQuestion[]=>rows.map(r=>{const m=reconcileLegacyImageMetadata(r.metadata||{},r.question_storage_path,r.mark_scheme_storage_path);const originalContent=m.content_rights==="original"&&m.demo===true&&!r.question_storage_path&&!r.mark_scheme_storage_path;return {
  boundaryPerformance:readBoundaryPerformance(m.boundary_performance_v1),numberingPositions:m.numbering_positions&&typeof m.numbering_positions==="object"?m.numbering_positions as Partial<Record<"question"|"mark",AutomaticNumberingLayout>>:undefined,id:r.id,paperId:r.paper_id||undefined,topic:r.topic||"Unmapped",skill:r.skill||"Unmapped",tier:(r.exam_papers?.tier==="Foundation"||m.tier==="Foundation"?"Foundation":"Higher"),sourceTier:str(r.exam_papers?.tier,str(m.tier))||undefined,sourceCalculator:typeof m.calculator==="boolean"?m.calculator:undefined,examBoard:str(r.exam_papers?.exam_board,str(m.exam_board)),qualification:r.exam_papers?.qualification||undefined,paperCode:str(r.exam_papers?.paper_code,str(m.paper)),questionNumber:str(r.question_number,str(m.question)),shadowPaperId:r.shadow_paper_id||undefined,shadowOfQuestionId:r.shadow_of_question_id||undefined,shadowSet:r.shadow_papers?.shadow_set,shadowStatus:r.shadow_papers?.status,questionPath:r.question_storage_path||undefined,markSchemePath:r.mark_scheme_storage_path||undefined,grade:Number(m.grade)||0,marks:r.marks||0,calculator:m.calculator===true,series:str(r.exam_papers?.series,str(m.series,"Unspecified")),ao:r.assessment_objective||str(m.ao,"Unmapped"),challenge:str(m.challenge,"Standard"),prompt:str(m.prompt,"Question image not yet uploaded — metadata only"),answer:str(m.answer,"Mark scheme pending"),tags:Array.isArray(m.tags)?m.tags.filter((t):t is string=>typeof t==="string"):[],sourceId:str(m.id),meanPct:typeof m.mean_pct==="number"?m.mean_pct:undefined,gradePerformance:Object.fromEntries([1,2,3,4,5,6,7,8,9].map(n=>[n,typeof m["g"+n]==="number"?m["g"+n]:null])) as Record<number,number|null>,originalContent,imagePending:!r.question_storage_path&&!originalContent,questionUrl:r.question_storage_path?signed.get(r.question_storage_path):undefined,markSchemeUrl:r.mark_scheme_storage_path?signed.get(r.mark_scheme_storage_path):undefined,imageCrops:{question:validCrop((m.image_crops as Record<string,unknown>|undefined)?.question),mark:validCrop((m.image_crops as Record<string,unknown>|undefined)?.mark)},cropReview:{question:str((m.crop_review as Record<string,unknown>|undefined)?.question,"unreviewed"),mark:str((m.crop_review as Record<string,unknown>|undefined)?.mark,"unreviewed")}
  };});
  // Render metadata immediately. Image signing must not block the question bank results.
- const questions=mapRows(new Map());
+ const started=performance.now();
+ const rows:Row[]=[];
+ const fetchPage=async(offset:number)=>{
+  const {data,error}=await supabase.from("questions").select("id,paper_id,question_number,shadow_paper_id,shadow_of_question_id,shadow_papers(shadow_set,status),topic,skill,assessment_objective,marks,metadata,question_storage_path,mark_scheme_storage_path,exam_papers(exam_board,qualification,series,paper_code,tier)").order("created_at",{ascending:false}).order("id",{ascending:true}).range(offset,offset+999);
+  if(error)throw new Error(`Supabase question query failed: ${error.message} (${error.code})`);
+  return (data||[]) as unknown as Row[];
+ };
+ const first=await fetchPage(0);
+ rows.push(...first);
+ if(first.length===1000&&onFirstPage){
+  onFirstPage(mapRows(first,new Map()));
+  console.info("[MQB startup] First catalogue page",Math.round(performance.now()-started),"ms");
+ }
+ if(first.length===1000){
+  if(onFirstPage){
+   // Bounded concurrency, ordered assembly; do not infer completeness until a short page.
+   for(let offset=1000;;offset+=2000){
+    const pages=await Promise.all([fetchPage(offset),fetchPage(offset+1000)]);
+    let complete=false;
+    for(const page of pages){rows.push(...page);if(page.length<1000){complete=true;break;}}
+    if(complete)break;
+   }
+  }else{
+   for(let offset=1000;;offset+=1000){const page=await fetchPage(offset);rows.push(...page);if(page.length<1000)break;}
+  }
+ }
+ const questions=mapRows(rows,new Map());
+ console.info("[MQB startup] Complete catalogue",questions.length,"records",Math.round(performance.now()-started),"ms");
  if(onImageUrls&&rows.length){
   const paths=[...new Set(rows.flatMap(r=>[r.question_storage_path,r.mark_scheme_storage_path].filter((p):p is string=>!!p)))];
   void (async()=>{

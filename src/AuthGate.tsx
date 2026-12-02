@@ -50,13 +50,25 @@ export default function AuthGate({children}:{children:ReactNode}){
   const linkType=new URLSearchParams(window.location.hash.slice(1)).get("type");
   let setup=linkType==="invite"||linkType==="recovery";
   if(setup)setStatus("setup");
+  let inFlight=false;
+  let rerun=false;
   const check=async()=>{
+   if(!active||setup)return;
+   if(inFlight){rerun=true;return;}
+   inFlight=true;
+   const started=performance.now();
+   try{
    const {data:{user}}=await supabase.auth.getUser();
    if(!active||setup)return;
    if(!user){setStatus("signed-out");return;}
    const {data,error}=await supabase.from("profiles").select("role,approved").eq("user_id",user.id).maybeSingle();
    if(!active||setup)return;
    setStatus(!error&&data?.approved===true?(data.role==="owner"?"owner":data.role==="member"?"teacher":"pending"):"pending");
+   }finally{
+    inFlight=false;
+    console.info("[MQB startup] Account verification",Math.round(performance.now()-started),"ms");
+    if(rerun&&active&&!setup){rerun=false;void check();}
+   }
   };
   void check();
   // Approval and revocation are enforced by RLS immediately. Check active sessions
@@ -66,7 +78,7 @@ export default function AuthGate({children}:{children:ReactNode}){
   document.addEventListener("visibilitychange",onVisible);
   const {data:{subscription}}=supabase.auth.onAuthStateChange((event)=>{
    if(event==="PASSWORD_RECOVERY"){setup=true;setMessage("");setStatus("setup");return;}
-   if(!setup)window.setTimeout(()=>{if(active)void check();},0);
+   if(event!=="INITIAL_SESSION"&&!setup)window.setTimeout(()=>{if(active)void check();},0);
   });
   return()=>{active=false;window.clearInterval(timer);document.removeEventListener("visibilitychange",onVisible);subscription.unsubscribe()};
  },[]);
