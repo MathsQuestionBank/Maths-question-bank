@@ -10,7 +10,7 @@ import {keySkillsForYear,keySkillsQuestionIds} from "./ks3KeySkills";
 const phases=["9.3-p2","9.4-p5","9.6-p3","9.12-p2","9.14-p1","9.17-p2"];
 const levels=["Accessible","Developing","Challenge"];
 const previous=[...year9Pack3,...year9Pack4,...year9Pack6,...year9Pack12,...year9Pack14,...year9Pack17];
-const phaseOf=(id:string)=>year9KeySkillsDepthPhaseId(id)??(id.match(/^ks3-phase-9-(\\d+)-(\\d+)-\\d+$/)?id.replace(/^ks3-phase-9-(\\d+)-(\\d+)-\\d+$/,"9.$1-p$2"):null);
+const phaseOf=(id:string)=>year9KeySkillsDepthPhaseId(id)??(id.match(/^ks3-phase-9-(\d+)-(\d+)-\d+$/)?id.replace(/^ks3-phase-9-(\d+)-(\d+)-\d+$/,"9.$1-p$2"):null);
 describe("Year 9 Key Skills depth pack 2",()=>{
  it("has 36 unique original questions, two per phase and difficulty",()=>{
   expect(year9KeySkillsDepthQuestions).toHaveLength(36);
