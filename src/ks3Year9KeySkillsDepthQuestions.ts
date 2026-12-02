@@ -196,7 +196,7 @@ const seeds:Seed[]=[
     "difficulty": "Accessible",
     "marks": 2,
     "prompt": "Find the lowest common multiple of 6 and 9.",
-    "solution": "18.",
+    "solution": "LCM = 18. Multiples of 6: 6, 12, 18; multiples of 9: 9, 18.",
     "scaffold": "Write multiples of both numbers until you find the first common one.",
     "rights": "original",
     "phaseId": "9.6-p3"
