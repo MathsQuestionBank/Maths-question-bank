@@ -3,8 +3,8 @@ import type {KS3Question} from "./ks3OriginalYear7Questions";
 import type {Year8Question} from "./ks3Year8OpeningQuestions";
 import type {Year9Question} from "./ks3Year9StraightLineQuestions";
 
-/** 36 original, differentiated questions covering six specifically audited KS3
- * retrieval skills (two new questions at each of three levels per skill).
+/** 42 original, differentiated questions covering six specifically audited KS3
+ * retrieval skills (two or three new questions at each of three levels per skill).
  * All solutions are supplied; no published paper questions are reproduced.
  */
 export type KeySkillsDepthQuestion=KS3Question|Year8Question|Year9Question;
@@ -513,6 +513,90 @@ const seeds:Seed[]=[
     "scaffold": "The sale price corresponds to 90% of the original.",
     "rights": "original",
     "phaseId": "9.7-p2"
+  },
+  {
+    "id": "ks3-key-depth-2026-37",
+    "year": 7,
+    "unit": "7.8",
+    "topic": "Fractions and percentages of amounts",
+    "step": "Find one third",
+    "difficulty": "Accessible",
+    "marks": 2,
+    "prompt": "Find 1/3 of 27.",
+    "solution": "9.",
+    "scaffold": "Divide 27 by 3.",
+    "rights": "original",
+    "phaseId": "7.8-p1"
+  },
+  {
+    "id": "ks3-key-depth-2026-38",
+    "year": 7,
+    "unit": "7.8",
+    "topic": "Fractions and percentages of amounts",
+    "step": "Fraction of a set of objects",
+    "difficulty": "Developing",
+    "marks": 3,
+    "prompt": "Find 7/9 of 81 counters.",
+    "solution": "63 counters.",
+    "scaffold": "First calculate 81 ÷ 9.",
+    "rights": "original",
+    "phaseId": "7.8-p1"
+  },
+  {
+    "id": "ks3-key-depth-2026-39",
+    "year": 7,
+    "unit": "7.8",
+    "topic": "Fractions and percentages of amounts",
+    "step": "Recover a total from a fraction",
+    "difficulty": "Challenge",
+    "marks": 4,
+    "prompt": "Four sevenths of a sum of money is £36. Find the full amount.",
+    "solution": "£63. One seventh is £9, so seven sevenths is £63.",
+    "scaffold": "Divide the known amount by four, then multiply by seven.",
+    "rights": "original",
+    "phaseId": "7.8-p1"
+  },
+  {
+    "id": "ks3-key-depth-2026-40",
+    "year": 7,
+    "unit": "7.9",
+    "topic": "Directed number",
+    "step": "Add a positive to a negative",
+    "difficulty": "Accessible",
+    "marks": 2,
+    "prompt": "Calculate −7 + 12.",
+    "solution": "5.",
+    "scaffold": "Move twelve places to the right from −7 on a number line.",
+    "rights": "original",
+    "phaseId": "7.9-p2"
+  },
+  {
+    "id": "ks3-key-depth-2026-41",
+    "year": 7,
+    "unit": "7.9",
+    "topic": "Directed number",
+    "step": "Calculate a negative product",
+    "difficulty": "Developing",
+    "marks": 3,
+    "prompt": "Calculate (−5) × 3 − 4.",
+    "solution": "−19.",
+    "scaffold": "Multiply first to get −15, then subtract four.",
+    "rights": "original",
+    "phaseId": "7.9-p2"
+  },
+  {
+    "id": "ks3-key-depth-2026-42",
+    "year": 7,
+    "unit": "7.9",
+    "topic": "Directed number",
+    "step": "Combine signed division and addition",
+    "difficulty": "Challenge",
+    "marks": 4,
+    "prompt": "Calculate (−18) ÷ (−3) + (−11).",
+    "solution": "−5. The quotient is +6, so 6 − 11 = −5.",
+    "scaffold": "Dividing two negatives gives a positive answer.",
+    "rights": "original",
+    "phaseId": "7.9-p2"
   }
 ];
 export const ks3KeySkillsDepthQuestions:KeySkillsDepthQuestion[]=seeds.map(({phaseId,...question})=>question as KeySkillsDepthQuestion);
