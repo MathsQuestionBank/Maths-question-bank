@@ -7,7 +7,7 @@ import {year8OpeningQuestions} from "./ks3Year8OpeningQuestions";
 import {year8DeepPractice9to12} from "./ks3Year8DeepPractice9to12";
 import {year9Pack2} from "./ks3Year9Pack2";
 import {year9Pack7} from "./ks3Year9Pack7";
-import {allKeySkillsCollections,keySkillsQuestionIds,weeklyKeySkillsIds} from "./ks3KeySkills";
+import {allKeySkillsCollections,keySkillsQuestionIds} from "./ks3KeySkills";
 
 const auditedPhases=["7.8-p1","7.9-p2","8.1-p2","8.10-p2","9.2-p1","9.7-p2"];
 const levelNames=["Accessible","Developing","Challenge"];
@@ -15,13 +15,13 @@ const previous=[...year7MiniStepQuestions,...year7Units6to10Packs,...year8Openin
 const all=[...previous,...ks3KeySkillsDepthQuestions];
 const phaseFor=(id:string)=>ks3KeySkillsDepthPhaseId(id)??miniStepForQuestionId(id)??units6to10PhaseId(id)??year8QuestionPhaseId(id)??(id.match(/^ks3-phase-9-(\d+)-(\d+)-\d+$/)?id.replace(/^ks3-phase-9-(\d+)-(\d+)-\d+$/,"9.$1-p$2"):null);
 describe("KS3 Key Skills depth question bank",()=>{
- it("adds 36 unique original questions in the correct phases and difficulty levels",()=>{
-  expect(ks3KeySkillsDepthQuestions).toHaveLength(36);
-  expect(new Set(ks3KeySkillsDepthQuestions.map(q=>q.id)).size).toBe(36);
+ it("adds 42 unique original questions in the correct phases and difficulty levels",()=>{
+  expect(ks3KeySkillsDepthQuestions).toHaveLength(42);
+  expect(new Set(ks3KeySkillsDepthQuestions.map(q=>q.id)).size).toBe(42);
   expect(new Set(ks3KeySkillsDepthQuestions.map(q=>q.prompt.toLowerCase().trim())).size).toBe(36);
   for(const phase of auditedPhases)for(const level of levelNames){
    const questions=ks3KeySkillsDepthQuestions.filter(q=>ks3KeySkillsDepthPhaseId(q.id)===phase&&q.difficulty===level);
-   expect(questions.length,phase+" "+level).toBe(2);
+   expect(questions.length,phase+" "+level).toBe(phase.startsWith("7.")?3:2);
    expect(questions.every(q=>q.prompt&&q.solution&&q.scaffold&&q.rights==="original")).toBe(true);
   }
  });
