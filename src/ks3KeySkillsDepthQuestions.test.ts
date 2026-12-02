@@ -43,6 +43,7 @@ describe("KS3 Key Skills depth question bank",()=>{
       const ids=keySkillsQuestionIds(collection,all,phaseFor,skill.id);
       expect(ids.some(id=>id.startsWith("ks3-key-depth-2026-")),collection.id+" "+skill.id).toBe(true);
     }
+   }
   }
  });
  it("protects representative mathematical answer keys from regressions",()=>{
