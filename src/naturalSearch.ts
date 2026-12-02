@@ -1,7 +1,8 @@
 // Explicit, deterministic search modifiers. No inferred difficulty or database writes.
-export type SearchFilterKey="tier"|"calc"|"grade"|"ao"|"marks"|"series"|"paper"|"frequency";
+export type SearchFilterKey="tier"|"calc"|"grade"|"ao"|"marks"|"series"|"paper"|"frequency"|"crossover";
 export type SearchFilter={key:SearchFilterKey;value:string;label:string;start:number;end:number};
 const rules:{key:SearchFilterKey;pattern:RegExp;value:(m:RegExpMatchArray)=>string;label?:(v:string)=>string}[]=[
+ {key:"crossover",pattern:/\bcross[\s-]*over(?:\s+skills?)?\b/gi,value:()=>"shared",label:()=>"Crossover skills"},
  {key:"frequency",pattern:/\b(?:most[\s-]+frequent|most[\s-]+common|frequently[\s-]+tested)\b/gi,value:()=>"most-frequent",label:()=>"Most frequent"},
  {key:"tier",pattern:/\b(foundation|higher)(?:\s+tier)?\b/gi,value:m=>m[1][0].toUpperCase()+m[1].slice(1).toLowerCase()},
  {key:"calc",pattern:/\b(non[\s-]*calc(?:ulator)?|no\s+calculator|calculator(?:\s+allowed)?|calc)\b/gi,value:m=>/^(non|no)/i.test(m[0])?"Non-calculator":"Calculator"},
@@ -27,7 +28,7 @@ export function parseNaturalSearch(query:string){
  let keyword=query;for(const f of [...filters].reverse())keyword=keyword.slice(0,f.start)+" "+keyword.slice(f.end);
  const values=Object.fromEntries(filters.map(f=>[f.key,f.value])) as Partial<Record<SearchFilterKey,string>>;
  keyword=keyword.replace(/\s+/g," ").trim();
- if(values.frequency&&/^(?:skills?|questions?)$/i.test(keyword))keyword="";
+ if((values.frequency||values.crossover)&&/^(?:skills?|questions?)$/i.test(keyword))keyword="";
  return {keyword,filters,values,conflicts};
 }
 export function removeSearchFilter(query:string,key:SearchFilterKey){
