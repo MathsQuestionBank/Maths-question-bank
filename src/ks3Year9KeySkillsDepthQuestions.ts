@@ -489,8 +489,8 @@ const seeds:Seed[]=[
     "step": "Recover a frequency from a mean",
     "difficulty": "Challenge",
     "marks": 4,
-    "prompt": "Values 1, 3 and 7 occur 2, x and 2 times. The mean is 4. Find x.",
-    "solution": "(2 + 3x + 14)/(4 + x) = 4; 16 + 3x = 16 + 4x; x = 0.",
+    "prompt": "Values 1, 3 and 7 occur 2, x and 2 times. The mean is 3.5. Find x.",
+    "solution": "(2 + 3x + 14)/(4 + x) = 3.5; 16 + 3x = 14 + 3.5x; x = 4.",
     "scaffold": "Form an equation using total score ÷ total frequency = 4.",
     "rights": "original",
     "phaseId": "9.17-p2"
