@@ -340,12 +340,18 @@ const frequencyRankById=useMemo(()=>{
  return result;
 },[questions,questionSkillIndex,frequencyRanks]);
 const frequencyRank=(q:Question)=>frequencyRankById.get(q.id);
-const keywordScores=useMemo(()=>{
+const keywordScore=useMemo(()=>{
  const scores=new Map<string,number>();
- if(natural.keyword.trim())for(const q of questions)scores.set(q.id,questionKeywordScore(q,natural.keyword,questionSkillIndex));
- return scores;
+ const keyword=natural.keyword;
+ return (q:Question)=>{
+  if(!keyword.trim())return 1;
+  const existing=scores.get(q.id);
+  if(existing!==undefined)return existing;
+  const score=questionKeywordScore(q,keyword,questionSkillIndex);
+  scores.set(q.id,score);
+  return score;
+ };
 },[questions,natural.keyword,questionSkillIndex]);
-const keywordScore=(q:Question)=>natural.keyword.trim()?(keywordScores.get(q.id)??0):1;
 const filtered=useMemo(()=>questions.filter(q=>
  (versionFilter==="All versions"||(versionFilter==="Original questions"?!q.shadowPaperId:shadowIsReady(q)))
  &&(effectiveTier==="All"||q.tier===effectiveTier)
@@ -377,7 +383,7 @@ const filtered=useMemo(()=>questions.filter(q=>
   if(sort==="Original paper question: lowest first")return compareOriginalQuestionNumber(a,b);
   if(sort==="Original paper question: highest first")return compareOriginalQuestionNumber(a,b,true);
  return a.topic.localeCompare(b.topic);
-}),[questions,questionSkillIndex,tier,topic,skill,ao,grade,challenge,series,calc,paperNumber,versionFilter,tags,match,query,sort,frequencyRankById,keywordScores]);
+}),[questions,questionSkillIndex,tier,topic,skill,ao,grade,challenge,series,calc,paperNumber,versionFilter,tags,match,query,sort,frequencyRankById,keywordScore]);
 const [resultPage,setResultPage]=useState(1);
 const resultPageSize=25;
 const resultPageCount=Math.max(1,Math.ceil(filtered.length/resultPageSize));
