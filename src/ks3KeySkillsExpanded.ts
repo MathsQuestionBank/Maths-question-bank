@@ -727,6 +727,21 @@ function makeCollection(plan:Plan,difficulty:KS3Level):KeySkillsCollection{
    skills.push({id:`${id}-skill-${skills.length+1}`,title,phaseIds:[phaseId]});
   }
  }
+ // Keep existing stable skill IDs, then append explicitly audited Year 9
+ // retrieval skills that previously appeared only in other difficulty levels.
+ if(plan.year===9&&(plan.checkpoint==="Christmas"||plan.checkpoint==="End of Summer")){
+  const extra=plan.checkpoint==="Christmas"
+   ? ["9.3-p2","9.4-p5","9.6-p3"]
+   : ["9.12-p2","9.14-p1","9.17-p2"];
+  for(const phaseId of extra){
+   if(skills.some(skill=>skill.phaseIds.includes(phaseId)))continue;
+   skills.push({
+    id:`${id}-skill-${skills.length+1}`,
+    title:preciseTitle(phaseId,difficulty),
+    phaseIds:[phaseId]
+   });
+  }
+ }
  return {id,year:plan.year,checkpoint:plan.checkpoint,calculator:plan.calculator,difficulty,skills};
 }
 export const expandedKeySkillsCollections:KeySkillsCollection[]=plans.flatMap(p=>levels.map(l=>makeCollection(p,l)));

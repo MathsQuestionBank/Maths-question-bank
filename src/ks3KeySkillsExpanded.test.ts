@@ -2,6 +2,7 @@ import {describe,it,expect} from "vitest";
 import {allKeySkillsCollections,keySkillsForYear,keySkillsQuestionIds,weeklyKeySkillsIds} from "./ks3KeySkills";
 import {year7KeySkillsPhaseId} from "./ks3Year7KeySkillsQuestions";
 import {ks3KeySkillsDepthQuestions,ks3KeySkillsDepthPhaseId} from "./ks3KeySkillsDepthQuestions";
+import {year9KeySkillsDepthQuestions,year9KeySkillsDepthPhaseId} from "./ks3Year9KeySkillsDepthQuestions";
 import {miniStepForQuestionId} from "./ks3Year7DepartmentMiniSteps";
 import {stepPackPhaseId} from "./ks3Year7StepPacks";
 import {equalityFdpPackPhaseId} from "./ks3Year7EqualityFdpPacks";
@@ -45,8 +46,8 @@ import {year9Pack14} from "./ks3Year9Pack14";
 import {year9Pack15} from "./ks3Year9Pack15";
 import {year9Pack16} from "./ks3Year9Pack16";
 import {year9Pack17} from "./ks3Year9Pack17";
-const all=[...ks3KeySkillsDepthQuestions,...year7OriginalQuestions,...year7MiniStepQuestions,...year7StepPacks,...year7EqualityFdpPacks,...year7Units6to10Packs,...year7Units11to15Packs,...year7KeySkillsQuestions,...year8OpeningQuestions,...year8RatioDepthQuestions,...year8FractionsCartesianDepthQuestions,...year8DeepPractice5to8,...year8DeepPractice9to12,...year8DeepPractice13to16,...year8FractionsQuestions,...year8CartesianQuestions,...year8Units5to7Questions,...year8Units8to10Questions,...year8Units11to13Questions,...year8Units14to16Questions,...year9StraightLineQuestions,...year9Pack2,...year9Pack3,...year9Pack4,...year9Pack5,...year9Pack6,...year9Pack7,...year9Pack8,...year9Pack9,...year9Pack10,...year9Pack11,...year9Pack12,...year9Pack13,...year9Pack14,...year9Pack15,...year9Pack16,...year9Pack17];
-const getPhase=(id:string)=>ks3KeySkillsDepthPhaseId(id)??year7KeySkillsPhaseId(id)??year9QuestionPhaseId(id)??year8QuestionPhaseId(id)??miniStepForQuestionId(id)??stepPackPhaseId(id)??equalityFdpPackPhaseId(id)??units6to10PhaseId(id)??units11to15PhaseId(id);
+const all=[...year9KeySkillsDepthQuestions,...ks3KeySkillsDepthQuestions,...year7OriginalQuestions,...year7MiniStepQuestions,...year7StepPacks,...year7EqualityFdpPacks,...year7Units6to10Packs,...year7Units11to15Packs,...year7KeySkillsQuestions,...year8OpeningQuestions,...year8RatioDepthQuestions,...year8FractionsCartesianDepthQuestions,...year8DeepPractice5to8,...year8DeepPractice9to12,...year8DeepPractice13to16,...year8FractionsQuestions,...year8CartesianQuestions,...year8Units5to7Questions,...year8Units8to10Questions,...year8Units11to13Questions,...year8Units14to16Questions,...year9StraightLineQuestions,...year9Pack2,...year9Pack3,...year9Pack4,...year9Pack5,...year9Pack6,...year9Pack7,...year9Pack8,...year9Pack9,...year9Pack10,...year9Pack11,...year9Pack12,...year9Pack13,...year9Pack14,...year9Pack15,...year9Pack16,...year9Pack17];
+const getPhase=(id:string)=>year9KeySkillsDepthPhaseId(id)??ks3KeySkillsDepthPhaseId(id)??year7KeySkillsPhaseId(id)??year9QuestionPhaseId(id)??year8QuestionPhaseId(id)??miniStepForQuestionId(id)??stepPackPhaseId(id)??equalityFdpPackPhaseId(id)??units6to10PhaseId(id)??units11to15PhaseId(id);
 const maxByTerm:Record<number,Record<string,number>>={
  7:{"Christmas":6,"End of Spring":10,"End of Summer":15},
  8:{"Christmas":7,"End of Spring":11,"End of Summer":16},
@@ -67,7 +68,11 @@ describe("full differentiated KS3 Key Skills framework",()=>{
  });
  it("maps precise key skills to taught curriculum phases by each checkpoint",()=>{
   for(const c of allKeySkillsCollections){
-   expect(c.skills,c.id).toHaveLength(c.year===7&&c.checkpoint!=="Christmas"?12:6);
+   const expected=c.year===7&&c.checkpoint!=="Christmas"?12
+     :c.year===9&&c.checkpoint==="Christmas"?({Accessible:9,Developing:8,Challenge:8}[c.difficulty])
+     :c.year===9&&c.checkpoint==="End of Summer"?({Accessible:8,Developing:7,Challenge:9}[c.difficulty])
+     :6;
+   expect(c.skills,c.id).toHaveLength(expected);
    for(const skill of c.skills){
     expect(skill.phaseIds.length,c.id+" "+skill.title).toBeGreaterThan(0);
     expect(skill.title.trim().length,c.id+" meaningful skill title").toBeGreaterThan(5);
