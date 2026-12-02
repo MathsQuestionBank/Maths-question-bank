@@ -2,9 +2,9 @@ import type {BankQuestion} from "./questionData";
 import {buildAssessmentGroups} from "./assessmentGroups";
 
 export function shadowIsReady(q:BankQuestion):boolean {
- return !!q.shadowPaperId&&!!q.shadowOfQuestionId&&q.shadowStatus==="reviewed"
-  &&q.cropReview.question==="approved"&&q.cropReview.mark==="approved"
-  &&!!q.questionPath&&!!q.markSchemePath;
+ if (!q.shadowPaperId || !q.shadowOfQuestionId || !q.questionPath || !q.markSchemePath) return false;
+ if (q.shadowPublicationState) return q.shadowPublicationState === "published";
+ return q.shadowStatus === "reviewed" && q.cropReview.question === "approved" && q.cropReview.mark === "approved";
 }
 // Catalogue arrays are immutable React snapshots; weak keys release old snapshots.
 const shadowIndexes=new WeakMap<readonly BankQuestion[],Map<string,BankQuestion[]>>();

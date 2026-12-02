@@ -275,3 +275,13 @@ describe("readable exam-question labels in basket and Assessment Builder",()=>{
   expect(group.key).toBe("shadowpaper-1:2020_2H_Q10");
  });
 });
+
+it("keeps published multipart shadow records together without legacy source IDs",()=>{
+ const shared={shadowPaperId:"set",shadowPublicationState:"published" as const};
+ const partA={...make("sa","",3,true),...shared,shadowOfQuestionId:"a",questionNumber:"Q02a"};
+ const partB={...make("sb","",4,true),...shared,shadowOfQuestionId:"b",questionNumber:"Q02b"};
+ const groups=buildAssessmentGroups([partA,partB],["sb","sa"]);
+ expect(groups).toHaveLength(1);
+ expect(groups[0].parts.map(part=>part.id)).toEqual(["sa","sb"]);
+ expect(groups[0].marks).toBe(7);
+});
