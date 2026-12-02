@@ -41,3 +41,10 @@ it("indexes shadow options per immutable catalogue and refreshes when review sta
  expect(shadowOptionsForOriginal([original,updated,first],"o")).toEqual([first,updated]);
  expect(shadowOptionsForOriginal(catalogue,"unknown")).toEqual([]);
 });
+it("uses explicit publication state independently of legacy review labels",()=>{
+ const question=q("published","",{shadowPaperId:"set",shadowOfQuestionId:"original",
+  shadowStatus:"awaiting-review",shadowPublicationState:"published",questionPath:"question.png",markSchemePath:"mark.png",
+  cropReview:{question:"unreviewed",mark:"unreviewed"}});
+ expect(shadowIsReady(question)).toBe(true);
+ expect(shadowIsReady({...question,shadowPublicationState:"withdrawn",shadowStatus:"reviewed"})).toBe(false);
+});

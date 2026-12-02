@@ -20,6 +20,10 @@ export function getAssessmentGroupKey(q:Pick<BankQuestion,"id"|"sourceId">):stri
 }
 /** A shadow group's parent is its original question, not its shadow image filename. */
 function keyForQuestion(q:BankQuestion,byId:ReadonlyMap<string,BankQuestion>):string{
+ if(q.shadowPublicationState==="published"&&q.shadowPaperId){
+  const number=q.questionNumber?.match(/^Q\d+/i)?.[0].toUpperCase();
+  if(number)return q.shadowPaperId+":"+number;
+ }
  if(q.shadowPaperId&&q.shadowOfQuestionId){
   const original=byId.get(q.shadowOfQuestionId);
   return q.shadowPaperId+":"+(original?getAssessmentGroupKey(original):q.shadowOfQuestionId);

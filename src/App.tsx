@@ -13,7 +13,7 @@ import {bracketReviewFor} from "./bracketSkillClassification";
 import MultipartAuditExporter from "./MultipartAuditExporter";
 import SimilarQuestionsDialog from "./SimilarQuestionsDialog";
 import {countInsightPapers} from "./questionBankInsights";
-import QuestionBankInsights from "./QuestionBankInsights";
+import QuestionBankInsights from "./QuestionBankInsightsView";
 import TargetedShadowBuilder from "./TargetedShadowBuilder";
 import QlaShadowUpload from "./QlaShadowUpload";
 import { createSmartShadowMatcher, type TargetedChoice, type TargetedShadowInfo } from "./smartShadowMatching";
@@ -36,7 +36,7 @@ import { CroppedImage, type NumberingMask, type Crop } from "./CropEditor";
 import ZipImporter from "./ZipImporter";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./styles.css";
-import { loadBankQuestions, type BankQuestion } from "./questionData";
+import { isDirectOriginalAsset, loadBankQuestions, type BankQuestion } from "./questionData";
 import {shadowIsReady,shadowOptionsForOriginal,convertToShadowAssessment} from "./shadowAssessments";
 import { supabase } from "./supabase";
 import { getCloudAssessments, type CloudAssessment } from "./cloudAssessments";
@@ -102,21 +102,24 @@ const [page,setPage]=useState<Page>(()=>pageFromPath(window.location.pathname,is
 const [ks3OpenRequest,setKs3OpenRequest]=useState<SavedKS3Worksheet|null>(null);
 useEffect(()=>{if(window.location.pathname.replace(/\/+$/,"")==="/ks3")window.history.replaceState(null,"","/ks3resources");
  if(window.location.pathname.replace(/\/+$/,"")==="/myworksheets")window.history.replaceState(null,"","/ks4assessments");},[]);
+const hasPublishedShadow=questions.some(q=>q.shadowPublicationState==="published");
 useEffect(()=>{
- if((page==="bank"||page==="builder"||page==="targetedshadow"||page==="saved"||(isOwner&&(page==="review"||page==="insights")))&&Date.now()-lastQuestionRefreshAt.current> (isOwner?45:11)*60*1000)void reloadQuestions();
-},[page,isOwner]);
+ const maxAge=(hasPublishedShadow?3:isOwner?45:11)*60*1000;
+ if((page==="bank"||page==="builder"||page==="targetedshadow"||page==="saved"||(isOwner&&(page==="review"||page==="insights")))&&Date.now()-lastQuestionRefreshAt.current>maxAge)void reloadQuestions();
+},[page,isOwner,hasPublishedShadow]);
 useEffect(()=>()=>{requestVersion.current++;questionLoadInFlight.current=false},[]);
-// Teacher image links have a short lifetime; refresh them during longer planning sessions.
+// Published shadow links expire in five minutes. Refresh before expiry.
 // Revoked accounts cannot obtain new links because both the database and storage enforce RLS.
 useEffect(()=>{
- if(isOwner||!["bank","builder","targetedshadow","saved"].includes(page))return;
+ if(!["bank","builder","targetedshadow","saved"].includes(page)||(isOwner&&!hasPublishedShadow))return;
+ const refreshAfter=(hasPublishedShadow?3:11)*60*1000;
  const maybeRefresh=()=>{
-  if(document.visibilityState==="visible" && Date.now()-lastQuestionRefreshAt.current>11*60*1000)void reloadQuestions();
+  if(document.visibilityState==="visible" && Date.now()-lastQuestionRefreshAt.current>refreshAfter)void reloadQuestions();
  };
  const timer=window.setInterval(maybeRefresh,60*1000);
  document.addEventListener("visibilitychange",maybeRefresh);
  return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",maybeRefresh)};
-},[page,isOwner]);
+},[page,isOwner,hasPublishedShadow]);
 const [moreFilters,setMoreFilters]=useState(false);
 const [tier,setTier]=useState("All");
 const [topic,setTopic]=useState("All");
@@ -408,7 +411,9 @@ const removeGroup=(key:string)=>setSelected(current=>removeAssessmentGroupIds(qu
 const moveAssessmentGroup=(from:number,to:number)=>setSelected(current=>moveAssessmentGroupIds(questions,current,from,to));
 const sortAssessmentByGrade=()=>setSelected(current=>sortAssessmentGroupIds(questions,current,orderSortMode,orderSortGrade));
 const previewQuestion=questions.find(q=>q.id===previewId)||initialQuestions.find(q=>q.id===previewId);
-const previewPath=previewKind==="question"?previewQuestion?.questionPath:previewQuestion?.markSchemePath;
+const candidatePreviewPath=previewKind==="question"?previewQuestion?.questionPath:previewQuestion?.markSchemePath;
+const previewPath=isDirectOriginalAsset(candidatePreviewPath,previewQuestion?.shadowPaperId,previewQuestion?.shadowPublicationState)
+ ? candidatePreviewPath : undefined;
 const bulkPreviewUrl=previewKind==="question"?previewQuestion?.questionUrl:previewQuestion?.markSchemeUrl;
 const [priorityPreview,setPriorityPreview]=useState<{path:string;url?:string;error?:string}|null>(null);
 const priorityLinks=useRef(new Map<string,{url:string;expiresAt:number}>());
