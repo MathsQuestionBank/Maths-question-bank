@@ -1,3 +1,4 @@
+import {calculateExamCrossover} from "./examCrossover";
 import {canonicalInsightSkills,insightSkillRowKey} from "./insightsSkills";
 import {calculateExamFrequency,type ExamPaper,type ExamQuestion} from "./examFrequency";
 import HistoricalPerformanceChart from "./HistoricalPerformanceChart";
@@ -19,15 +20,19 @@ export default function QuestionBankInsights({questions,loading,error}:{question
  const [trendCalc,setTrendCalc]=useState("All");
  const [trendLevel,setTrendLevel]=useState<"topic"|"skill">("skill");
  const [trendLimit,setTrendLimit]=useState(10);
- const trends=useMemo(()=>{
+ const [crossoverCalc,setCrossoverCalc]=useState("All");
+ const [crossoverLimit,setCrossoverLimit]=useState(10);
+ const historical=useMemo(()=>{
   const papers=new Map<string,ExamPaper>(),rows:ExamQuestion[]=[];
   for(const q of questions){
    if(q.examBoard!=="Edexcel"||q.qualification!=="GCSE Mathematics"||!q.paperId||!q.paperCode||! /^[123][FH]$/i.test(q.paperCode)||q.shadowPaperId||q.shadowOfQuestionId)continue;
    papers.set(q.paperId,{id:q.paperId,exam_board:"Edexcel",qualification:"GCSE Mathematics",tier:q.tier,series:q.series,paper_code:q.paperCode});
    rows.push({id:q.id,paper_id:q.paperId,question_number:q.questionNumber??q.id,topic:q.topic,skill:q.skill,skillMemberships:canonicalInsightSkills(q).map(s=>({key:insightSkillRowKey(s,q.topic,q.tier),label:s.label})),marks:q.marks,shadow_paper_id:null,shadow_of_question_id:null});
   }
-  return calculateExamFrequency([...papers.values()],rows,{examBoard:"Edexcel",qualification:"GCSE Mathematics",tier:trendTier,calculator:trendCalc==="Calculator"?"calculator":trendCalc==="Non-calculator"?"non-calculator":undefined},trendLevel);
- },[questions,trendTier,trendCalc,trendLevel]);
+  return {papers:[...papers.values()],rows};
+ },[questions]);
+ const trends=useMemo(()=>calculateExamFrequency(historical.papers,historical.rows,{examBoard:"Edexcel",qualification:"GCSE Mathematics",tier:trendTier,calculator:trendCalc==="Calculator"?"calculator":trendCalc==="Non-calculator"?"non-calculator":undefined},trendLevel),[historical,trendTier,trendCalc,trendLevel]);
+ const crossover=useMemo(()=>calculateExamCrossover(historical.papers,historical.rows,{examBoard:"Edexcel",qualification:"GCSE Mathematics",calculator:crossoverCalc==="Calculator"?"calculator":crossoverCalc==="Non-calculator"?"non-calculator":undefined}),[historical,crossoverCalc]);
  const [filters,setFilters]=useState<CoverageFilters>(emptyCoverageFilters),[sort,setSort]=useState<CoverageSort>("least");
  const [thresholds,setThresholds]=useState<CoverageThresholds>(initialThresholds),[draft,setDraft]=useState(()=>({developing:String(initialThresholds().developing),good:String(initialThresholds().good)}));
  const [thresholdError,setThresholdError]=useState(""),[notice,setNotice]=useState("");
@@ -46,7 +51,7 @@ export default function QuestionBankInsights({questions,loading,error}:{question
  const download=()=>{const url=URL.createObjectURL(new Blob([coverageCsv(rows,thresholds,filters.board)],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="question-bank-skill-coverage.csv";a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000)};
  const r=model.readiness;
  return <div className="insights-dashboard" aria-label="Question bank coverage dashboard" aria-busy={loading}>
-  <nav className="insights-shortcuts" aria-label="Coverage sections"><a href="#exam-trends-title">Exam Trends</a><a href="#insights-skills-title">Enhanced skills</a><a href="#insights-grade-title">Grades and tiers</a><a href="#insights-readiness">Resource readiness</a><a href="#insights-papers">Exam papers</a></nav>
+  <nav className="insights-shortcuts" aria-label="Coverage sections"><a href="#exam-trends-title">Exam Trends</a><a href="#crossover-skills-title">Crossover skills</a><a href="#insights-skills-title">Enhanced skills</a><a href="#insights-grade-title">Grades and tiers</a><a href="#insights-readiness">Resource readiness</a><a href="#insights-papers">Exam papers</a></nav>
   <section className="panel insights-panel" aria-labelledby="insights-summary-title"><h2 id="insights-summary-title">Examination resource coverage</h2>
    <div className="insights-summary"><div><strong>{pretty(model.groups.length)}</strong><span>Grouped whole questions</span></div><div><strong>{pretty(model.groups.filter(g=>g.usable).length)}</strong><span>Complete usable questions</span></div><div><strong>{pretty(model.skills.length)}</strong><span>Skill labels represented</span></div><div><strong>{pretty(model.series)}</strong><span>Stored examination series</span></div></div>
    <details className="insights-counting"><summary>How questions and resources are counted</summary><p className="hint">Whole questions group their known imported parts using the assessment builder’s rules. Complete usable means both stored image sets, positive marks and question references for all known parts, with no crop flagged needs-fix. Unreviewed crops and missing classification metadata are reported separately. Stored paths do not verify image contents or approve questions. The overview counts paper identities from linked papers and stored source metadata, rather than question-ID prefixes. Mapping coverage measures topic/skill presence; the metadata checks below include more fields.</p></details>
@@ -67,6 +72,17 @@ export default function QuestionBankInsights({questions,loading,error}:{question
    <p role="status">{trends.paperCount} represented papers · {trends.seriesCount} exam series · {trends.rankings.length} observed {trendLevel}s</p>
    {loading?<p>Loading exam trends…</p>:!trends.paperCount?<p>No historical papers in this selection.</p>:<table className="insights-table"><caption>Historical {trendLevel} frequency</caption><thead><tr><th scope="col">Rank</th><th scope="col">{trendLevel==="skill"?"Skill":"Topic"}</th><th scope="col">Papers</th><th scope="col">Frequency</th><th scope="col">Average marks per paper</th></tr></thead><tbody>{trends.rankings.slice(0,trendLimit).map((row,i)=><tr key={row.key}><InsightCell label="Rank">{i+1}</InsightCell><InsightCell label="Skill or topic" header name={row.label}>{row.label}</InsightCell><InsightCell label="Papers">{row.paperCount}/{trends.paperCount}</InsightCell><InsightCell label="Frequency">{Math.round(row.paperFrequency*100)}%</InsightCell><InsightCell label="Average marks per paper">{row.averageMarksPerPaper.toFixed(1)}</InsightCell></tr>)}</tbody></table>}
    <p className="hint">Frequency uses papers represented by loaded original records. Verified skill aliases are consolidated; unresolved labels remain separate. Marks include all mapped parts and are not additive across skills.</p>
+  </section>
+  <section className="panel insights-panel" aria-labelledby="crossover-skills-title">
+   <h2 id="crossover-skills-title">Crossover skills</h2>
+   <p className="hint">Skills observed on both Edexcel GCSE Mathematics tiers. Ranked by the lower of the two historical paper frequencies, then their combined frequency. This does not assign a grade to a skill or predict future papers.</p>
+   <div className="insights-filters">
+    <label>Crossover paper type<select value={crossoverCalc} onChange={e=>setCrossoverCalc(e.target.value)}><option value="All">All papers</option><option>Non-calculator</option><option>Calculator</option></select></label>
+    <label>Show crossover skills<select value={crossoverLimit} onChange={e=>setCrossoverLimit(Number(e.target.value))}><option value={10}>Top 10</option><option value={25}>Top 25</option><option value={10000}>All</option></select></label>
+   </div>
+   <p role="status">{crossover.foundationPaperCount} Foundation papers · {crossover.higherPaperCount} Higher papers · {crossover.rankings.length} shared skills</p>
+   {loading?<p>Loading crossover skills…</p>:!crossover.rankings.length?<p>No shared skills in this selection.</p>:<table className="insights-table"><caption>Historical crossover skill frequency</caption><thead><tr><th scope="col">Rank</th><th scope="col">Skill</th><th scope="col">Foundation</th><th scope="col">Higher</th><th scope="col">Foundation average marks</th><th scope="col">Higher average marks</th></tr></thead><tbody>{crossover.rankings.slice(0,crossoverLimit).map((row,i)=><tr key={row.key}><InsightCell label="Rank">{i+1}</InsightCell><InsightCell label="Skill" header name={row.label}>{row.label}</InsightCell><InsightCell label="Foundation">{row.foundation.paperCount}/{crossover.foundationPaperCount} ({Math.round(row.foundation.paperFrequency*100)}%)</InsightCell><InsightCell label="Higher">{row.higher.paperCount}/{crossover.higherPaperCount} ({Math.round(row.higher.paperFrequency*100)}%)</InsightCell><InsightCell label="Foundation average marks">{row.foundation.averageMarksPerPaper.toFixed(1)}</InsightCell><InsightCell label="Higher average marks">{row.higher.averageMarksPerPaper.toFixed(1)}</InsightCell></tr>)}</tbody></table>}
+   <p className="hint">Average marks are per represented paper, including papers where the skill did not appear. Original papers only; unresolved tier-specific classifications remain separate. Marks are not additive across skills.</p>
   </section>
   <section className="panel insights-panel" ref={tableSection} aria-labelledby="insights-skills-title"><div className="insights-section-heading"><div><h2 id="insights-skills-title">Enhanced skills coverage</h2><p className="hint">Find where more resources or metadata repairs would help. Filters below apply to this table and its CSV.</p></div><button type="button" className="secondary" disabled={loading||!rows.length} onClick={download}>Export filtered CSV ({rows.length} rows)</button></div>
    <div className="insights-filters">
