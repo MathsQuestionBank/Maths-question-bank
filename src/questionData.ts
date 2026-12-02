@@ -31,7 +31,8 @@ export async function loadBankQuestions(onImageUrls?: (questions:BankQuestion[])
     if(signError){console.warn("Some private image links could not be refreshed",signError.message);continue;}
     for(const u of urls||[])if(u.signedUrl&&u.path)signed.set(u.path,u.signedUrl);
    }
-   onImageUrls(mapRows(signed));
+   // Reuse parsed metadata rather than rebuilding the entire catalogue after signing.
+   onImageUrls(questions.map(q=>({...q,questionUrl:q.questionPath?signed.get(q.questionPath):undefined,markSchemeUrl:q.markSchemePath?signed.get(q.markSchemePath):undefined})));
   })().catch(err=>console.warn("Image URLs unavailable; question metadata remains visible",err));
  }
  return questions;
