@@ -3,6 +3,11 @@ import {parseNaturalSearch,removeSearchFilter,replaceSearchKeyword} from "./natu
 describe("natural language question filters",()=>{
  it.each([
  ["Foundation non-calculator fractions","fractions",{tier:"Foundation",calc:"Non-calculator"}],
+ ["Most frequent non-calculator","",{frequency:"most-frequent",calc:"Non-calculator"}],
+ ["Most frequent calculator skills","",{frequency:"most-frequent",calc:"Calculator"}],
+ ["Higher most frequent algebra","algebra",{frequency:"most-frequent",tier:"Higher"}],
+ ["Most common Foundation","",{frequency:"most-frequent",tier:"Foundation"}],
+ ["Reasoning percentages","percentages",{ao:"AO2"}],
  ["Grade 5 ratio","ratio",{grade:"5"}],
  ["Higher trigonometry","trigonometry",{tier:"Higher"}],
  ["Problem solving percentages","percentages",{ao:"AO3"}],
@@ -21,8 +26,21 @@ describe("natural language question filters",()=>{
  ])("parses %s without losing keywords",(query,keyword,values)=>{
  const parsed=parseNaturalSearch(query as string);expect(parsed.keyword).toBe(keyword);expect(parsed.values).toEqual(values);
  });
+ it("replaces existing frequency modifiers without conflicts",()=>expect(replaceSearchKeyword("Foundation most frequent calculator","Most frequent non-calculator")).toBe("Foundation Most frequent non-calculator"));
+ it("removes generic question words in frequency searches",()=>expect(parseNaturalSearch("Most frequent questions").keyword).toBe(""));
  it("removes one modifier without dropping the rest",()=>expect(removeSearchFilter("Foundation non-calculator fractions","calc")).toBe("Foundation fractions"));
  it("preserves modifiers when selecting autocomplete",()=>expect(replaceSearchKeyword("Foundation non-calculator frac","Add fractions")).toBe("Foundation non-calculator Add fractions"));
  it("reports contradictory filters instead of silently overriding",()=>expect(parseNaturalSearch("Foundation Higher fractions").conflicts).toEqual(["tier"]));
  it("removes repeated identical modifiers",()=>expect(removeSearchFilter("grade 5 ratio grade 5","grade")).toBe("ratio"));
 });
+
+ describe("crossover commands",()=>{
+ it("combines crossover, frequency, tier and calculator modifiers",()=>{
+ const result=parseNaturalSearch("Foundation most frequent crossover non-calculator skills");
+ expect(result.keyword).toBe("");
+ expect(result.values).toMatchObject({tier:"Foundation",frequency:"most-frequent",crossover:"shared",calc:"Non-calculator"});
+ });
+ it("preserves a specific skill keyword",()=>{
+ expect(parseNaturalSearch("Higher crossover fractions").keyword).toBe("fractions");
+ });
+ });

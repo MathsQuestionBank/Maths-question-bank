@@ -44,7 +44,14 @@ async function openSavedFixture(page:Page,rows:Row[],ids:string[],configuration:
   }
   if(url.pathname.includes("/storage/v1/object/sign/")){
    const {paths}=route.request().postDataJSON() as {paths:string[]};
+   expect(paths.some(path=>rows.some(row=>row.shadow_paper_id&&[row.question_storage_path,row.mark_scheme_storage_path].includes(path))),`Direct Storage signing paths: ${paths.join(",")}`).toBe(false);
    return reply(paths.map(path=>({path,signedURL:`/export-fixture.svg?asset=${encodeURIComponent(path)}`})));
+  }
+  if(url.pathname==="/functions/v1/shadow-publication-assets"){
+   const {ids}=route.request().postDataJSON() as {ids:string[]};
+   const paths=rows.filter(row=>ids.includes(row.id)&&row.shadow_publication_state==="published")
+    .flatMap(row=>[row.question_storage_path,row.mark_scheme_storage_path]).filter((path):path is string=>typeof path==="string");
+   return reply({assets:paths.map(path=>({path,signedUrl:`/export-fixture.svg?asset=${encodeURIComponent(path)}`}))});
   }
   return route.fulfill({status:404,contentType:"application/json",body:"{}"});
  });
@@ -107,7 +114,7 @@ test("matching student, teacher and marking PDFs preserve grouped content, sourc
  const duplicate=exam("other-paper","EDX-H-NOVEMBER2022-2H-Q17","Q17","2H",3);
  const missing={...original("missing",5),question_number:undefined,metadata:{...original("missing",5).metadata,id:"CUSTOM-PRACTICE",series:undefined,tier:undefined}};
  const linked=exam("linked-original","EDX-H-JUNE2023-1H-Q21","Q21","1H",5);
- const shadow={...exam("shadow","OFFICIAL-SHADOW-Q21","Q21","1H",5),shadow_paper_id:"shadow-paper",shadow_of_question_id:"linked-original",shadow_papers:{shadow_set:"Set A",status:"reviewed"},metadata:{...exam("shadow","OFFICIAL-SHADOW-Q21","Q21","1H",5).metadata,id:"OFFICIAL-SHADOW-Q21",crop_review:{question:"approved",mark:"approved"}}};
+ const shadow={...exam("shadow","OFFICIAL-SHADOW-Q21","Q21","1H",5),shadow_paper_id:"shadow-paper",shadow_of_question_id:"linked-original",shadow_publication_state:"published",shadow_papers:{shadow_set:"Set A",status:"reviewed"},metadata:{...exam("shadow","OFFICIAL-SHADOW-Q21","Q21","1H",5).metadata,id:"OFFICIAL-SHADOW-Q21",crop_review:{question:"approved",mark:"approved"}}};
  const saved=await openSavedFixture(page,[a,b,duplicate,missing,linked,shadow],["a","other-paper","missing","shadow"]);
  await expect(page.locator(".paper-question")).toHaveCount(4);
  await expect(page.locator(".paper-question .assessment-question-number")).toHaveText(["Question 17","Question 17","Question Original unknown","Question 21"]);

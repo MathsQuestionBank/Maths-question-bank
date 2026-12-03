@@ -9,7 +9,7 @@ const uid="11111111-1111-4111-8111-111111111111";
 const user={id:uid,aud:"authenticated",role:"authenticated",email:"owner@example.test",app_metadata:{provider:"email",providers:["email"]},user_metadata:{},created_at:"2026-01-01T00:00:00Z"};
 const rows=review.reviews.filter(r=>r.status==="source_verified").map((r,i)=>{
  const q=r.identity,h=q.sourceTier==="Higher";
- return {id:q.id,paper_id:q.paperId,question_number:q.questionNumber,skill:q.skill,topic:"Algebra",marks:q.marks,assessment_objective:"AO1",question_storage_path:`fixture-only/${q.id}/q.png`,mark_scheme_storage_path:`fixture-only/${q.id}/m.png`,exam_papers:{qualification:'GCSE Mathematics',exam_board:q.examBoard,series:q.series,paper_code:q.paperCode,tier:q.sourceTier},metadata:{id:q.sourceId,tier:q.sourceTier,calculator:false,grade:h?7:3,crop_review:{question:"approved",mark:"approved"},g1:h?null:20,g2:h?null:38,g3:h?(i%2?null:8):56,g4:h?17:72,g5:h?35:85,g6:h?52:null,g7:h?68:null,g8:h?82:null,g9:h?93:null}};
+ return {id:q.id,paper_id:q.paperId,question_number:q.questionNumber,skill:q.skill,topic:"Algebra",marks:q.marks,assessment_objective:"AO1",question_storage_path:`fixture-only/${q.id}/q.png`,mark_scheme_storage_path:`fixture-only/${q.id}/m.png`,exam_papers:{qualification:"GCSE Mathematics",exam_board:q.examBoard,series:q.series,paper_code:q.paperCode,tier:q.sourceTier},metadata:{id:q.sourceId,tier:q.sourceTier,calculator:false,grade:h?7:3,crop_review:{question:"approved",mark:"approved"},g1:h?null:20,g2:h?null:38,g3:h?(i%2?null:8):56,g4:h?17:72,g5:h?35:85,g6:h?52:null,g7:h?68:null,g8:h?82:null,g9:h?93:null}};
 });
 const pending={...structuredClone(rows[0]),id:"unverified-bracket-fixture",paper_id:"unverified-fixture-paper",question_number:"99",skill:"Expand and simplify two brackets",metadata:{...rows[0].metadata,id:"FIXTURE-Q99"}};
 export async function openBracketFixture(page:Page,insights=true){
@@ -123,4 +123,51 @@ test("natural search filters work with manual controls and autocomplete",async({
  await page.getByRole("button",{name:"Reset",exact:true}).click();
  await expect(input).toHaveValue("");
  await expect(cards).toHaveCount(23);
+});
+
+test("intelligent frequency commands and Exam Trends agree on represented papers",async({page})=>{
+ const counts=await openBracketFixture(page,false);
+ const input=page.getByRole("combobox",{name:"Search questions, topics or skills"});
+ const suggestions=page.getByRole("listbox",{name:"Suggested skills"});
+ await input.fill("prob");
+ await expect(suggestions.getByRole("option",{name:"Problem solving",exact:true})).toBeVisible();
+ await input.fill("most frequent");
+ await expect(suggestions.getByRole("option",{name:"Most frequent non-calculator",exact:true})).toBeVisible();
+ await suggestions.getByRole("option",{name:"Most frequent non-calculator",exact:true}).click();
+ await expect(input).toHaveValue("Most frequent non-calculator");
+ await expect(page.getByRole("button",{name:"Remove search filter Non-calculator",exact:true})).toBeVisible();
+ await input.fill("Foundation most frequent");
+ await expect(page.locator(".v62-result-card").first()).toBeVisible();
+ await expect(page.getByText("Historical Edexcel GCSE Maths skill frequency",{exact:false})).toBeVisible();
+ await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"Account",exact:true}).click();
+ await page.getByRole("button",{name:"View Insights",exact:true}).click();
+ const trends=page.locator('section[aria-labelledby="exam-trends-title"]');
+ await expect(trends.getByRole("heading",{name:"Exam Trends"})).toBeVisible();
+ const expected=(tier:string,code:RegExp)=>new Set([...rows,pending].filter(q=>q.exam_papers.tier===tier&&code.test(q.exam_papers.paper_code)).map(q=>q.paper_id)).size;
+ await expect(trends.getByRole("status")).toContainText(expected("Foundation",/^[123]F$/i)+" represented papers");
+ await trends.getByLabel("Paper type").selectOption("Non-calculator");
+ await expect(trends.getByRole("status")).toContainText(expected("Foundation",/^1F$/i)+" represented papers");
+ await trends.getByLabel("Exam tier").selectOption("Higher");
+ await expect(trends.getByRole("status")).toContainText(expected("Higher",/^1H$/i)+" represented papers");
+ await trends.getByLabel("Paper type").selectOption("All");
+ await trends.getByLabel("Rank by").selectOption("topic");
+ await expect(trends.getByRole("table")).toBeVisible();
+ expect(counts().writes).toBe(0);
+});
+
+test("crossover Insights compares both tiers and calculator coverage",async({page})=>{
+ const counts=await openBracketFixture(page,true);
+ const section=page.locator('section[aria-labelledby="crossover-skills-title"]');
+ await expect(section.getByRole("heading",{name:"Crossover skills",exact:true})).toBeVisible();
+ const expected=(tier:string,code:RegExp)=>new Set([...rows,pending].filter(q=>q.exam_papers.tier===tier&&code.test(q.exam_papers.paper_code)).map(q=>q.paper_id)).size;
+ for(const [value,f,h] of [["All",/^[123]F$/i,/^[123]H$/i],["Non-calculator",/^1F$/i,/^1H$/i],["Calculator",/^[23]F$/i,/^[23]H$/i]] as const){
+  await section.getByLabel("Crossover paper type").selectOption(value);
+  await expect(section.getByRole("status")).toContainText(expected("Foundation",f)+" Foundation papers · "+expected("Higher",h)+" Higher papers");
+ }
+ await section.getByLabel("Crossover paper type").selectOption("All");
+ await section.getByLabel("Show crossover skills").selectOption("25");
+ await expect(section.getByRole("table")).toBeVisible();
+ expect(await section.locator("tbody tr").count()).toBeLessThanOrEqual(25);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ expect(counts().writes).toBe(0);
 });

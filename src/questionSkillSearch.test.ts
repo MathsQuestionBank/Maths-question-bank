@@ -104,3 +104,13 @@ describe("live partial mathematical searches",()=>{
  });
  it("does not expand specific complete sine graph queries to cosine rule",()=>expect(matches("sine graph")).toEqual([labels[3]]));
 });
+
+ describe("triangle search preserves unresolved records",()=>{
+ const all=[q("901",{skill:"Pythagoras"}),q("902",{skill:"Trigonometry"}),q("903",{skill:"Pythagoras and trigonometry"}),q("904",{skill:"Circle theorems"})];
+ const index=buildQuestionSkillIndex(all);
+ it("includes unresolved records but ranks verified labels first",()=>{
+ expect(all.filter(x=>matchesQuestionKeywords(x,"Pythagoras",index)).map(x=>x.id)).toEqual(["901","903"]);
+ expect(all.filter(x=>matchesQuestionKeywords(x,"trig",index)).map(x=>x.id)).toEqual(["902","903"]);
+ expect(questionKeywordScore(all[0],"Pythagoras",index)).toBeGreaterThan(questionKeywordScore(all[2],"Pythagoras",index));
+ });
+ });

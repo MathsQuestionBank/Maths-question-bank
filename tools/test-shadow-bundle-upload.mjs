@@ -38,7 +38,7 @@ async function setup(allowed,width){
   }
   throw Error('Unexpected API request '+u.pathname);
  });
- await c.route('**/zip-owner-test.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><div id="root"></div><script type="module">import React from "/node_modules/.vite/deps/react.js";import ReactDOM from"/node_modules/.vite/deps/react-dom_client.js";const {createRoot}=ReactDOM;import Importer from"/src/ShadowPaperImporter.tsx";import"/src/styles.css";createRoot(document.getElementById("root")).render(React.createElement(Importer));</script>'}));
+ await c.route('**/zip-owner-test.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><div id="root"></div><script type="module" src="/tools/shadow-test-entry.tsx"></script>'}));
  const page=await c.newPage();page.on("pageerror",e=>console.error("Synthetic browser error:",e.message));await page.goto(baseURL+'/zip-owner-test.html');return {c,page,files,rows,uploads,requests};
 }
 try{

@@ -1,3 +1,4 @@
+import {triangleSearchIntent,matchesTriangleTopic,triangleTopics} from "./triangleTopics";
 import {gcseSearchFamilies} from "./gcseSearchVocabulary";
 import type {BankQuestion} from "./questionData";
 import {canonicalInsightSkills,insightSkillMatchesText,resolveInsightSkill,type InsightSkill} from "./insightsSkills";
@@ -113,6 +114,7 @@ export function suggestQuestionSkills(query:string,index:QuestionSkillIndex,limi
 }
 export function questionKeywordScore(q:BankQuestion,query:string,index:QuestionSkillIndex){
  const raw=query.trim();if(!raw)return 1;
+ const triangle=triangleSearchIntent(raw);if(triangle)return matchesTriangleTopic(q.skill,triangle)?100:matchesTriangleTopic(q.skill,triangleTopics[2])?40:0;
  const memberships=index.memberships.get(q.id)||[];
  const bracket=bracketSearchIntent(raw);
  if(bracket)return memberships.some(skill=>skill.id===bracket.id)?100:0;

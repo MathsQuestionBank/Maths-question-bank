@@ -1056,3 +1056,62 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
 .cb-natural-filters{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:12px;color:#52657a}
 .cb-natural-filters button{border:1px solid #dbe2eb;background:#edf3fa;color:#243b52;border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer}
 .cb-natural-filters button:hover{background:#dde9f5}
+
+/* Shared KS3 mathematical fractions: legible stacked numerators and
+   denominators in browsing, hints, teacher solutions and A4 worksheets. */
+.ks3-area .ks3-math-fraction{
+ /* An inline-level flex box aligned by its centre, not by its numerator's
+    baseline. Operators and prose now sit beside the fraction bar. */
+ display:inline-flex;
+ flex-direction:column;
+ justify-content:center;
+ align-items:stretch;
+ vertical-align:middle;
+ line-height:1;
+ font-size:1em;
+ white-space:nowrap;
+ min-width:1.18em;
+ margin:0 .12em;
+ break-inside:avoid;
+ page-break-inside:avoid;
+ color:inherit;
+}
+.ks3-area .ks3-math-fraction-numerator,
+.ks3-area .ks3-math-fraction-denominator{
+ display:block;
+ width:100%;
+ text-align:center;
+ padding:0 .12em;
+ box-sizing:border-box;
+}
+.ks3-area .ks3-math-fraction-numerator{
+ border-bottom:1.6px solid currentColor;
+ padding-bottom:.10em;
+}
+.ks3-area .ks3-math-fraction-denominator{padding-top:.10em}
+@media print{
+ .ks3-area .ks3-math-fraction{break-inside:avoid!important;page-break-inside:avoid!important;color:#000}
+ .ks3-area .ks3-math-fraction-numerator{border-bottom-color:#000!important}
+}
+
+/* Teacher-only boundary estimates; preserve the existing builder grid. */
+.estimated-boundaries{margin-block:12px;min-width:0}.estimated-boundaries summary{cursor:pointer;font-weight:600}.estimated-boundaries label{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-block:12px}.boundary-table-scroll{overflow-x:auto;max-width:100%;margin-block:12px}.boundary-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.9rem}.boundary-table th,.boundary-table td{padding:8px 10px;text-align:right;border-bottom:1px solid currentColor;white-space:nowrap}.boundary-table th:first-child{text-align:left}.estimated-boundaries details details{margin-top:12px}
+
+.estimated-boundaries{padding:16px 20px}.boundary-summary{font-size:.85rem;color:inherit;opacity:.8}.boundary-compact{max-width:960px;table-layout:auto}.boundary-compact th,.boundary-compact td{border-bottom:1px solid #dce4ec;text-align:center;padding:10px 12px}.boundary-compact thead{background:#edf2f7;color:#243747}.boundary-compact tbody tr:first-child td{font-size:1.1rem;font-weight:700}.boundary-compact tbody tr:last-child{font-size:.8rem}.boundary-compact th:first-child{text-align:left}.estimated-boundaries details details{padding:8px 0}.boundary-table:not(.boundary-compact) th,.boundary-table:not(.boundary-compact) td{border-bottom-color:#dce4ec}
+
+/* Year 8: fractional powers are genuinely raised, not baseline stacked fractions. */
+.ks3-math-power{display:inline-flex;align-items:flex-start;white-space:nowrap;vertical-align:baseline}
+.ks3-math-power-base{align-self:flex-end}
+.ks3-math-fraction-exponent{display:inline-flex;vertical-align:super;font-size:.68em;line-height:1;position:relative;top:-.42em;margin-left:.05em}
+.ks3-math-fraction-exponent .ks3-math-fraction{margin:0;min-width:.95em}
+.ks3-composite-visual{display:flex;flex-direction:column;align-items:flex-start;gap:14px;width:100%}
+.ks3-composite-part{width:100%;max-width:540px;break-inside:avoid;page-break-inside:avoid}
+.ks3-composite-part .ks3-visual-table{width:auto;min-width:min(100%,320px)}
+@media print{
+ .ks3-composite-visual{gap:10px}
+ .ks3-composite-part{break-inside:avoid;page-break-inside:avoid}
+}
+
+.targeted-shadow-workflow{min-width:0}.targeted-shadow-entry{padding:22px;margin-bottom:20px}@media(max-width:900px){.targeted-shadow-entry{padding:16px}}
+
+.targeted-entry-options{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}.qla-upload,.qla-analysis{min-width:0}.qla-file{display:grid;gap:8px;margin:16px 0}.qla-results-scroll{overflow-x:auto;margin:16px 0}.qla-results-scroll table{width:100%;border-collapse:collapse}.qla-results-scroll td,.qla-results-scroll th{padding:8px;text-align:left;border-bottom:1px solid #dbe2e8}.qla-analysis label input[type=range]{display:block;width:100%}.targeted-entry-options:has(.qla-analysis){grid-template-columns:minmax(0,1fr)}@media(max-width:900px){.targeted-entry-options{grid-template-columns:minmax(0,1fr)}}

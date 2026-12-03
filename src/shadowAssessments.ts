@@ -2,13 +2,26 @@ import type {BankQuestion} from "./questionData";
 import {buildAssessmentGroups} from "./assessmentGroups";
 
 export function shadowIsReady(q:BankQuestion):boolean {
- return !!q.shadowPaperId&&!!q.shadowOfQuestionId&&q.shadowStatus==="reviewed"
-  &&q.cropReview.question==="approved"&&q.cropReview.mark==="approved"
-  &&!!q.questionPath&&!!q.markSchemePath;
+ if (!q.shadowPaperId || !q.shadowOfQuestionId || !q.questionPath || !q.markSchemePath) return false;
+ if (q.shadowPublicationState) return q.shadowPublicationState === "published";
+ return q.shadowStatus === "reviewed" && q.cropReview.question === "approved" && q.cropReview.mark === "approved";
 }
+// Catalogue arrays are immutable React snapshots; weak keys release old snapshots.
+const shadowIndexes=new WeakMap<readonly BankQuestion[],Map<string,BankQuestion[]>>();
 export function shadowOptionsForOriginal(questions:readonly BankQuestion[],originalId:string):BankQuestion[]{
- return questions.filter(q=>q.shadowOfQuestionId===originalId&&shadowIsReady(q))
-  .sort((a,b)=>(a.shadowSet||"").localeCompare(b.shadowSet||""));
+ let index=shadowIndexes.get(questions);
+ if(!index){
+  index=new Map();
+  for(const q of questions){
+   if(!shadowIsReady(q))continue;
+   const key=q.shadowOfQuestionId!;
+   const list=index.get(key);
+   if(list)list.push(q);else index.set(key,[q]);
+  }
+  for(const list of index.values())list.sort((a,b)=>(a.shadowSet||"").localeCompare(b.shadowSet||""));
+  shadowIndexes.set(questions,index);
+ }
+ return [...(index.get(originalId)||[])];
 }
 export type ShadowConversion={ids:string[];replaced:number;missing:string[];total:number};
 /** Replaces whole original question groups only if every part has a reviewed shadow. */

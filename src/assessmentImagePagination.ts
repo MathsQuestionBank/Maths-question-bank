@@ -33,6 +33,26 @@ export function imageBlankBands(pixels:Uint8ClampedArray,width:number,height:num
   if(occupied&&start!==null){bands.push({top:start,bottom:y});start=null;}
  }
  if(start!==null)bands.push({top:start,bottom:height});
+ // Stitched exam scans can carry vertical "do not write" watermarks in their
+ // outer margins. A wide central gap is still a safe seam when those margins
+ // contain ink. Keep the inner 86% so axes, tables and question text continue
+ // to block a seam; require 12 mm of clear space to reject ordinary line gaps.
+ if(width>=500&&height>=1000){
+  const inset=Math.ceil(width*.07),minCentralGap=width*12/assessmentPrintWidthMm;
+  let centralStart:number|null=null;
+  const addCentral=(bottom:number)=>{
+   if(centralStart!==null&&bottom-centralStart>=minCentralGap)bands.push({top:centralStart,bottom});
+   centralStart=null;
+  };
+  for(let y=0;y<height;y++){
+   let occupied=false;
+   for(let x=inset;x<width-inset;x++)if(dark((y*width+x)*4)){occupied=true;break;}
+   if(!occupied&&centralStart===null)centralStart=y;
+   if(occupied&&centralStart!==null)addCentral(y);
+  }
+  if(centralStart!==null)addCentral(height);
+  bands.sort((a,b)=>a.top-b.top);
+ }
  return bands;
 }
 

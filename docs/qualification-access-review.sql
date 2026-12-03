@@ -1,7 +1,7 @@
 -- REVIEW ONLY. Do not apply until qualification publication and access tests pass.
 -- Existing GCSE Mathematics policies remain unchanged.
--- Statistics retains the existing Pearson eligibility window conservatively until
--- the owner confirms whether the separate Statistics permission covers older series.
+-- Qualification access is limited to approved department teachers. The GCSE
+-- Mathematics series window is not inferred for these separate qualifications.
 begin;
 
 create policy "Approved department teachers read additional qualification papers"
@@ -13,8 +13,7 @@ using (
       and tier = 'Untiered' and paper_code in ('1','2'))
     or
     (exam_board = 'Edexcel' and qualification = 'GCSE Statistics'
-      and tier = 'Higher' and paper_code in ('1H','2H')
-      and public.eligible_edexcel_series(series))
+      and tier = 'Higher' and paper_code in ('1H','2H'))
   )
 );
 
@@ -36,8 +35,7 @@ using (
        and p.tier = 'Untiered' and p.paper_code in ('1','2'))
       or
       (p.exam_board = 'Edexcel' and p.qualification = 'GCSE Statistics'
-       and p.tier = 'Higher' and p.paper_code in ('1H','2H')
-       and public.eligible_edexcel_series(p.series))
+       and p.tier = 'Higher' and p.paper_code in ('1H','2H'))
     )
   )
 );

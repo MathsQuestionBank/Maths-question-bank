@@ -39,6 +39,17 @@ describe("readable A4 image pagination",()=>{
   for(let y=40;y<60;y++)ink(data,w,1,y);
   expect(imageBlankBands(data,w,h)).toEqual([{top:0,bottom:40},{top:60,bottom:200}]);
  });
+ it("finds a wide seam between stitched pages despite outer-margin watermarks",()=>{
+  const w=600,h=1300,data=pixels(w,h);
+  for(let y=0;y<h;y++){ink(data,w,5,y);ink(data,w,w-6,y);}
+  for(let y=0;y<600;y++)ink(data,w,100,y);
+  for(let y=700;y<h;y++)ink(data,w,100,y);
+  const bands=imageBlankBands(data,w,h);
+  expect(bands.some(b=>b.top<=600&&b.bottom>=700)).toBe(true);
+  const plan=paginateAssessmentImage(w,h,bands);
+  expect(plan.warning).toBeUndefined();
+  expect(plan.slices).toHaveLength(2);
+ });
  it("does not drop or trim long blank working spaces at page boundaries",()=>{
   const plan=paginateAssessmentImage(1000,6000,[{top:100,bottom:5900}]);
   expect(plan.slices[0].top).toBe(0);expect(plan.slices[plan.slices.length-1]?.bottom).toBe(6000);expect(plan.slices.reduce((n,s)=>n+s.bottom-s.top,0)).toBeCloseTo(6000,8);
