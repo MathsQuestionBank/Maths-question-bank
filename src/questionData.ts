@@ -15,7 +15,7 @@ function sourceCalculator(paper:Row["exam_papers"], explicit:unknown):boolean|un
   return paper.paper_code[0]!=="1";
  }
 }
-export async function loadBankQuestions(onImageUrls?: (questions:BankQuestion[])=>void,imageUrlLifetimeSeconds=3600,onFirstPage?: (questions:BankQuestion[])=>void):Promise<BankQuestion[]> {
+export async function loadBankQuestions(onImageUrls?: (questions:BankQuestion[])=>void,imageUrlLifetimeSeconds=3600,onFirstPage?: (questions:BankQuestion[])=>void,qualification="GCSE Mathematics"):Promise<BankQuestion[]> {
  const {data:{session},error:sessionError}=await supabase.auth.getSession();
  if(sessionError)throw new Error("Authentication unavailable: "+sessionError.message);
  if(!session)throw new Error("Your session is not ready. Please sign in again.");
@@ -25,18 +25,23 @@ export async function loadBankQuestions(onImageUrls?: (questions:BankQuestion[])
  // Render metadata immediately. Image signing must not block the question bank results.
  const started=performance.now();
  const rows:Row[]=[];
- const legacyColumns="id,paper_id,question_number,shadow_paper_id,shadow_of_question_id,shadow_papers(shadow_set,status),topic,skill,assessment_objective,marks,metadata,question_storage_path,mark_scheme_storage_path,exam_papers(exam_board,qualification,series,paper_code,tier)";
+ const fields="id,paper_id,question_number,shadow_paper_id,shadow_of_question_id,shadow_papers(shadow_set,status),topic,skill,assessment_objective,marks,metadata,question_storage_path,mark_scheme_storage_path,";
  let supportsPublication=true;
- const fetchPage=async(offset:number)=>{
-  const query=(columns:string)=>supabase.from("questions").select(columns)
-   .order("created_at",{ascending:false}).order("id",{ascending:true}).range(offset,offset+999);
-  let result=await query(supportsPublication?legacyColumns+",shadow_publication_state":legacyColumns);
-  if(result.error?.code==="42703" && result.error.message.includes("shadow_publication_state")){
+ const fetchPage=async(offset:number,legacy=false)=>{
+  const columns=fields+(legacy?"exam_papers(exam_board,qualification,series,paper_code,tier)":"exam_papers!inner(exam_board,qualification,series,paper_code,tier)");
+  const query=(includePublication:boolean)=>{
+   const selected=supabase.from("questions").select(columns+(includePublication?",shadow_publication_state":""));
+   const scoped=legacy?selected.is("paper_id",null):selected.eq("exam_papers.qualification",qualification);
+   return scoped.order("created_at",{ascending:false}).order("id",{ascending:true}).range(offset,offset+999);
+  };
+  let result=await query(supportsPublication);
+  if(result.error?.code==="42703"&&result.error.message.includes("shadow_publication_state")){
    supportsPublication=false;
-   result=await query(legacyColumns);
+   result=await query(false);
   }
   if(result.error)throw new Error(`Supabase question query failed: ${result.error.message} (${result.error.code})`);
-  return (result.data||[]) as unknown as Row[];
+  const page=(result.data||[]) as unknown as Row[];
+  return page.filter(r=>legacy?!r.paper_id:r.exam_papers?.qualification===qualification);
  };
  const first=await fetchPage(0);
  rows.push(...first);
@@ -56,6 +61,11 @@ export async function loadBankQuestions(onImageUrls?: (questions:BankQuestion[])
   }else{
    for(let offset=1000;;offset+=1000){const page=await fetchPage(offset);rows.push(...page);if(page.length<1000)break;}
   }
+ }
+ if(qualification==="GCSE Mathematics")for(let offset=0;;offset+=1000){
+  const page=await fetchPage(offset,true);
+  rows.push(...page);
+  if(page.length<1000)break;
  }
  const questions=mapRows(rows,new Map());
  console.info("[MQB startup] Complete catalogue",questions.length,"records",Math.round(performance.now()-started),"ms");

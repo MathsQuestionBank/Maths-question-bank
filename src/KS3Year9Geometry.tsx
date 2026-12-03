@@ -1,4 +1,4 @@
-/** Source-faithful, original Year 9 construction and geometry diagrams. 
+/** Source-faithful, original Year 9 construction and geometry diagrams.
  * Only question givens are displayed; never completed solutions.
  */
 export type Year9GeometryVisual={type:"year9-geometry";kind:"right-triangle"|"cuboid"|"circle-locus"|"segment-locus"|"prism-net"|"cylinder"|"cube"|"triangular-prism"|"square-pyramid"|"cone";label:string;values?:[string,string,string]};

@@ -16,7 +16,9 @@ export type AssessmentGroup = {
 export function getAssessmentGroupKey(q:Pick<BankQuestion,"id"|"sourceId">):string {
  // Real imported sources include EDX-F-JUNE2022-1F-Q08A / Q08B as well
  // as older 2022_1H_Q02a / Q02b identifiers.
- return q.sourceId?.match(/^(.+[-_]Q\d+)[a-z]+$/i)?.[1]||q.id;
+ return q.sourceId?.match(/^(.+[-_]Q\d+)[a-z]+$/i)?.[1]
+  ||q.sourceId?.match(/^(.+\/\d+)[a-z]+$/i)?.[1]
+  ||q.id;
 }
 /** A shadow group's parent is its original question, not its shadow image filename. */
 function keyForQuestion(q:BankQuestion,byId:ReadonlyMap<string,BankQuestion>):string{

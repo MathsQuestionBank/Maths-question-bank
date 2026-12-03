@@ -57,6 +57,9 @@ test("approved teacher sees original practice and personal Account, not owner ap
  await expect(page.getByText("Your worksheets are saved to your individual account")).toBeVisible();
  await expect(page.getByRole("heading",{name:"Teacher access requests"})).toHaveCount(0);
  await expect(page.getByRole("button",{name:"Import exam papers"})).toHaveCount(0);
+ await page.goto("/import");
+ await expect(page.getByRole("region",{name:"Further Maths and Statistics pilot ZIP importer"})).toHaveCount(0);
+ await expect(page.getByRole("button",{name:"Validate pilot ZIP"})).toHaveCount(0);
 });
 
 test("approved teacher sees eligible Edexcel question images and builds a worksheet",async({page})=>{

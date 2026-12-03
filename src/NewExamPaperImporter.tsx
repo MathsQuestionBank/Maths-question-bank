@@ -1,5 +1,6 @@
 import {useState} from "react";
 import {supabase} from "./supabase";
+import QualificationPilotReview from "./QualificationPilotReview";
 
 const bucket="exam-materials-private";
 const MAX_PDF=30*1024*1024;
@@ -20,12 +21,15 @@ export default function NewExamPaperImporter(){
  const [busy,setBusy]=useState(false);
  const [status,setStatus]=useState("");
  const [ready,setReady]=useState(false);
- const code=paper.trim().toUpperCase()+ (tier==="Foundation"?"F":"H");
+ const isFurther=qualification==="Level 2 Further Mathematics";
+ const isStatistics=qualification==="GCSE Statistics";
+ const code=paper.trim().toUpperCase()+(isFurther?"":tier==="Foundation"?"F":"H");
+ const validSelection=(!isFurther||(board==="AQA"&&tier==="Untiered"))&&(!isStatistics||(board==="Edexcel"&&tier==="Higher"))&&(qualification==="GCSE Mathematics"?/^[123]$/:/^[12]$/).test(paper);
  const inspect=async()=>{
   setReady(false);setStatus("");
   if(!question||!markScheme||!(await isPdf(question))||!(await isPdf(markScheme))){setStatus("Select a valid question paper and mark scheme PDF, each no larger than 30 MB.");return}
   if(!/^(January|June|November|May|March|October|Summer|Autumn)\s+20\d{2}$/i.test(series.trim())){setStatus("Enter a recognised series and year, for example November 2022.");return}
-  if(!/^[123]$/.test(paper)){setStatus("Choose paper 1, 2 or 3.");return}
+  if(!validSelection){setStatus("Choose a valid board, tier and paper for this qualification.");return}
   setBusy(true);
   try{
    const {data:{user},error:authError}=await supabase.auth.getUser();
@@ -40,7 +44,7 @@ export default function NewExamPaperImporter(){
   finally{setBusy(false)}
  };
  const archive=async()=>{
-  if(!ready||!question||!markScheme)return;
+  if(!ready||!question||!markScheme||!validSelection)return;
   setBusy(true);setReady(false);
   const base=`new-paper-intake/${slug(board)}/${slug(qualification)}/${slug(series)}/${code}/`;
   const files:[string,File][]=[["question-paper.pdf",question],["mark-scheme.pdf",markScheme]];
@@ -69,11 +73,11 @@ export default function NewExamPaperImporter(){
  <h2>Import New Exam Paper</h2>
  <p className="hint">Stage a new paper and mark scheme in private storage. Check the details and files before uploading. Questions will only be available to teachers after separate extraction and review.</p>
  <div className="library-toolbar" style={{alignItems:"end",flexWrap:"wrap"}}>
- <label>Exam board<select aria-label="New paper exam board" value={board} onChange={e=>{setBoard(e.target.value);setReady(false)}}><option>Edexcel</option><option>AQA</option></select></label>
- <label>Qualification<select aria-label="New paper qualification" value={qualification} onChange={e=>{setQualification(e.target.value);setReady(false)}}><option>GCSE Mathematics</option></select></label>
- <label>Tier<select aria-label="New paper tier" value={tier} onChange={e=>{setTier(e.target.value);setReady(false)}}><option>Foundation</option><option>Higher</option></select></label>
- <label>Series<input aria-label="New paper exam series" value={series} onChange={e=>{setSeries(e.target.value);setReady(false)}}/></label>
- <label>Paper<select aria-label="New paper number" value={paper} onChange={e=>{setPaper(e.target.value);setReady(false)}}>{["1","2","3"].map(x=><option key={x}>{x}</option>)}</select></label>
+ <label>Exam board<select aria-label="New paper exam board" value={board} disabled={busy||isFurther||isStatistics} onChange={e=>{setBoard(e.target.value);setReady(false)}}><option>Edexcel</option><option>AQA</option></select></label>
+ <label>Qualification<select aria-label="New paper qualification" value={qualification} disabled={busy} onChange={e=>{const next=e.target.value;setQualification(next);setReady(false);setPaper("1");if(next==="Level 2 Further Mathematics"){setBoard("AQA");setTier("Untiered")}else{setBoard("Edexcel");setTier(next==="GCSE Statistics"?"Higher":"Foundation")}}}><option>GCSE Mathematics</option><option>Level 2 Further Mathematics</option><option>GCSE Statistics</option></select></label>
+ <label>Tier<select aria-label="New paper tier" value={tier} disabled={busy||isFurther||isStatistics} onChange={e=>{setTier(e.target.value);setReady(false)}}>{isFurther?<option>Untiered</option>:<>{!isStatistics&&<option>Foundation</option>}<option>Higher</option></>}</select></label>
+ <label>Series<input aria-label="New paper exam series" value={series} disabled={busy} onChange={e=>{setSeries(e.target.value);setReady(false)}}/></label>
+ <label>Paper<select aria-label="New paper number" value={paper} disabled={busy} onChange={e=>{setPaper(e.target.value);setReady(false)}}>{(isFurther||isStatistics?["1","2"]:["1","2","3"]).map(x=><option key={x}>{x}</option>)}</select></label>
  </div>
  <p className="hint">Paper identifier: <strong>{code}</strong></p>
  <div className="library-toolbar" style={{flexWrap:"wrap"}}>
@@ -85,5 +89,6 @@ export default function NewExamPaperImporter(){
  <button className="primary" disabled={busy||!ready} onClick={()=>void archive()}>{busy?"Working…":"Archive PDFs for review"}</button>
  </div>
  {status&&<p role="status">{status}</p>}
+ <QualificationPilotReview />
  </section>
 }

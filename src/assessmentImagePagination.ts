@@ -33,6 +33,26 @@ export function imageBlankBands(pixels:Uint8ClampedArray,width:number,height:num
   if(occupied&&start!==null){bands.push({top:start,bottom:y});start=null;}
  }
  if(start!==null)bands.push({top:start,bottom:height});
+ // Stitched exam scans can carry vertical "do not write" watermarks in their
+ // outer margins. A wide central gap is still a safe seam when those margins
+ // contain ink. Keep the inner 86% so axes, tables and question text continue
+ // to block a seam; require 12 mm of clear space to reject ordinary line gaps.
+ if(width>=500&&height>=1000){
+  const inset=Math.ceil(width*.07),minCentralGap=width*12/assessmentPrintWidthMm;
+  let centralStart:number|null=null;
+  const addCentral=(bottom:number)=>{
+   if(centralStart!==null&&bottom-centralStart>=minCentralGap)bands.push({top:centralStart,bottom});
+   centralStart=null;
+  };
+  for(let y=0;y<height;y++){
+   let occupied=false;
+   for(let x=inset;x<width-inset;x++)if(dark((y*width+x)*4)){occupied=true;break;}
+   if(!occupied&&centralStart===null)centralStart=y;
+   if(occupied&&centralStart!==null)addCentral(y);
+  }
+  if(centralStart!==null)addCentral(height);
+  bands.sort((a,b)=>a.top-b.top);
+ }
  return bands;
 }
 
@@ -79,7 +99,8 @@ export function compactTrailingPrintHeight(width:number,height:number,bands:Blan
  * We retain 38 mm of working below the preceding ink and a 2 mm clear edge
  * before the following ink. The source image/crop and overlay positions are
  * unchanged; only an entirely blank interior interval is omitted from print. */
-export function paginateAssessmentPrintImage(width:number,height:number,bands:BlankBand[],analysisAvailable=true,firstHeightMm=firstPageMm):ImagePagination{
+export function paginateAssessmentPrintImage(width:number,height:number,bands:BlankBand[],analysisAvailable=true,firstHeightMm=firstPageMm,preserveSourceRows=false):ImagePagination{
+ if(preserveSourceRows)return paginateAssessmentImage(width,height,bands,analysisAvailable,firstHeightMm);
  const visibleHeight=compactTrailingPrintHeight(width,height,bands,analysisAvailable);
  if(analysisAvailable&&Number.isFinite(width)&&width>0&&Number.isFinite(visibleHeight)&&visibleHeight>0){
   const mm=(pixels:number)=>pixels*assessmentPrintWidthMm/width;
@@ -103,10 +124,10 @@ export function paginateAssessmentPrintImage(width:number,height:number,bands:Bl
 const plans=new Map<string,Promise<ImagePagination>>();
 /** In-memory only, bounded cache. Private source URLs and pixels are never
  * persisted or sent to another service. Short images need no canvas or fetch. */
-export function prepareImagePagination(image:HTMLImageElement,crop:Crop,firstHeightMm=firstPageMm):Promise<ImagePagination>{
+export function prepareImagePagination(image:HTMLImageElement,crop:Crop,firstHeightMm=firstPageMm,preserveSourceRows=false):Promise<ImagePagination>{
  const {width,height}=croppedImageSize(image.naturalWidth,image.naturalHeight,crop);
  if(height/width<=70/assessmentPrintWidthMm)return Promise.resolve(paginateAssessmentImage(width,height,[],true,firstHeightMm));
- const key=JSON.stringify([image.src,image.naturalWidth,image.naturalHeight,crop,firstHeightMm]);
+ const key=JSON.stringify([image.src,image.naturalWidth,image.naturalHeight,crop,firstHeightMm,preserveSourceRows]);
  const cached=plans.get(key);if(cached)return cached;
  const promise=(async()=>{
   const scale=Math.min(1,800/width,10000/height);
@@ -129,8 +150,7 @@ export function prepareImagePagination(image:HTMLImageElement,crop:Crop,firstHei
     canvas.width=canvas.width;data=read();
    }
    const bands=imageBlankBands(data,canvas.width,canvas.height).map(band=>({top:band.top*height/canvas.height,bottom:band.bottom*height/canvas.height}));
-   const visibleHeight=compactTrailingPrintHeight(width,height,bands);
-   return paginateAssessmentPrintImage(width,height,bands,true,firstHeightMm);
+   return paginateAssessmentPrintImage(width,height,bands,true,firstHeightMm,preserveSourceRows);
   }catch{return paginateAssessmentImage(width,height,[],false,firstHeightMm);}
   finally{bitmap?.close();if(url)URL.revokeObjectURL(url);canvas.width=0;canvas.height=0;}
  })();

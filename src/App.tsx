@@ -66,8 +66,10 @@ const tiles:{page:Page;icon:string;name:string;desc:string}[]=[
 ];
 export default function App(){
 const isOwner=useAccountRole()==="owner";
-const [questions,setQuestions]=useState<Question[]>([]);
+const [mathsQuestions,setQuestions]=useState<Question[]>([]);
+const [additionalQuestions,setAdditionalQuestions]=useState<Question[]>([]);
 const [initialQuestions,setInitialQuestions]=useState<Question[]>([]);
+const questions=useMemo(()=>[...mathsQuestions,...additionalQuestions],[mathsQuestions,additionalQuestions]);
 const [loadingQuestions,setLoadingQuestions]=useState(true);
 const [questionError,setQuestionError]=useState("");
 const [loadStatus,setLoadStatus]=useState("Not started");
@@ -99,6 +101,20 @@ const reloadQuestions=async()=>{
 const checkDatabase=async()=>{setChecking(true);try{const [{data:{user},error:authError},{data:owner,error:ownerError},{count,error:countError}]=await Promise.all([supabase.auth.getUser(),supabase.rpc("is_approved_owner"),supabase.from("questions").select("id",{count:"exact",head:true})]);setDiagnostics(`Session: ${user?"signed in":"missing"}${authError?" ("+authError.message+")":""}; owner permission: ${ownerError?"error "+ownerError.message:String(owner)}; visible database rows: ${countError?"error "+countError.message:String(count)}; displayed rows: ${questions.length}`);}catch(e){setDiagnostics(e instanceof Error?e.message:String(e))}finally{setChecking(false)}};
 
 const [page,setPage]=useState<Page>(()=>pageFromPath(window.location.pathname,isOwner));
+const [qualificationLoading,setQualificationLoading]=useState(false);
+const [qualificationError,setQualificationError]=useState("");
+const qualification=page==="further"?"Level 2 Further Mathematics":page==="statistics"?"GCSE Statistics":"GCSE Mathematics";
+const bankPage=page==="bank"||page==="further"||page==="statistics";
+const bankQuestions=useMemo(()=>questions.filter(q=>(q.qualification||"GCSE Mathematics")===qualification),[questions,qualification]);
+useEffect(()=>{
+ if(page!=="further"&&page!=="statistics"&&page!=="builder"&&page!=="saved")return;
+ let active=true;let version=0;
+ const refresh=async()=>{const current=++version;setQualificationLoading(true);setQualificationError("");try{
+ const targets=page==="further"||page==="statistics"?[qualification]:["Level 2 Further Mathematics","GCSE Statistics"];
+ await Promise.all(targets.map(async target=>{const accept=(rows:Question[])=>{if(active&&current===version)setAdditionalQuestions(old=>[...old.filter(q=>q.qualification!==target),...rows]);};const rows=await loadBankQuestions(accept,isOwner?3600:900,undefined,target);accept(rows);}));
+ }catch(e){if(active&&current===version)setQualificationError(e instanceof Error?e.message:"Could not load qualification questions");}finally{if(active&&current===version)setQualificationLoading(false);}};
+ void refresh();const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void refresh()},11*60*1000);return()=>{active=false;window.clearInterval(timer)};
+},[page,qualification,isOwner]);
 const [ks3OpenRequest,setKs3OpenRequest]=useState<SavedKS3Worksheet|null>(null);
 useEffect(()=>{if(window.location.pathname.replace(/\/+$/,"")==="/ks3")window.history.replaceState(null,"","/ks3resources");
  if(window.location.pathname.replace(/\/+$/,"")==="/myworksheets")window.history.replaceState(null,"","/ks4assessments");},[]);
@@ -308,7 +324,10 @@ const meetsChallenge=(q:Question)=>{
  const band=challengeBands.find(b=>b.label===challenge);
  return !!band&&percent>=band.min&&percent<band.max;
 };
-const questionSkillIndex=useMemo(()=>buildQuestionSkillIndex(questions),[questions]);
+const questionSkillIndex=useMemo(()=>buildQuestionSkillIndex(bankQuestions),[bankQuestions]);
+const bankTopics=qualification==="GCSE Mathematics"?groups:[...new Set(bankQuestions.flatMap(q=>[q.topic,...q.tags]))].sort();
+const bankLoading=qualification==="GCSE Mathematics"?loadingQuestions:qualificationLoading;
+const bankError=qualification==="GCSE Mathematics"?questionError:qualificationError;
 const frequencyRanks=useMemo(()=>{
  const ranks=new Map<string,{frequency:number;marks:number;paperCount:number;totalPapers:number;sharedFrequency?:number;otherFrequency?:number}>();
  if(!natural.values.frequency&&!natural.values.crossover)return ranks;
@@ -356,7 +375,7 @@ const keywordScore=useMemo(()=>{
   return score;
  };
 },[questions,natural.keyword,questionSkillIndex]);
-const filtered=useMemo(()=>questions.filter(q=>
+const filtered=useMemo(()=>bankQuestions.filter(q=>
  (versionFilter==="All versions"||(versionFilter==="Original questions"?!q.shadowPaperId:shadowIsReady(q)))
  &&(effectiveTier==="All"||q.tier===effectiveTier)
  &&(topic==="All"||q.topic===topic||q.tags.includes(topic))
@@ -387,13 +406,14 @@ const filtered=useMemo(()=>questions.filter(q=>
   if(sort==="Original paper question: lowest first")return compareOriginalQuestionNumber(a,b);
   if(sort==="Original paper question: highest first")return compareOriginalQuestionNumber(a,b,true);
  return a.topic.localeCompare(b.topic);
-}),[questions,questionSkillIndex,tier,topic,skill,ao,grade,challenge,series,calc,paperNumber,versionFilter,tags,match,query,sort,frequencyRankById,keywordScore]);
+}),[bankQuestions,questionSkillIndex,tier,topic,skill,ao,grade,challenge,series,calc,paperNumber,versionFilter,tags,match,query,sort,frequencyRankById,keywordScore]);
 const [resultPage,setResultPage]=useState(1);
 const resultPageSize=25;
 const resultPageCount=Math.max(1,Math.ceil(filtered.length/resultPageSize));
 const visibleResultPage=Math.min(resultPage,resultPageCount);
 const visibleResults=filtered.slice((visibleResultPage-1)*resultPageSize,visibleResultPage*resultPageSize);
 useEffect(()=>setResultPage(1),[tier,topic,skill,ao,grade,challenge,series,calc,paperNumber,versionFilter,tags,match,query,sort]);
+useEffect(()=>{setTier("All");setTopic("All");setSkill("All");setAo("All");setGrade("Any");setChallenge("Any");setSeries("All");setCalc("All");setPaperNumber("All");setVersionFilter("Original questions");setTags([]);setQuery("");setResultPage(1);setPreviewId(null);setSimilarId(null);},[qualification]);
 const chosenAll=useMemo(()=>buildAssessmentGroups(questions,selected),[questions,selected]);
 useEffect(()=>{
  if(!chosenAll.length)return;
@@ -563,18 +583,18 @@ return <div className="site">
 </header>
 <nav className="site-nav" aria-label="Main navigation">{navigation.map(item=><button type="button" key={item.page} aria-current={page===item.page||(["import","review","insights","audit-export"].includes(page)&&item.page==="account")?"page":undefined} onClick={()=>navigate(item.page)}>{item.label}</button>)}</nav>
 <main className="main">
-{page==="home"?<><section className="hero"><span className="eyebrow">MATHS QUESTION BANK</span><h1>Find questions. Build better assessments.</h1><p>Choose a tool to get started.</p></section><h2 className="dashboard-title">What would you like to do?</h2><div className="dashboard-grid">{tiles.map(t=><button className="dashboard-tile" key={t.page} onClick={()=>navigate(t.page)}><span className="tile-icon">{t.icon}</span><strong>{t.name}</strong><span>{t.desc}</span><span className="tile-arrow">Explore →</span></button>)}</div><div className="notice"><strong>Early preview:</strong> The mapped exam-question metadata is now in your private Supabase database. Import your existing V6.2 ZIP using the owner-only Import Exam Papers tool to add question images and mark schemes securely.</div><section className="owner-info"><h2>Owner tools</h2><div className="dashboard-grid"><button className="dashboard-tile" onClick={()=>navigate("import")}><span className="tile-icon">⇧</span><strong>Import Exam Papers</strong><span>Upload your V6.2 ZIP securely to private storage.</span><span className="tile-arrow">Open →</span></button><button className="dashboard-tile" onClick={()=>navigate("review")}><span className="tile-icon">✓</span><strong>Review image crops</strong><span>Check imported question images and mark schemes.</span><span className="tile-arrow">Open →</span></button><button className="dashboard-tile" onClick={()=>navigate("insights")}><span className="tile-icon">▥</span><strong>Question Bank Insights</strong><span>Review question, grade and enhanced skills coverage.</span><span className="tile-arrow">Open →</span></button></div></section></>:
-<>{["import","review","audit-export","insights"].includes(page)&&<div className="page-top"><button className="back-link" onClick={()=>navigate("bank")}>← KS4 Question Bank</button><h1>{page==="saved"?"KS4 Assessments":page==="ks3saved"?"KS3 Worksheets":page==="ks3"?"KS3 Resources":page==="qualifications"?"More Qualifications":page==="further"?"Further Maths":page==="statistics"?"GCSE Statistics":page==="account"?"Account":page==="import"?"Import Exam Papers":page==="review"?"Review image crops":page==="audit-export"?"Multipart audit export":"Question Bank Insights"}</h1></div>}
-{page==="bank"&&<><div className="panel wide-filters compact-bank-filters" aria-label="Find questions">
+{page==="home"?<><section className="hero"><span className="eyebrow">MATHS QUESTION BANK</span><h1>Find questions. Build better assessments.</h1><p>Choose a tool to get started.</p></section><h2 className="dashboard-title">What would you like to do?</h2><div className="dashboard-grid">{tiles.map(t=><button className="dashboard-tile" key={t.page} onClick={()=>navigate(t.page)}><span className="tile-icon">{t.icon}</span><strong>{t.name}</strong><span>{t.desc}</span><span className="tile-arrow">Explore →</span></button>)}</div><div className="notice"><strong>Early preview:</strong> The mapped exam-question metadata is now in your private Supabase database. Use the owner-only Import Exam Papers tool to stage qualification pilot ZIPs or restore existing V6.2 images.</div><section className="owner-info"><h2>Owner tools</h2><div className="dashboard-grid"><button className="dashboard-tile" onClick={()=>navigate("import")}><span className="tile-icon">⇧</span><strong>Import Exam Papers</strong><span>Stage Further Maths and Statistics pilot ZIPs privately, or restore V6.2 images.</span><span className="tile-arrow">Open →</span></button><button className="dashboard-tile" onClick={()=>navigate("review")}><span className="tile-icon">✓</span><strong>Review image crops</strong><span>Check imported question images and mark schemes.</span><span className="tile-arrow">Open →</span></button><button className="dashboard-tile" onClick={()=>navigate("insights")}><span className="tile-icon">▥</span><strong>Question Bank Insights</strong><span>Review question, grade and enhanced skills coverage.</span><span className="tile-arrow">Open →</span></button></div></section></>:
+<>{!bankPage&&page!=="builder"&&<div className="page-top"><button className="back-link" onClick={()=>navigate("bank")}>← KS4 Question Bank</button><h1>{page==="saved"?"KS4 Assessments":page==="ks3saved"?"KS3 Worksheets":page==="ks3"?"KS3 Resources":page==="qualifications"?"More Qualifications":page==="account"?"Account":page==="import"?"Import Exam Papers":page==="review"?"Review image crops":page==="audit-export"?"Multipart audit export":"Question Bank Insights"}</h1></div>}
+{bankPage&&<><div className="panel wide-filters compact-bank-filters" aria-label="Find questions">
 <div className="cb-search"><QuestionSearchInput value={query} suggestionQuery={natural.keyword} onChoose={label=>{setQuery(old=>replaceSearchKeyword(old,label));setSkill("All")}} onChange={value=>{setQuery(value);setSkill("All")}} index={questionSkillIndex}/><button type="button" className="cb-problem" aria-pressed={effectiveAo==="AO3"} onClick={()=>{setQuery(old=>removeSearchFilter(old,"ao"));setAo(effectiveAo==="AO3"?"All":"AO3")}}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M9 18h6m-5 3h4M8 15c0-2-3-3-3-7a7 7 0 0 1 14 0c0 4-3 5-3 7l-1 1H9z"/></svg>Problem solving</button></div>
 {natural.filters.length>0&&<div className="cb-natural-filters" aria-label="Recognised search filters"><span>From search:</span>{natural.filters.filter((f,i,all)=>all.findIndex(x=>x.key===f.key)===i).map(f=><button type="button" key={f.key} aria-label={"Remove search filter "+f.label} onClick={()=>{setQuery(old=>removeSearchFilter(old,f.key));if(f.key==="tier")setTier("All");if(f.key==="grade"){setGrade("Any");setChallenge("Any")}if(f.key==="calc")setCalc("All");if(f.key==="ao")setAo("All");if(f.key==="series")setSeries("All");if(f.key==="paper")setPaperNumber("All")}}>{f.label} ×</button>)}</div>}{natural.conflicts.length>0&&<p role="status" className="hint">Conflicting search filters. Use one value per filter.</p>}
-<div className="cb-main"><div className="cb-group"><span className="cb-label" id="cb-tier">Tier</span><div className="cb-tier" role="group" aria-labelledby="cb-tier">{["All","Foundation","Higher"].map(t=><button type="button" key={t} aria-pressed={effectiveTier===t} onClick={()=>{setQuery(old=>removeSearchFilter(old,"tier"));setTier(t)}}>{t}</button>)}</div></div>
-<div className="cb-group cb-topic-group"><span className="cb-label" id="cb-topic">Topic</span><div className="cb-topics" role="group" aria-labelledby="cb-topic">{groups.map(t=><button type="button" key={t} aria-pressed={tags.includes(t)} onClick={()=>{setTopic("All");setTags(old=>old.includes(t)?old.filter(x=>x!==t):[...old,t])}}>{t}</button>)}</div>{tags.length>1&&<label className="cb-match">Match<select value={match} onChange={e=>setMatch(e.target.value)}>{options(["Any selected topic","All selected topics"])}</select></label>}</div></div>
+<div className="cb-main"><div className="cb-group"><span className="cb-label" id="cb-tier">Tier</span><div className="cb-tier" role="group" aria-labelledby="cb-tier">{(qualification==="GCSE Mathematics"?["All","Foundation","Higher"]:["All"]).map(t=><button type="button" key={t} aria-pressed={effectiveTier===t} onClick={()=>{setQuery(old=>removeSearchFilter(old,"tier"));setTier(t)}}>{t}</button>)}</div></div>
+<div className="cb-group cb-topic-group"><span className="cb-label" id="cb-topic">Topic</span><div className="cb-topics" role="group" aria-labelledby="cb-topic">{bankTopics.map(t=><button type="button" key={t} aria-pressed={tags.includes(t)} onClick={()=>{setTopic("All");setTags(old=>old.includes(t)?old.filter(x=>x!==t):[...old,t])}}>{t}</button>)}</div>{tags.length>1&&<label className="cb-match">Match<select value={match} onChange={e=>setMatch(e.target.value)}>{options(["Any selected topic","All selected topics"])}</select></label>}</div></div>
 <div className="cb-bottom"><div className="cb-group"><div className="cb-grade-label"><span className="cb-label">Target grade</span><details className="cb-info"><summary aria-label="About target grade">ⓘ</summary><div role="note">Percentages show the average proportion of available marks earned by students who achieved the selected final GCSE grade, not the percentage answering fully correctly. They are historical performance indicators, not assigned question grades or definitive difficulty.</div></details></div><label><select aria-label="Target grade" value={effectiveGrade} onChange={e=>{setQuery(old=>removeSearchFilter(old,"grade"));setGrade(e.target.value);if(e.target.value==="Any")setChallenge("Any")}}>{options(["Any",...studentGrades.map(String)])}</select></label>
 </div>{effectiveGrade!=="Any"&&<div className="cb-group"><label>Historical average marks<select value={challenge} disabled={effectiveGrade==="Any"} onChange={e=>setChallenge(e.target.value)}>{options(["Any","70–100% average marks","45–<70% average marks","25–<45% average marks","0–<25% average marks"])}</select></label>
 </div>}<div className="cb-actions"><button type="button" className="cb-text" aria-expanded={moreFilters} aria-controls="cb-advanced" onClick={()=>setMoreFilters(v=>!v)}>☷ More filters {moreFilters?"▴":"▾"}{[effectiveAo!=="All",effectiveSeries!=="All",effectiveCalc!=="All",effectivePaper!=="All",versionFilter!=="Original questions",skill!=="All"].filter(Boolean).length>0&&<span className="cb-count">{[effectiveAo!=="All",effectiveSeries!=="All",effectiveCalc!=="All",effectivePaper!=="All",versionFilter!=="Original questions",skill!=="All"].filter(Boolean).length}</span>}</button><button type="button" className="cb-text" onClick={reset}>Reset</button></div></div>
 {moreFilters&&<div id="cb-advanced" className="cb-advanced filter-grid"><label>Assessment objective<select value={effectiveAo} onChange={e=>{setQuery(old=>removeSearchFilter(old,"ao"));setAo(e.target.value)}}>{options(["All","AO1","AO2","AO3"])}</select></label>
-<label>Series<select value={effectiveSeries} onChange={e=>{setQuery(old=>removeSearchFilter(old,"series"));setSeries(e.target.value)}}>{options(["All",...new Set(questions.map(q=>q.series))])}</select></label>
+<label>Series<select value={effectiveSeries} onChange={e=>{setQuery(old=>removeSearchFilter(old,"series"));setSeries(e.target.value)}}>{options(["All",...new Set(bankQuestions.map(q=>q.series))])}</select></label>
 <label>Calculator requirement<select value={effectiveCalc} onChange={e=>{setQuery(old=>removeSearchFilter(old,"calc"));setCalc(e.target.value)}}>{options(["All","Calculator","Non-calculator"])}</select></label>
 <label>Original exam paper<select value={effectivePaper} onChange={e=>{setQuery(old=>removeSearchFilter(old,"paper"));setPaperNumber(e.target.value)}}><option value="All">All papers</option><option value="1">Paper 1</option><option value="2">Paper 2</option><option value="3">Paper 3</option></select></label>
 <label>Question versions<select value={versionFilter} onChange={e=>setVersionFilter(e.target.value)}>{options(["Original questions","Shadow questions","All versions"])}</select></label>
@@ -684,9 +704,7 @@ return <div className="site">
 </section>}
 </section>}
 {page==="ks3"&&<KS3ProblemSolving openWorksheet={ks3OpenRequest}/>}
-{page==="further"&&<section className="panel saved-panel"><p>Dedicated question bank planned. Questions will be added when appropriately licensed or original content is available.</p></section>}
-{page==="statistics"&&<section className="panel saved-panel"><p>Dedicated question bank planned. Questions will be added when appropriately licensed or original content is available.</p></section>}
-{page==="qualifications"&&<div className="dashboard-grid"><div className="dashboard-tile static-tile"><span className="tile-icon">∑</span><strong>Further Mathematics</strong><span>Dedicated question bank planned. Questions will be added when appropriately licensed or original content is available.</span></div><div className="dashboard-tile static-tile"><span className="tile-icon">▥</span><strong>GCSE Statistics</strong><span>Dedicated question bank planned. Questions will be added when appropriately licensed or original content is available.</span></div></div>}
+{page==="qualifications"&&<div className="dashboard-grid"><button className="dashboard-tile" onClick={()=>navigate("further")}><span className="tile-icon">∑</span><strong>Further Mathematics</strong><span>Browse AQA Level 2 questions</span></button><button className="dashboard-tile" onClick={()=>navigate("statistics")}><span className="tile-icon">▥</span><strong>GCSE Statistics</strong><span>Browse Edexcel Higher questions</span></button></div>}
 </>}
 <footer>Maths Question Bank · Early preview · Private database-backed preview</footer></main></div>
 }

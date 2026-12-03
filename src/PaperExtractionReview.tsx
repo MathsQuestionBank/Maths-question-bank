@@ -5,7 +5,7 @@ import type {PDFDocumentProxy} from "pdfjs-dist";
 import {supabase} from "./supabase";
 import {inspectFoundationMap,type MappingRow} from "./EnhancedMappingImporter";
 import {loadSourcePdf,readPdfLines,drawSlice} from "./pdfExtraction";
-import {makeReviewDrafts,findMarkSchemeStartPage,isReviewable,totalMarks,type QuestionDraft,type Slice,type TextLine} from "./paperExtraction";
+import {makeReviewDrafts,findMarkSchemeStartPage,isReviewable,totalMarks,validSlice,type QuestionDraft,type Slice,type TextLine} from "./paperExtraction";
 
 const bucket="exam-materials-private";
 export type StagedSource={path:string;board:string;series:string;code:string;qualification:string};
@@ -13,8 +13,7 @@ type SavedReview={version:number;mappingFile:string;markSchemeStartPage?:number;
 const cleaned=(s:string)=>s.toUpperCase().replace(/[^A-Z0-9]/g,"");
 const safeSlice=(x:Slice|undefined,original:Slice,pageCount:number):Slice=>{
  if(!x||!Number.isFinite(Number(x.page))||!Number.isFinite(Number(x.top))||!Number.isFinite(Number(x.bottom)))return original;
- const page=Math.trunc(Number(x.page)),top=Number(x.top),bottom=Number(x.bottom);
- return page>=1&&page<=pageCount&&top>=0&&bottom<=1&&bottom-top>=.025?{page,top,bottom}:original;
+ return validSlice(x,pageCount)?{page:x.page,endPage:x.endPage,top:x.top,bottom:x.bottom}:original;
 };
 function CropPreview({pdf,slice,title}:{pdf:PDFDocumentProxy;slice:Slice;title:string}){
  const ref=useRef<HTMLCanvasElement>(null);const [error,setError]=useState("");
@@ -22,7 +21,7 @@ function CropPreview({pdf,slice,title}:{pdf:PDFDocumentProxy;slice:Slice;title:s
   let active=true;
   const render=async()=>{if(!ref.current)return;try{await drawSlice(pdf,slice,ref.current);if(active)setError("")}catch(e){if(active)setError(e instanceof Error?e.message:"Cannot render crop")}};
   void render();return()=>{active=false};
- },[pdf,slice.page,slice.top,slice.bottom]);
+ },[pdf,slice.page,slice.endPage,slice.top,slice.bottom]);
  return <div style={{flex:"1 1 320px",minWidth:0}}><strong>{title}</strong>{error&&<p role="alert">{error}</p>}<div style={{maxHeight:500,overflow:"auto",border:"1px solid #aaa",borderRadius:6,marginTop:8}}><canvas aria-label={title} ref={ref} style={{width:"100%",display:"block"}}/></div></div>;
 }
 export default function PaperExtractionReview({source,onPublished}:{source:StagedSource;onPublished?:()=>void}){
@@ -37,6 +36,8 @@ export default function PaperExtractionReview({source,onPublished}:{source:Stage
  const [autoSchemeStartPage,setAutoSchemeStartPage]=useState<number|null>(null);
  const extracted=useRef<{matches:MappingRow[];questionLines:TextLine[];markLines:TextLine[]}|null>(null);
  const selectedDraft=drafts[selected];
+ const multiPage=source.qualification!=="GCSE Mathematics";
+ const format=source.qualification==="GCSE Statistics"?"statistics":source.qualification==="Level 2 Further Mathematics"?"further":undefined;
  const update=(fn:(d:QuestionDraft)=>QuestionDraft)=>{
   if(busy||publishedPaperId)return;
   setReviewSaved(false);
@@ -51,7 +52,7 @@ export default function PaperExtractionReview({source,onPublished}:{source:Stage
   if(!extracted.current||!schemePdf||markSchemeStartPage===null||!Number.isInteger(markSchemeStartPage)||markSchemeStartPage<1||markSchemeStartPage>schemePdf.numPages)return;
   const {matches,questionLines,markLines}=extracted.current;
   setReviewSaved(false);
-  const proposed=makeReviewDrafts(matches,questionLines,markLines,markSchemeStartPage);
+  const proposed=makeReviewDrafts(matches,questionLines,markLines,markSchemeStartPage,multiPage);
   setDrafts(existing=>existing.map(d=>{
    const fresh=proposed.find(p=>p.number===d.number);
    if(!fresh)return d;
@@ -86,12 +87,12 @@ export default function PaperExtractionReview({source,onPublished}:{source:Stage
    const {data:allFiles,error:fileError}=await supabase.storage.from(bucket).list("enhanced-mapping-intake/"+user.id,{limit:200,sortBy:{column:"created_at",order:"desc"}});
    if(fileError)throw new Error(fileError.message);
    let matches:MappingRow[]=[];let sourceName="";
-   const xlsx=(allFiles||[]).filter(x=>x.name.toLowerCase().endsWith(".xlsx"));
+   const xlsx=(allFiles||[]).filter(x=>/\.xlsx$/i.test(x.name)||(format==="further"&&/\.xlsm$/i.test(x.name)));
    for(const file of xlsx){
     const {data,error}=await supabase.storage.from(bucket).download("enhanced-mapping-intake/"+user.id+"/"+file.name);
     if(error||!data)continue;
-    const sheet=await inspectFoundationMap(new File([data],file.name,{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
-    const filtered=sheet.rows.filter(r=>cleaned(r.board)===cleaned(source.board)&&cleaned(r.tier)===(source.code.endsWith("F")?"FOUNDATION":"HIGHER")&&cleaned(r.series)===cleaned(source.series)&&cleaned(r.paper)===cleaned(source.code));
+    let sheet;try{sheet=await inspectFoundationMap(new File([data],file.name),format)}catch{continue}
+    const filtered=sheet.rows.filter(r=>cleaned(r.board)===cleaned(source.board)&&cleaned(r.tier)===(format==="further"?"UNTIERED":source.code.endsWith("F")?"FOUNDATION":"HIGHER")&&cleaned(r.series)===cleaned(source.series)&&cleaned(r.paper)===cleaned(source.code));
     if(filtered.length){matches=filtered;sourceName=file.name;break}
    }
    if(!matches.length)throw Error("No matching mapping spreadsheet found for "+source.series+" "+source.code+". Archive the matching spreadsheet first.");
@@ -105,16 +106,16 @@ export default function PaperExtractionReview({source,onPublished}:{source:Stage
    setMarkSchemeStartPage(detectedStart);
    extracted.current={matches,questionLines,markLines};
    let effectiveSchemeStart=detectedStart;
-   let prepared=makeReviewDrafts(matches,questionLines,markLines,effectiveSchemeStart);
+   let prepared=makeReviewDrafts(matches,questionLines,markLines,effectiveSchemeStart,multiPage);
    const {data:old}=await supabase.storage.from(bucket).download(source.path+"/extraction-review.json");
    if(old){
     try{
      const previous=JSON.parse(await old.text()) as SavedReview;
-     if(previous.version===1&&previous.mappingFile===sourceName&&Array.isArray(previous.items)){
+     if(previous.version===(multiPage?2:1)&&previous.mappingFile===sourceName&&Array.isArray(previous.items)){
       if(typeof previous.markSchemeStartPage==="number"&&Number.isInteger(previous.markSchemeStartPage)&&previous.markSchemeStartPage>=1&&previous.markSchemeStartPage<=mPdf.numPages){
        effectiveSchemeStart=previous.markSchemeStartPage;
        setMarkSchemeStartPage(effectiveSchemeStart);
-       prepared=makeReviewDrafts(matches,questionLines,markLines,effectiveSchemeStart);
+       prepared=makeReviewDrafts(matches,questionLines,markLines,effectiveSchemeStart,multiPage);
       }
       for(const d of prepared){
        const prior=previous.items.find(x=>x.number===d.number);
@@ -149,7 +150,7 @@ export default function PaperExtractionReview({source,onPublished}:{source:Stage
   try{
    const {data:{user}}=await supabase.auth.getUser();const {data:approved}=await supabase.rpc("is_approved_owner");
    if(!user||approved!==true)throw Error("Approved account required.");
-   const payload:SavedReview={version:1,mappingFile,markSchemeStartPage:markSchemeStartPage??undefined,items:drafts.map(d=>({number:d.number,question:d.question,mark:d.mark,approved:d.approved,notes:d.notes,questionManuallyAdjusted:d.questionManuallyAdjusted,markManuallyAdjusted:d.markManuallyAdjusted,overrides:d.parts.map(p=>({id:p.id,topic:p.topic,strands:p.strands,skills:p.skills}))}))};
+   const payload:SavedReview={version:multiPage?2:1,mappingFile,markSchemeStartPage:markSchemeStartPage??undefined,items:drafts.map(d=>({number:d.number,question:d.question,mark:d.mark,approved:d.approved,notes:d.notes,questionManuallyAdjusted:d.questionManuallyAdjusted,markManuallyAdjusted:d.markManuallyAdjusted,overrides:d.parts.map(p=>({id:p.id,topic:p.topic,strands:p.strands,skills:p.skills}))}))};
    const {error}=await supabase.storage.from(bucket).upload(source.path+"/extraction-review.json",new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),{upsert:true,contentType:"application/json"});
    if(error)throw Error(error.message);
    setReviewSaved(true);
@@ -158,7 +159,7 @@ export default function PaperExtractionReview({source,onPublished}:{source:Stage
   finally{setBusy(false)}
  };
  const publish=async()=>{
-  if(busy||!reviewSaved||!questionPdf||!schemePdf||publishedPaperId)return;
+  if(busy||!reviewSaved||!questionPdf||!schemePdf||publishedPaperId||multiPage)return;
   let summary:{questions:number;parts:number;marks:number};
   try{summary=preparePublication(drafts);}catch(e){setStatus(e instanceof Error?e.message:"Review is incomplete.");return}
   if(!window.confirm("Publish "+source.board+" "+source.series.replace(/-/g," ")+" "+source.code+
@@ -215,15 +216,16 @@ export default function PaperExtractionReview({source,onPublished}:{source:Stage
  <legend>{kind==="question"?"Question paper crop":"Mark scheme crop"}</legend>
  <div className="library-toolbar" style={{flexWrap:"wrap"}}>
  <label>Page<input aria-label={kind+" page"} type="number" min="1" max={kind==="question"?questionPdf.numPages:schemePdf.numPages} value={selectedDraft[kind].page} onChange={e=>adjust(kind,"page",Number(e.target.value))}/></label>
+ {multiPage&&<label>End page<input aria-label={kind+" end page"} type="number" min={selectedDraft[kind].page} max={kind==="question"?questionPdf.numPages:schemePdf.numPages} value={selectedDraft[kind].endPage??selectedDraft[kind].page} onChange={e=>adjust(kind,"endPage",Number(e.target.value))}/></label>}
  <label>Top %<input aria-label={kind+" top"} type="number" min="0" max="100" step=".5" value={Math.round(selectedDraft[kind].top*1000)/10} onChange={e=>adjust(kind,"top",Number(e.target.value)/100)}/></label>
  <label>Bottom %<input aria-label={kind+" bottom"} type="number" min="0" max="100" step=".5" value={Math.round(selectedDraft[kind].bottom*1000)/10} onChange={e=>adjust(kind,"bottom",Number(e.target.value)/100)}/></label>
  </div>
- {selectedDraft[kind].page>=1&&selectedDraft[kind].page<=(kind==="question"?questionPdf.numPages:schemePdf.numPages)&&selectedDraft[kind].bottom>selectedDraft[kind].top
+ {validSlice(selectedDraft[kind],kind==="question"?questionPdf.numPages:schemePdf.numPages)
  &&<CropPreview pdf={kind==="question"?questionPdf:schemePdf} slice={selectedDraft[kind]} title={kind==="question"?"Question image":"Mark-scheme image"}/>}
  </fieldset>)}
  </div>
  <label>Review notes<textarea value={selectedDraft.notes} onChange={e=>update(d=>({...d,notes:e.target.value}))} rows={2} placeholder="Record image, answer or tag corrections needed"/></label>
- <p className="hint">Topic and skill fields can be corrected here; the original Pearson spreadsheet remains unchanged. Grade percentages are average available marks earned by students achieving each final GCSE grade, not question grades or fully-correct rates. Recheck both images after any edit.</p><div style={{overflowX:"auto"}}><table><thead><tr><th>Part</th><th>Marks</th><th>AO</th><th>Primary topic</th><th>All topics</th><th>Searchable skills</th><th>Final student Grades 1–5: average marks (%)</th><th>Mapping review</th></tr></thead><tbody>{selectedDraft.parts.map(x=><tr key={x.id}><td>{x.question}</td><td>{x.marks}</td><td>{x.ao}</td><td><input aria-label={x.question+" primary topic"} value={x.topic} onChange={e=>updatePart(x.id,"topic",e.target.value)}/></td><td><input aria-label={x.question+" all topics"} value={x.strands} onChange={e=>updatePart(x.id,"strands",e.target.value)}/></td><td><input aria-label={x.question+" searchable skills"} value={x.skills} onChange={e=>updatePart(x.id,"skills",e.target.value)}/></td><td>{[1,2,3,4,5].map(g=>x.gradePercent[g]??"–").join(" / ")}</td><td>{x.review}</td></tr>)}</tbody></table></div>
+ <p className="hint">Topic and skill fields can be corrected here; the original Pearson spreadsheet remains unchanged. Grade percentages are average available marks earned by students achieving each final GCSE grade, not question grades or fully-correct rates. Recheck both images after any edit.</p><div style={{overflowX:"auto"}}><table><thead><tr><th>Part</th><th>Marks</th><th>AO</th><th>Primary topic</th><th>All topics</th><th>Searchable skills</th><th>Final student grades: average marks (%)</th><th>Mapping review</th></tr></thead><tbody>{selectedDraft.parts.map(x=><tr key={x.id}><td>{x.question}</td><td>{x.marks}</td><td>{x.ao}</td><td><input aria-label={x.question+" primary topic"} value={x.topic} onChange={e=>updatePart(x.id,"topic",e.target.value)}/></td><td><input aria-label={x.question+" all topics"} value={x.strands} onChange={e=>updatePart(x.id,"strands",e.target.value)}/></td><td><input aria-label={x.question+" searchable skills"} value={x.skills} onChange={e=>updatePart(x.id,"skills",e.target.value)}/></td><td>{(multiPage?[9,8,7,6,5,4,3,2,1]:[1,2,3,4,5]).map(g=>g+": "+(x.gradePercent[g]??"–")).join(" / ")}</td><td>{x.review}</td></tr>)}</tbody></table></div>
  <p className="hint">Approve each complete question only after checking the question crop, mark scheme, parts and topic tags. One tap approves it and opens the next question. Any later edit removes its approval.</p>
  <div className="row" style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}}>
  <button className="primary" disabled={busy||!isReviewable(selectedDraft,questionPdf.numPages,schemePdf.numPages)} onClick={approveAndNext}>
@@ -236,10 +238,11 @@ export default function PaperExtractionReview({source,onPublished}:{source:Stage
  <div className="row" style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:16}}><button className="primary" disabled={busy} onClick={()=>void save()}>Save review progress to account</button></div>
  <section className="panel" style={{marginTop:18,padding:15}}>
  <h3>Publish Approved Paper</h3>
+ {multiPage&&<p className="hint">Private review only: qualification-aware publication is not enabled yet.</p>}
  <p className="hint">Publishes approved question and mark-scheme images to your private, account-protected question bank. This does not grant permission to distribute copyrighted papers publicly.</p>
  <p>{drafts.filter(d=>d.approved).length}/{drafts.length} questions approved · {drafts.flatMap(d=>d.parts).length} parts · {totalMarks(drafts)} marks</p>
  {publishedPaperId?<p role="status"><strong>Paper published successfully.</strong> You can now open the Enhanced Skills Mapped Question Bank.</p>:
- <><button className="primary" disabled={busy||!reviewSaved||drafts.some(d=>!d.approved)||totalMarks(drafts)!==80} onClick={()=>void publish()}>{busy?"Publishing reviewed images…":"Publish Approved Paper"}</button>
+ <><button className="primary" disabled={multiPage||busy||!reviewSaved||drafts.some(d=>!d.approved)||totalMarks(drafts)!==80} onClick={()=>void publish()}>{busy?"Publishing reviewed images…":"Publish Approved Paper"}</button>
  {publishProgress&&<p role="status">{publishProgress}</p>}
  {!reviewSaved&&<p className="hint">Save review progress to account before publishing.</p>}
  {drafts.some(d=>!d.approved)&&<p className="hint">All complete questions must be approved.</p>}</>}

@@ -1,19 +1,20 @@
-import {it,expect,vi} from "vitest";
-const {range,query,sign,invoke}=vi.hoisted(()=>{const range=vi.fn(),sign=vi.fn(),invoke=vi.fn();const query={select:vi.fn(),order:vi.fn(),range};return {range,query,sign,invoke};});
+import {it,expect,vi,beforeEach} from "vitest";
+const {range,query,sign,invoke}=vi.hoisted(()=>{const range=vi.fn(),sign=vi.fn(),invoke=vi.fn();const query={select:vi.fn(),eq:vi.fn(),is:vi.fn(),order:vi.fn(),range};return {range,query,sign,invoke};});
 vi.mock("./supabase",()=>({supabase:{auth:{getSession:async()=>({data:{session:{}}})},from:()=>query,storage:{from:()=>({createSignedUrls:sign})},functions:{invoke}}}));
 import {loadBankQuestions} from "./questionData";
+beforeEach(()=>{range.mockReset();query.select.mockReturnValue(query);query.eq.mockReturnValue(query);query.is.mockReturnValue(query);query.order.mockReturnValue(query);});
 it("loads older rows beyond the first thousand without altering review status",async()=>{
- query.select.mockReturnValue(query);query.order.mockReturnValue(query);
  const row=(id:number)=>({id:String(id),metadata:{image_status:"not_uploaded",crop_review:{mark:"approved"}},question_storage_path:"q",mark_scheme_storage_path:"m"});
- range.mockResolvedValueOnce({data:Array.from({length:1000},(_,i)=>row(i))}).mockResolvedValueOnce({data:[row(1000)]});
+ range.mockResolvedValueOnce({data:[]}).mockResolvedValueOnce({data:Array.from({length:1000},(_,i)=>row(i))}).mockResolvedValueOnce({data:[row(1000)]});
  const result=await loadBankQuestions();
- expect(range.mock.calls).toEqual([[0,999],[1000,1999]]);
+ expect(query.eq).toHaveBeenCalledWith("exam_papers.qualification","GCSE Mathematics");
+ expect(query.is).toHaveBeenCalledWith("paper_id",null);
+ expect(range.mock.calls).toEqual([[0,999],[0,999],[1000,1999]]);
  expect(result).toHaveLength(1001);expect(result[1000]).toMatchObject({id:"1000",imagePending:false,cropReview:{question:"unreviewed",mark:"approved"}});
 });
 
 it("publishes the first page before completing a 5001-record catalogue",async()=>{
- range.mockReset();
- const row=(id:number)=>({id:String(id),metadata:{},question_storage_path:"q",mark_scheme_storage_path:"m"});
+ const row=(id:number)=>({id:String(id),paper_id:"p",exam_papers:{qualification:"GCSE Mathematics"},metadata:{},question_storage_path:"q",mark_scheme_storage_path:"m"});
  let release!:()=>void;
  const gate=new Promise<void>(resolve=>{release=resolve});
  range.mockImplementation(async(offset:number)=>{
