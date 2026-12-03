@@ -1,6 +1,5 @@
 import {useState} from "react";
 import {supabase} from "./supabase";
-import QualificationPilotReview from "./QualificationPilotReview";
 
 const bucket="exam-materials-private";
 const MAX_PDF=30*1024*1024;
@@ -89,6 +88,5 @@ export default function NewExamPaperImporter(){
  <button className="primary" disabled={busy||!ready} onClick={()=>void archive()}>{busy?"Working…":"Archive PDFs for review"}</button>
  </div>
  {status&&<p role="status">{status}</p>}
- <QualificationPilotReview />
  </section>
 }
