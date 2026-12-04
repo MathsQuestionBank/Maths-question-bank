@@ -51,6 +51,7 @@ test('real Statistics and Further Maths images remain separate and print as comp
  const pilotImporter=page.getByRole('region',{name:'Further Maths and Statistics pilot ZIP importer'});
  await expect(pilotImporter).toBeVisible();
  await expect(pilotImporter.getByRole('button',{name:'Validate pilot ZIP'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Validate pilot ZIP'})).toHaveCount(1);
  await page.goto('/statistics');
  await expect(page.locator('.v62-result-card')).toHaveCount(chosen[0].group.parts.length);
  await page.locator('.v62-result-card').first().getByRole('button',{name:/Add/}).click();
