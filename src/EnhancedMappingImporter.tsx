@@ -4,9 +4,21 @@ import {supabase} from "./supabase";
 
 export type MappingRow={id:string;board:string;tier:string;series:string;paper:string;question:string;topic:string;strands:string;skills:string;review:string;excelRow:number;marks:number;ao:string;spec:string;/** Average % available marks by final student GCSE grade; source column wording is retained when parsing. */ gradePercent:Record<number,number|null>};
 type Audit={rows:MappingRow[];duplicates:string[];reviewCount:number;issues:string[]};
-const MAX_SIZE=8*1024*1024;
+const MAX_SIZE=64*1024*1024;
 const grades=[1,2,3,4,5,6,7,8,9];
 const normalized=(value:string)=>value.trim().toLowerCase().replace(/\s+/g," ");
+// Source-checked corrections to Pearson's combined umbrella skill. The top-level
+// Geometry topic and original workbook remain unchanged; semicolons preserve
+// separately searchable skills on the mapped part.
+const edexcelSkillCorrections:Record<string,string>={
+ "November 2025|1F|Q26":"Right-angled trigonometry",
+ "November 2025|2H|Q20":"Pythagoras' theorem; Right-angled trigonometry; Volume of pyramids",
+ "November 2025|3H|Q8":"Pythagoras' theorem; Right-angled trigonometry",
+ "June 2026|3F|Q28":"Pythagoras' theorem; Circumference of a circle; Coordinates",
+ "June 2026|1H|Q09B":"Pythagoras' theorem; Right-angled trigonometry",
+ "June 2026|2H|Q21":"Pythagoras' theorem; Right-angled trigonometry",
+ "June 2026|3H|Q08":"Pythagoras' theorem; Circumference of a circle; Coordinates"
+};
 function seriesFromCell(value:string):string{
  const raw=value.trim();
  if(!/^\d{5}(?:\.\d+)?$/.test(raw))return raw;
@@ -37,12 +49,14 @@ export function parsePearsonGrid(cells:string[][],tier:"Foundation"|"Higher"):Ma
    const i=gradeHeader.findIndex(label=>label===g+" (%)");
    return [g,i<0?null:percent(row[i]||"")];
   }));
-  const skill=col(row,"skill tested");
+  const sourceSkill=col(row,"skill tested");
+  const correction=edexcelSkillCorrections[[series,paper,question].join("|")];
+  const skill=correction??sourceSkill;
   return [{
    id:["EDX",tier==="Foundation"?"F":"H",series.toUpperCase().replace(/\s+/g,""),paper,question].join("-"),
    board:"Edexcel",tier,series,paper,question,topic:col(row,"topic"),
    strands:col(row,"topic"),skills:skill,
-   review:/pythagoras.*trigonometry|trigonometry.*pythagoras/i.test(skill)?"Review combined Pythagoras and Trigonometry":"Pearson source",
+   review:correction?"Source-checked skill correction":/pythagoras.*trigonometry|trigonometry.*pythagoras/i.test(skill)?"Review combined Pythagoras and Trigonometry":"Pearson source",
    excelRow:headerIndex+3+index,marks:Number(col(row,"max score"))||0,
    ao:"AO"+col(row,"ao").replace(/^AO/i,""),spec:col(row,"spec reference(s)"),
    gradePercent
@@ -70,7 +84,7 @@ function parseSheet(xml:string,shared:string[]):string[][]{
  return output;
 }
 export async function inspectFoundationMap(file:File):Promise<Audit>{
- if(file.size>MAX_SIZE||!file.name.toLowerCase().endsWith(".xlsx"))throw Error("Choose an .xlsx file no larger than 8 MB.");
+ if(file.size>MAX_SIZE||!file.name.toLowerCase().endsWith(".xlsx"))throw Error("Choose an .xlsx file no larger than 64 MB.");
  const zip=await JSZip.loadAsync(file);
  const stringsXml=await zip.file("xl/sharedStrings.xml")?.async("string");
  let shared:string[]=[];

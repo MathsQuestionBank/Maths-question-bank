@@ -63,20 +63,36 @@ export function pdfWordsForSlice(items:NumberingPdfTextItem[],styles:Record<stri
 /** Owner extraction can preserve these source-derived positions in its review
  * JSON. Teachers do not fetch owner-only PDF sources while building a paper. */
 export async function readNumberingLayout(pdf:PDFDocumentProxy,slice:Slice,originalNumber:number,marks:number,kind:CropKind):Promise<AutomaticNumberingLayout|undefined>{
- if(slice.page<1||slice.page>pdf.numPages)return;
+ return readNumberingLayoutForSlices(pdf,[slice],originalNumber,marks,kind);
+}
+export async function readNumberingLayoutForSlices(pdf:PDFDocumentProxy,slices:Slice[],originalNumber:number,marks:number,kind:CropKind):Promise<AutomaticNumberingLayout|undefined>{
+ if(!slices.length||slices.some(slice=>slice.page<1||slice.page>pdf.numPages))return;
  try{
-  const page=await pdf.getPage(slice.page);
-  const viewport=page.getViewport({scale:1.4});
-  const text=await page.getTextContent();
-  const items=text.items.filter((item):item is typeof item & NumberingPdfTextItem=>"str" in item&&"transform" in item);
-  const mapped=pdfWordsForSlice(items,text.styles,viewport,slice);
-  if(!mapped)return;
+  const mapped=[] as PdfSliceNumberingWords[];
+  for(const slice of slices){
+   const page=await pdf.getPage(slice.page);
+   const viewport=page.getViewport({scale:1.4});
+   const text=await page.getTextContent();
+   const items=text.items.filter((item):item is typeof item & NumberingPdfTextItem=>"str" in item&&"transform" in item);
+   const part=pdfWordsForSlice(items,text.styles,viewport,slice);
+   if(!part)return;
+   mapped.push(part);
+  }
+  const width=Math.max(...mapped.map(part=>part.width));
+  const height=mapped.reduce((sum,part)=>sum+part.height,0);
+  let offset=0;
+  const words=mapped.flatMap(part=>{
+   const shifted=part.words.map(word=>({...word,box:{...word.box,top:word.box.top+offset}}));
+   offset+=part.height;
+   return shifted;
+  });
   const parentPattern=new RegExp(`^0*${originalNumber}[.)]?$`);
   // A source numeral immediately above the approved slice establishes that it
   // was already trimmed out. OCR absence by itself does not establish this.
-  const preceding=mapped.sourceWords.filter(word=>parentPattern.test(word.text)&&word.sourceBox.left<viewport.width*.28&&word.sourceBox.top+word.sourceBox.height<=mapped.start&&word.sourceBox.top+word.sourceBox.height>=mapped.start-word.sourceBox.height*2);
-  const visibleParent=mapped.words.some(word=>parentPattern.test(word.text));
-  const result=detectAutomaticNumbering(mapped.words,{width:mapped.width,height:mapped.height,originalNumber,marks,kind,method:"pdf-text",numberAbsent:!visibleParent&&preceding.length===1});
+  const first=mapped[0];
+  const preceding=first.sourceWords.filter(word=>parentPattern.test(word.text)&&word.sourceBox.left<first.width*.28&&word.sourceBox.top+word.sourceBox.height<=first.start&&word.sourceBox.top+word.sourceBox.height>=first.start-word.sourceBox.height*2);
+  const visibleParent=words.some(word=>parentPattern.test(word.text));
+  const result=detectAutomaticNumbering(words,{width,height,originalNumber,marks,kind,method:"pdf-text",numberAbsent:!visibleParent&&preceding.length===1});
   return result.status==="ready"?result.layout:undefined;
  }catch{
   // Source extraction remains optional; an unavailable text layer must not

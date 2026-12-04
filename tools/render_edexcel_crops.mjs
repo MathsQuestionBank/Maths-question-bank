@@ -66,6 +66,10 @@ function segments(start,end){
 }
 for(const batch of inventory.batches){
  const folder=path.join(root,batch.series.toLowerCase().replace(/ /g,"-"));
+ try{
+  const existing=JSON.parse(await readFile(path.join(folder,"crop-proposals.json"),"utf8"));
+  if(existing.qa_patch)throw Error(`${batch.series}: corrected crops are present; the base renderer must not replace this overlay`);
+ }catch(error){if(error.code!=="ENOENT")throw error;}
  const qa=JSON.parse(await readFile(path.join(folder,"crop-qa.json"),"utf8"));
  const output={series:batch.series,status:"unapproved-image-proposals",papers:{}};
  for(const code of ["1F","2F","3F","1H","2H","3H"]){
@@ -136,7 +140,11 @@ for(const batch of inventory.batches){
     mark_scheme:{...m,segments:markSegments}});
   }
   await qPdf.destroy();await mPdf.destroy();
-  output.papers[code]={assets,flags};
+  output.papers[code]={
+   source_sha256:{
+    question:hash(await readFile(path.join(paperFolder,"question-paper.pdf"))),
+    mark:hash(await readFile(path.join(paperFolder,"mark-scheme.pdf")))
+   },assets,flags};
   process.stdout.write(`${batch.series} ${code}: ${assets.length} crop pairs, ${flags.length} flags\n`);
  }
  await writeFile(path.join(folder,"crop-proposals.json"),JSON.stringify(output,null,2)+"\n");

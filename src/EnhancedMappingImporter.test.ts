@@ -27,4 +27,20 @@ describe("Pearson enhanced mapping grids",()=>{
   expect(rows[0].gradePercent).toMatchObject({1:25,5:80,9:null});
   expect(rows[0].review).toMatch(/Review combined/);
  });
+ it("applies seven source-checked part skills while retaining Geometry",()=>{
+  const cases:[string,string,string,"Foundation"|"Higher",string][]=[
+   ["November 2025","1F","Q26","Foundation","Right-angled trigonometry"],
+   ["November 2025","2H","Q20","Higher","Pythagoras' theorem; Right-angled trigonometry; Volume of pyramids"],
+   ["November 2025","3H","Q8","Higher","Pythagoras' theorem; Right-angled trigonometry"],
+   ["June 2026","3F","Q28","Foundation","Pythagoras' theorem; Circumference of a circle; Coordinates"],
+   ["June 2026","1H","Q09b","Higher","Pythagoras' theorem; Right-angled trigonometry"],
+   ["June 2026","2H","Q21","Higher","Pythagoras' theorem; Right-angled trigonometry"],
+   ["June 2026","3H","Q08","Higher","Pythagoras' theorem; Circumference of a circle; Coordinates"]
+  ];
+  for(const [series,paper,question,tier,skills] of cases){
+   const rows=parsePearsonGrid([header,[],["",series,paper,"","Geometry",question,"G20","3","","","Pythagoras’s Theorem and Trigonometry","","4"]],tier);
+   expect(rows).toHaveLength(1);
+   expect(rows[0]).toMatchObject({topic:"Geometry",strands:"Geometry",skills,review:"Source-checked skill correction"});
+  }
+ });
 });

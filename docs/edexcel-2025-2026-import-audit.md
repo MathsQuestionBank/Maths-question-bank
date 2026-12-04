@@ -1,46 +1,58 @@
-# Edexcel November 2025 and June 2026 import audit
+# Edexcel November 2025 and June 2026 private staging report
 
-## Scope and isolation
+## Isolation and release status
 
-Work is on `codex/edexcel-2025-2026-import`, based on `origin/main`. The separate forecasting branch and PR #168 were not changed. Source files and generated crop proposals are in the ignored `staging/edexcel-2025-2026/` directory. November 2025 and June 2026 have separate batch manifests, each with `publication_approved: false`. No new `exam_papers` or `questions` rows and no Supabase Storage assets were created.
+Work remains on `codex/edexcel-2025-2026-import`. The two batches are under ignored `staging/edexcel-2025-2026/`; both have `publication_approved: false`. No new live paper or question rows, production Storage objects, deployment, merge, or changes to PR #168 or the forecasting branch were made. Local technical QA is not teacher or publication approval.
 
-The live baseline queried before staging was 90 original papers, 15 series, 7,200 marks, with every existing paper totalling 80 marks.
+The live baseline checked before staging was 90 papers, 15 series and 7,200 marks. Future publication of these two batches would make 102 papers, 17 series and 8,160 marks.
 
-## Source and mapping checks
+## Source and mapping integrity
 
-Both supplied ZIPs contain exactly the expected 1F, 2F, 3F, 1H, 2H and 3H paper/mark-scheme pairs. All 24 PDFs have valid signatures, readable pages, and matching 1MA1 paper codes on their covers. SHA-256 checksums are recorded in each batch. The two updated Pearson grids cover both series. The Foundation workbook stores series as text; the Higher workbook stores them as Excel dates. Their percentage columns are on a second header row.
+Both supplied ZIPs contain the expected six paper and six mark-scheme PDFs. All 24 PDFs were source-hashed and checked against their cover paper codes. Every paper has exactly 80 marks. All 288 printed whole-question totals match their mapped parts. No mapped part or complete question identity is missing or duplicated.
 
-| Series | Papers | Foundation parts | Higher parts | Complete questions | Marks |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| November 2025 | 6 | 124 | 90 | 139 | 480 |
-| June 2026 | 6 | 126 | 89 | 149 | 480 |
+| Series | Paper | Questions | Parts | Marks |
+| --- | --- | ---: | ---: | ---: |
+| November 2025 | 1F | 27 | 42 | 80 |
+| November 2025 | 2F | 26 | 39 | 80 |
+| November 2025 | 3F | 23 | 43 | 80 |
+| November 2025 | 1H | 22 | 28 | 80 |
+| November 2025 | 2H | 21 | 27 | 80 |
+| November 2025 | 3H | 20 | 35 | 80 |
+| June 2026 | 1F | 27 | 42 | 80 |
+| June 2026 | 2F | 27 | 42 | 80 |
+| June 2026 | 3F | 29 | 42 | 80 |
+| June 2026 | 1H | 22 | 30 | 80 |
+| June 2026 | 2H | 22 | 28 | 80 |
+| June 2026 | 3H | 22 | 31 | 80 |
 
-All 12 grid paper totals are exactly 80 marks. Within each paper, question numbers are contiguous and part labels are unique. All 288 printed `Total for Question` statements were found by PDF.js and matched the grid's whole-question marks. The grids have historical percentages for Foundation Grades 1–5 and Higher Grades 3–9. Unavailable grades remain null. Seven source skill labels combine Pythagoras and Trigonometry and are flagged for classification review.
+November 2025 totals 139 questions, 214 parts and 480 marks. June 2026 totals 149 questions, 215 parts and 480 marks. June 2026 Paper 1 source covers say May 2026, so the conservative whole-series prediction cutoff date is `2026-05-01`; November 2025 uses `2025-11-01`. A historical forecast must exclude a series whose start date is on or after its prediction cutoff. The forecasting engine and frozen predictions were not edited.
 
-The June 2026 Paper 1 filenames and covers say May 2026. Staging therefore records `2026-05-01` as the conservative start of that series for prediction-cutoff filtering; November 2025 records `2025-11-01`. A forecast with a cutoff on or before the start of a series must exclude that whole series. The forecasting engine and its predictions were not edited.
+## Crop QA and multi-page implementation
 
-## Import pipeline findings
+The staging verifier passes for all 576 PNGs: 278 November and 298 June. It checks source PDF and image hashes, dimensions, nonblank ink, ordered source segments, boundaries, marks and duplicate hashes. The superseding package supplied 38 replacements (16 November, 22 June). Ten further source-backed local repairs were made, including restoring three continuation mark schemes and June 2026 3H Q19's clipped heading and first row. Earlier corrected question crops for November 2025 3H Q18 and June 2026 3H Q10 include their missing opening content.
 
-- `NewExamPaperImporter` privately archives source PDFs; `StagedPaperReview` and `PaperExtractionReview` create and review crops; `publishReviewedPaper` uploads images and calls an atomic 80-mark publication RPC.
-- The prior `EnhancedMappingImporter` expected a different normalized workbook schema and only read Grades 1–5. This branch adds support for the supplied Pearson workbook layout, date cells and Grades 1–9. It retains missing values as null and flags combined Pythagoras/Trigonometry labels.
-- The existing mark-scheme anchor search could mistake a leading number in the answer column for the next question. This branch limits marking anchors to the question-number column; the real supplied PDFs still yield all 288 mark-scheme starts.
-- The browser review and publication model stores only one page per complete question and mark scheme. The local proposal renderer can combine multiple source-page segments, but those images are **unapproved staging evidence** and are not yet integrated into the owner publication path.
-- The repository's older `docs/v15-atomic-reviewed-paper-publication.sql` shows `g1`–`g5` only, but a direct read-only check of the live `publish_reviewed_exam_paper` definition confirmed that it already writes `g6`–`g9`. No production schema or function change is needed for these grades; a publication rehearsal must still verify the values end to end.
+The final set has 11 multi-page question crops and 22 multi-page mark-scheme crops. The latter exceeds the original 19 because additional marking rows were found on continuation pages for November 2025 2F Q26, November 2025 2H Q21 and June 2026 3H Q22. The regenerated offline gallery contains all 288 question/mark pairs. Fifty cards carry technical or classification review labels, including the original 46 focused cases. These labels are review aids, not approvals. No specific remaining crop boundary requiring teacher judgement was identified. Final owner review and publication approval remain outstanding.
 
-## Image and asset QA
+The owner review editor now handles ordered page segments through crop editing, preview, saved review state, PNG generation and numbering metadata. Single-page reviews remain compatible. Existing assessment pagination handles tall images and multipart groups.
 
-The local renderer created one question PNG and one mark-scheme PNG per complete question: 278 images for November and 298 for June. Each image has a SHA-256 checksum, source page segments, dimensions and a sampled ink ratio in the crop manifest. The independent verifier checks these files against the manifest, opens every PNG, checks dimensions and rejects blank or near-blank images. Source PDFs and grids are also checked against their original checksums. It refuses conflicting replacements on repeat staging.
+## Classification and multipart dependencies
 
-The final local verification report passes: 576 PNGs open with matching hashes, recorded dimensions and nonblank ink; 288 printed whole-question totals match the grids; no cropped-image hash is duplicated. It flags nine multi-page question crops and eight multi-page marking crops in November, plus two and eleven respectively in June. These are focused review cases, not proof of an error.
+The seven combined source labels were checked against the source questions and marking methods and corrected at mapped-part level. Pythagoras and Trigonometry remain separate searchable skills under Geometry. The two circumference/coordinates problems retain Pythagoras as the assessed method; accepted trigonometric alternatives are preserved in the marking source rather than mislabelled as the primary assessed skill. A scan of both grids found no other combined labels.
 
-The generated `staging/edexcel-2025-2026/review-gallery.html` shows all 288 question and mark-scheme pairs and opens on 46 focused review cards (multi-page crops, combined Pythagoras/Trigonometry labels, and final marking boundaries). The image QA does **not** prove every crop's semantic boundary or that every diagram and marking row is complete. Sample visual inspection found and corrected previous-page, next-page-header and answer-column-anchor errors. No crop has been marked teacher approved.
+The direct spreadsheet audit found 429 unique mapped parts in 288 complete questions. There are 105 multipart groups containing 246 parts, and 183 single-part questions. No multipart group mixes a bare whole-question row with lettered rows. The Assessment Builder expands selection of any part to the complete parent question, preserving shared diagrams, introductions and earlier-answer dependencies. Saved assessments use the same expansion; individual dependent parts cannot become incomplete assessments through this path.
 
-## Security and live-bank checks
+## Historical grade performance
 
-The live `exam-materials-private` bucket is private. Its owner upload/read policies require `is_approved_owner()`; the approved-teacher read policy reaches only storage paths already referenced by question records. All relevant `public` and `storage` tables have RLS enabled. Since these batches remain local and create no question rows, teachers cannot see them through the bank. The existing unique index prevents duplicate paper identities at publication, and the local staging scripts verify file hashes before reuse.
+Direct XLSX XML verification found 2,503 valid non-null historical values. Foundation grades 1–5 each contain 250 values. Higher grades 3–9 each contain 179 values, including grades 6–9. The importer converts Excel fractions to percentages once, retains unavailable grades as null and serializes all grades 1–9 for publication. A previous read-only inspection of the live publication RPC confirmed `g6`–`g9` support. This was not a real publication rehearsal. Existing chart and grade-boundary tests passed with Higher examples and missing values.
 
-## Tests and remaining gates
+## Secure, resumable private staging preparation
 
-The full unit suite passed: 597 tests in 62 files using `vitest run src --no-cache`. The cache flag avoids a write-permission error from this worktree's linked dependencies. The local source and image verifier passed. A full TypeScript build is blocked by the pre-existing case-only collision between `QuestionBankInsights.ts` and `questionBankInsights.ts` on Windows; it is unrelated to this import branch.
+Separate local `private-staging-plan.json` files list 292 November and 312 June files: source PDFs, corrected PNGs and the two manifests per series. Every file was rehashed. The content-addressed remote prefixes are separate under the private `exam-materials-private` bucket. Both plans have `status: local-plan-only`. The prepared upload routine checks approved owner identity, creates without overwriting, reads every stored file back by SHA-256, resumes identical uploads, rejects conflicts and creates no selectable paper or question rows. It was tested only against an in-memory port. No production upload occurred.
 
-Before publication: review multi-page and final marking crops; connect reviewed multi-page PNGs to the owner publication path with embedded numbering geometry; verify `g6`–`g9` end to end in a nonpublic rehearsal; check multipart dependencies where separate use is contemplated; run numbering, student/teacher/mark-scheme exports, search, Insights and forecast-cutoff integration checks. Publication, production deployment and merge require explicit owner approval.
+The live private bucket and relevant tables have RLS. Approved teachers can read only image paths referenced by eligible question rows, so unregistered staging assets are not teacher-visible.
+
+## Automated checks and release gates
+
+The Windows filename case collision was resolved by renaming the dashboard module and checking its imports. TypeScript and production build pass. The unit and Chromium desktop/mobile browser suites exercise bank filters, search, Assessment Builder, multipart grouping, numbering, exports, saved assessments, grade performance, shadow assessments, similar questions and Insights. A separate local browser fixture loads one real corrected question/mark pair from every one of the 12 staged papers and verifies both series and tiers in the bank on desktop and mobile. Both local staging and mapping verifiers pass. Exact final test counts are in the accompanying task response after the final rerun.
+
+Remaining gate: explicit owner approval before any remote upload, merge, deployment or publication. Fixture-based browser tests do not establish live visibility or a real Supabase publication round trip for these unpublished series. Technical checks confer no teacher approval.

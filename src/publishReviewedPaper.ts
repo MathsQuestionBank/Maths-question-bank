@@ -1,35 +1,38 @@
 import type {PDFDocumentProxy} from "pdfjs-dist";
 import {supabase} from "./supabase";
-import {drawSlice} from "./pdfExtraction";
-import {readNumberingLayout} from "./pdfNumbering";
+import {drawSlices} from "./pdfExtraction";
+import {readNumberingLayoutForSlices} from "./pdfNumbering";
 import {embedNumberingLayout} from "./pngNumberingMetadata";
 import {preparePublication,exportMappedParts} from "./paperPublication";
-import type {QuestionDraft,Slice} from "./paperExtraction";
+import {cropSegments,type QuestionDraft,type Slice} from "./paperExtraction";
 
 const bucket="exam-materials-private";
 type Source={path:string;board:string;series:string;code:string;qualification:string};
 type StoredReview={version:number;mappingFile:string;items:{
- number:number;approved:boolean;question:Slice;mark:Slice;
+ number:number;approved:boolean;question:Slice;mark:Slice;questionSegments?:Slice[];markSegments?:Slice[];
  overrides?:{id:string;topic:string;strands:string;skills:string}[]
 }[]};
 
 function equalSlice(a:Slice,b:Slice){
  return a?.page===b?.page&&Math.abs(a.top-b.top)<.00001&&Math.abs(a.bottom-b.bottom)<.00001;
 }
+const equalSegments=(a:Slice[],b:Slice[])=>a.length===b.length&&a.every((part,i)=>equalSlice(part,b[i]));
 function reviewMatchesStored(saved:StoredReview,drafts:QuestionDraft[],mappingFile:string){
  if(saved.version!==1||saved.mappingFile!==mappingFile||saved.items?.length!==drafts.length)return false;
  return drafts.every(d=>{
   const entry=saved.items.find(x=>x.number===d.number);
-  if(!entry||entry.approved!==true||!equalSlice(entry.question,d.question)||!equalSlice(entry.mark,d.mark))return false;
+  if(!entry||entry.approved!==true||!equalSlice(entry.question,d.question)||!equalSlice(entry.mark,d.mark)||
+   !equalSegments(entry.questionSegments??[entry.question],cropSegments(d,"question"))||
+   !equalSegments(entry.markSegments??[entry.mark],cropSegments(d,"mark")))return false;
   return d.parts.every(part=>{
    const override=entry.overrides?.find(x=>x.id===part.id);
    return !!override&&override.topic===part.topic&&override.strands===part.strands&&override.skills===part.skills;
   });
  });
 }
-async function pngForCrop(pdf:PDFDocumentProxy,crop:Slice,number:number,marks:number,kind:"question"|"mark"):Promise<Blob>{
+async function pngForCrop(pdf:PDFDocumentProxy,crop:Slice[],number:number,marks:number,kind:"question"|"mark"):Promise<Blob>{
  const canvas=document.createElement("canvas");
- await drawSlice(pdf,crop,canvas);
+ await drawSlices(pdf,crop,canvas);
  if(!canvas.width||!canvas.height)throw Error("Crop image is empty.");
  const blob=await new Promise<Blob>((resolve,reject)=>{
   canvas.toBlob(value=>value?resolve(value):reject(Error("Could not encode a PNG")),"image/png");
@@ -37,7 +40,7 @@ async function pngForCrop(pdf:PDFDocumentProxy,crop:Slice,number:number,marks:nu
  canvas.width=0;canvas.height=0;
  // Geometry is embedded in the newly generated PNG before its immutable hash
  // is calculated. Existing images and database metadata are never rewritten.
- const numbering=await readNumberingLayout(pdf,crop,number,marks,kind);
+ const numbering=await readNumberingLayoutForSlices(pdf,crop,number,marks,kind);
  return numbering?embedNumberingLayout(blob,numbering):blob;
 }
 async function sha256(blob:Blob){
@@ -86,7 +89,7 @@ export async function publishReviewedPaper(args:{
   const paths:{question_path?:string;mark_path?:string}={};
   for(const kind of ["question","mark"] as const){
    progress("Archiving "+(i+1)+"/"+drafts.length+" — Q"+draft.number+" "+(kind==="mark"?"mark scheme":"question")+".");
-   const blob=await pngForCrop(kind==="question"?questionPdf:schemePdf,draft[kind],draft.number,draft.parts.reduce((sum,part)=>sum+part.marks,0),kind);
+   const blob=await pngForCrop(kind==="question"?questionPdf:schemePdf,cropSegments(draft,kind),draft.number,draft.parts.reduce((sum,part)=>sum+part.marks,0),kind);
    const hash=await sha256(blob);
    const path=base+"Q"+String(draft.number).padStart(2,"0")+"/"+kind+"-"+hash+".png";
    await archiveCrop(path,blob);

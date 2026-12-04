@@ -2,7 +2,12 @@ import type {MappingRow} from "./EnhancedMappingImporter";
 
 export type TextLine={page:number;top:number;left:number;text:string};
 export type Slice={page:number;top:number;bottom:number};
-export type QuestionDraft={number:number;parts:MappingRow[];question:Slice;mark:Slice;questionDetected:boolean;questionInferred:boolean;questionManuallyAdjusted?:boolean;markDetected:boolean;markManuallyAdjusted?:boolean;approved:boolean;notes:string};
+export type QuestionDraft={number:number;parts:MappingRow[];question:Slice;mark:Slice;questionSegments?:Slice[];markSegments?:Slice[];questionDetected:boolean;questionInferred:boolean;questionManuallyAdjusted?:boolean;markDetected:boolean;markManuallyAdjusted?:boolean;approved:boolean;notes:string};
+export const cropSegments=(draft:QuestionDraft,kind:"question"|"mark"):Slice[]=>draft[kind+"Segments" as "questionSegments"|"markSegments"]??[draft[kind]];
+export const validCropSegments=(segments:Slice[],pages:number)=>segments.length>0&&segments.length<=8&&segments.every((s,i)=>
+ Number.isInteger(s.page)&&s.page>=1&&s.page<=pages&&Number.isFinite(s.top)&&Number.isFinite(s.bottom)&&
+ s.top>=0&&s.bottom<=1&&s.bottom-s.top>=.025&&
+ (i===0||s.page>segments[i-1].page||(s.page===segments[i-1].page&&s.top>=segments[i-1].bottom)));
 export const questionNumber=(row:Pick<MappingRow,"question"|"id">):number|null=>{
  const match=(row.question||row.id).match(/Q0*(\d{1,2})(?:[a-z]|$)/i);
  return match?Number(match[1]):null;
@@ -110,9 +115,7 @@ export function makeReviewDrafts(rows:MappingRow[],questionLines:TextLine[],mark
  });
 }
 export const isReviewable=(d:QuestionDraft,questionPages:number,markPages:number)=>
- d.question.page>=1&&d.question.page<=questionPages&&d.mark.page>=1&&d.mark.page<=markPages&&
- d.question.top>=0&&d.question.bottom<=1&&d.mark.top>=0&&d.mark.bottom<=1&&
- d.question.bottom-d.question.top>=.025&&d.mark.bottom-d.mark.top>=.025&&
+ validCropSegments(cropSegments(d,"question"),questionPages)&&validCropSegments(cropSegments(d,"mark"),markPages)&&
  (d.questionDetected||d.questionInferred||d.questionManuallyAdjusted===true)&&
  (d.markDetected||d.markManuallyAdjusted===true)&&
  d.parts.length>0&&d.parts.every(x=>x.marks>0&&/^AO[123]$/.test(x.ao)&&x.topic.trim()&&x.id.trim());

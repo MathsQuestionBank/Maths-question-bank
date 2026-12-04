@@ -10,7 +10,7 @@ import {bracketReviewFor} from "./bracketSkillClassification";
 import MultipartAuditExporter from "./MultipartAuditExporter";
 import SimilarQuestionsDialog from "./SimilarQuestionsDialog";
 import {countInsightPapers} from "./questionBankInsights";
-import QuestionBankInsights from "./QuestionBankInsights";
+import QuestionBankInsights from "./InsightsDashboard";
 import TargetedShadowBuilder from "./TargetedShadowBuilder";
 import { createSmartShadowMatcher, type TargetedChoice, type TargetedShadowInfo } from "./smartShadowMatching";
 import {studentGrades,performanceGrades} from "./gradeBands";

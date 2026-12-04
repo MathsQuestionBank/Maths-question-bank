@@ -19,6 +19,9 @@ def build(root: Path) -> str:
             for item in paper["assets"]:
                 number = item["number"]
                 flags = [entry["kind"] for entry in paper["flags"] if entry["question"] == number]
+                corrected = [kind for kind in ("question", "mark_scheme") if item[kind].get("qa_correction")]
+                if corrected:
+                    flags.append("technical correction applied: " + ", ".join(corrected) + " (unapproved)")
                 if any(re.match(rf"^Q0*{number}(?:[a-z]|$)", label, re.I) for label in review):
                     flags.append("combined Pythagoras / Trigonometry skill")
                 if number == paper["assets"][-1]["number"]:

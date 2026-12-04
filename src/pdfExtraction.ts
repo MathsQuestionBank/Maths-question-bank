@@ -46,3 +46,19 @@ export async function drawSlice(pdf:PDFDocumentProxy,selection:Slice,canvas:HTML
  output.fillStyle="#fff";output.fillRect(0,0,canvas.width,canvas.height);
  output.drawImage(source,0,start,source.width,Math.min(height,source.height-start),0,0,source.width,height);
 }
+export async function drawSlices(pdf:PDFDocumentProxy,selections:Slice[],canvas:HTMLCanvasElement):Promise<void>{
+ if(!selections.length)throw Error("Crop has no page segments.");
+ if(selections.length===1)return drawSlice(pdf,selections[0],canvas);
+ const pieces:HTMLCanvasElement[]=[];
+ for(const selection of selections){
+  const piece=document.createElement("canvas");
+  await drawSlice(pdf,selection,piece);
+  pieces.push(piece);
+ }
+ canvas.width=Math.max(...pieces.map(piece=>piece.width));
+ canvas.height=pieces.reduce((height,piece)=>height+piece.height,0);
+ const output=canvas.getContext("2d");if(!output)throw Error("Canvas unavailable");
+ output.fillStyle="#fff";output.fillRect(0,0,canvas.width,canvas.height);
+ let top=0;
+ for(const piece of pieces){output.drawImage(piece,0,top);top+=piece.height;piece.width=0;piece.height=0;}
+}
