@@ -2,7 +2,7 @@
 
 ## Isolation and release status
 
-Work remains on `codex/edexcel-2025-2026-import`. The two batches are under ignored `staging/edexcel-2025-2026/`; both have `publication_approved: false`. No new live paper or question rows, production Storage objects, deployment, merge, or changes to PR #168 or the forecasting branch were made. Local technical QA is not teacher or publication approval.
+Work remains on `codex/edexcel-2025-2026-import`. The two batches are under ignored `staging/edexcel-2025-2026/`; both have `publication_approved: false`. No new live paper or question rows, production Storage objects, production deployment, merge, or changes to PR #168 or the forecasting branch were made. Pushing the import branch triggered an automatic Cloudflare Pages preview. Local technical QA is not teacher or publication approval.
 
 The live baseline checked before staging was 90 papers, 15 series and 7,200 marks. Future publication of these two batches would make 102 papers, 17 series and 8,160 marks.
 
@@ -47,12 +47,26 @@ Direct XLSX XML verification found 2,503 valid non-null historical values. Found
 
 ## Secure, resumable private staging preparation
 
-Separate local `private-staging-plan.json` files list 292 November and 312 June files: source PDFs, corrected PNGs and the two manifests per series. Every file was rehashed. The content-addressed remote prefixes are separate under the private `exam-materials-private` bucket. Both plans have `status: local-plan-only`. The prepared upload routine checks approved owner identity, creates without overwriting, reads every stored file back by SHA-256, resumes identical uploads, rejects conflicts and creates no selectable paper or question rows. It was tested only against an in-memory port. No production upload occurred.
+Separate local `private-staging-plan.json` files list 292 November and 312 June files: source PDFs, corrected PNGs and the two manifests per series. Every file was rehashed. The content-addressed remote prefixes are separate under the private `exam-materials-private` bucket. Both plans have `status: local-plan-only`. The prepared upload routine checks approved owner identity, creates without overwriting, reads every stored file back by SHA-256, resumes identical uploads, rejects conflicts and creates no selectable paper or question rows. It passed in-memory tests and the representative nonproduction Storage rehearsal below. No production upload occurred.
 
-The live private bucket and relevant tables have RLS. Approved teachers can read only image paths referenced by eligible question rows, so unregistered staging assets are not teacher-visible.
+The live private bucket and relevant tables have RLS. Approved teachers can read only image paths referenced by eligible question rows, so unregistered staging assets are not teacher-visible. The prepared upload routine was subsequently exercised with representative files in the isolated test project; no production upload occurred.
 
 ## Automated checks and release gates
 
 The Windows filename case collision was resolved by renaming the dashboard module and checking its imports. TypeScript and production build pass. The unit and Chromium desktop/mobile browser suites exercise bank filters, search, Assessment Builder, multipart grouping, numbering, exports, saved assessments, grade performance, shadow assessments, similar questions and Insights. A separate local browser fixture loads one real corrected question/mark pair from every one of the 12 staged papers and verifies both series and tiers in the bank on desktop and mobile. Both local staging and mapping verifiers pass. Exact final test counts are in the accompanying task response after the final rerun.
 
-Remaining gate: explicit owner approval before any remote upload, merge, deployment or publication. Fixture-based browser tests do not establish live visibility or a real Supabase publication round trip for these unpublished series. Technical checks confer no teacher approval.
+Remaining gate: explicit owner approval before production remote upload, merge, deployment or publication. Fixture-based browser tests do not establish live visibility or a real Supabase publication round trip for these unpublished series. Technical checks confer no teacher approval.
+
+## Nonproduction technical acceptance, 5 December 2026
+
+Draft [PR #177](https://github.com/MathsQuestionBank/Maths-question-bank/pull/177) points to `5ace480` on the import branch. Its public diff contains code, tests and documentation, with no new source PDFs, spreadsheets, crops or local staging files. The PR currently reports a merge conflict against `main`, and no GitHub Actions build was recorded for its head. The branch push did trigger an automatic Cloudflare Pages preview. No merge or production deployment was requested or performed.
+
+The separate Supabase project MathsQuestionBank-Test (`pyetsddztbxjmwdnqbnm`) was used for the Storage rehearsal. Its existing private bucket lacked an effective owner grant for the Edexcel intake paths. Four narrowly scoped Storage RLS policies were added in the test project only: approved-owner SELECT and INSERT, plus authenticated UPDATE and DELETE restrictions for those paths. The bucket remains private. A synthetic PNG was uploaded first. Its owner readback SHA-256 matched; anonymous download, duplicate create and overwrite were denied. An approved ordinary teacher could neither download nor upload an intake asset. Both that teacher and an anonymous client were denied downloads of the two actual staged examination crops.
+
+One corrected question PNG from each series was then staged in distinct content-addressed prefixes with the production staging routine. Remote readback hashes matched both local manifests. A simulated lost upload response was recovered by readback, and an identical rerun performed no new uploads. A direct duplicate upload was denied. The test project retained its original 11 question rows, one paper and two assessments. Five private intake objects remain there for audit; no searchable paper or question row was created. The temporary test login and identity were deleted, and its ignored local credential file was removed. This representative round trip does not certify a full 604-file remote upload or publication.
+
+A clean archive of `5ace480` was built in Linux containers without source or staging materials. Node 20 ran 599 unit tests but could not load the spreadsheet importer suite because the current Supabase dependency requires a native WebSocket available with Node 22. With Node 22, all 602 unit tests and the TypeScript/Vite production build passed. The local GitHub Actions workflow has been updated to Node 22; this correction is held locally pending a safe push because another branch push would trigger a Cloudflare preview. The temporary Linux build directory was removed.
+
+Read-only inspection of the separate forecasting branch found that its history filter requires source series dates strictly before the prediction cutoff. Thus November 2025 and June 2026 are excluded at or before their respective dates; no forecasting code or frozen predictions were changed. The test-only private assets cannot enter forecast history because they have no question rows.
+
+Private production staging is still gated: its Storage policies have not been changed or exercised, and the test-project grant must not be assumed to exist there. Both local batch plans remain unapproved. The PR merge conflict and absent GitHub Actions run remain GitHub acceptance items; the independent clean Linux build establishes build compatibility for `5ace480`.
