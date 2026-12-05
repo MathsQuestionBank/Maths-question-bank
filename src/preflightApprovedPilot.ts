@@ -10,6 +10,7 @@ export async function preflightApprovedPilot(file:File){
  if(authError||!user||roleError||owner!==true)throw Error("An approved owner session is required.");
  const validated=await validateQualificationPilot(file);
  const hash=await digest(new Uint8Array(await file.arrayBuffer()));
+ if(hash!=="64cb428d584f6bb9eccda220630e5874279c8a11045e2552a8f4304b01932e49")throw Error("Select the corrected June 2025 pilot archive. The older staged bundle cannot be published.");
  const base="qualification-pilot-intake/"+user.id+"/"+hash+"/";
  const storage=supabase.storage.from("exam-materials-private");
  const {data:manifest,error:manifestError}=await storage.download(base+"intake-manifest.json");

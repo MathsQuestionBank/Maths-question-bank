@@ -250,6 +250,8 @@ begin
   end loop;
   review_hash:=substring(review_path from 'owner-review-([a-f0-9]{64})[.]json$');
   bundle_hash:=substring(review_path from '^qualification-pilot-intake/[^/]+/([a-f0-9]{64})/');
+  if bundle_hash is distinct from '64cb428d584f6bb9eccda220630e5874279c8a11045e2552a8f4304b01932e49' then
+    raise exception 'Only the corrected June 2025 pilot bundle can be published'; end if;
   if review_hash is null or bundle_hash is null or
      encode(extensions.digest(convert_to(p_review_raw,'UTF8'),'sha256'),'hex')<>review_hash then
     raise exception 'Review bytes do not match the immutable review path'; end if;
