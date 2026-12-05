@@ -22,7 +22,7 @@ if(existsSync(root))for(const slug of ["november-2025","june-2026"]){
   images.set(questionPath,readFileSync(resolve(root,slug,paper,"crop-proposals",asset.question.path)));
   images.set(markPath,readFileSync(resolve(root,slug,paper,"crop-proposals",asset.mark_scheme.path)));
   rows.push({id,paper_id:`fixture-${slug}-${paper}`,question_number:String(asset.number),topic:"Number",skill:"Number operations",marks:asset.grid_marks,assessment_objective:"AO1",question_storage_path:questionPath,mark_scheme_storage_path:markPath,
-   exam_papers:{exam_board:"Edexcel",series:batch.series,paper_code:paper,tier},
+   exam_papers:{qualification:"GCSE Mathematics",exam_board:"Edexcel",series:batch.series,paper_code:paper,tier},
    metadata:{id,tier,series:batch.series,calculator:batch.papers[paper].calculator,grade:tier==="Higher"?7:3,crop_review:{question:"approved",mark:"approved"}}});
  }
 }

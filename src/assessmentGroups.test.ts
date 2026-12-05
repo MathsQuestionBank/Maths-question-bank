@@ -17,6 +17,13 @@ const d=make("d","2020_3H_Q07",3,true);
 const all=[a,b,c,d];
 
 describe("V6.2 whole-question grouping",()=>{
+ it("keeps all Statistics and Further Maths slash-reference parts with their parent",()=>{
+  const pilot=[make("s8a","1ST0/June 2025/1H/8a",3,true),make("s8b","1ST0/June 2025/1H/8b",6,true),make("s8c","1ST0/June 2025/1H/8c",4,true),make("f1a","8365/June 2025/1/1a",1,true),make("f1b","8365/June 2025/1/1b",2,true),make("f1c","8365/June 2025/1/1c",2,true)];
+  const groups=buildAssessmentGroups(pilot,["s8a","f1b"]);
+  expect(groups.map(g=>g.parts.length)).toEqual([3,3]);
+  expect(groups.map(g=>g.marks)).toEqual([13,5]);
+  expect(appendAssessmentGroupIds(pilot,["s8a"],["s8b","f1b","f1c"])).toEqual(["s8a","f1b"]);
+ });
  it("selecting part a brings all sibling parts once and sums their marks",()=>{
   const groups=buildAssessmentGroups(all,["a"]);
   expect(groups).toHaveLength(1);
@@ -274,4 +281,14 @@ describe("readable exam-question labels in basket and Assessment Builder",()=>{
   expect(group.label).toBe("Shadow A · November 2020 2H - Q10c - Simplify And Manipulate Algebraic Expressions And Fractions");
   expect(group.key).toBe("shadowpaper-1:2020_2H_Q10");
  });
+});
+
+it("keeps published multipart shadow records together without legacy source IDs",()=>{
+ const shared={shadowPaperId:"set",shadowPublicationState:"published" as const};
+ const partA={...make("sa","",3,true),...shared,shadowOfQuestionId:"a",questionNumber:"Q02a"};
+ const partB={...make("sb","",4,true),...shared,shadowOfQuestionId:"b",questionNumber:"Q02b"};
+ const groups=buildAssessmentGroups([partA,partB],["sb","sa"]);
+ expect(groups).toHaveLength(1);
+ expect(groups[0].parts.map(part=>part.id)).toEqual(["sa","sb"]);
+ expect(groups[0].marks).toBe(7);
 });

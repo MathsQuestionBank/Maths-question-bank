@@ -2,22 +2,22 @@ import {useCallback,useEffect,useState,type CSSProperties} from "react";
 import {CroppedImage,type CroppedImageProps} from "./CropEditor";
 import {prepareImagePagination,type ImagePagination} from "./assessmentImagePagination";
 
-type Props=CroppedImageProps&{continuationLabel:string;firstPageHeightMm?:number};
+type Props=CroppedImageProps&{continuationLabel:string;firstPageHeightMm?:number;preserveSourceRows?:boolean};
 /** Print slices share the same source, crop and overlays as the screen preview.
  * Translation, masks and SVG numbering all retain the original full-width
  * coordinate system; no source pixels or stored crop records are changed. */
-export default function AssessmentImage({continuationLabel,firstPageHeightMm=215,...props}:Props){
+export default function AssessmentImage({continuationLabel,firstPageHeightMm=215,preserveSourceRows=false,...props}:Props){
  const [image,setImage]=useState<HTMLImageElement|null>(null);
  const [result,setResult]=useState<{identity:string;plan:ImagePagination}|null>(null);
- const identity=JSON.stringify([props.src,props.crop,firstPageHeightMm]);
+ const identity=JSON.stringify([props.src,props.crop,firstPageHeightMm,preserveSourceRows]);
  const plan=result?.identity===identity?result.plan:null;
  const onImageReady=useCallback((loaded:HTMLImageElement)=>setImage(loaded),[]);
  useEffect(()=>{
   if(!image||image.getAttribute("src")!==props.src)return;
   let cancelled=false;
-  void prepareImagePagination(image,props.crop,firstPageHeightMm).then(next=>{if(!cancelled)setResult({identity,plan:next});});
+  void prepareImagePagination(image,props.crop,firstPageHeightMm,preserveSourceRows).then(next=>{if(!cancelled)setResult({identity,plan:next});});
   return()=>{cancelled=true;};
- },[image,identity,firstPageHeightMm,props.src,props.crop.top,props.crop.right,props.crop.bottom,props.crop.left]);
+ },[image,identity,firstPageHeightMm,preserveSourceRows,props.src,props.crop.top,props.crop.right,props.crop.bottom,props.crop.left]);
  // A single slice may still be a safely shortened print viewport.
  const paginated=!!plan&&(plan.slices.length>1||plan.slices[0].bottom<plan.height);
  const sliceNumbering=(top:number,bottom:number)=>{

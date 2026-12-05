@@ -1,6 +1,6 @@
 import type {QuestionDraft} from "./paperExtraction";
 
-export const preparePublication=(drafts:QuestionDraft[])=>{
+export const preparePublication=(drafts:QuestionDraft[], qualification="GCSE Mathematics")=>{
  if(!drafts.length||drafts.length>50)throw new Error("A complete reviewed paper is required.");
  const missing=drafts.filter(d=>!d.approved);
  if(missing.length)throw new Error("Approve every question before publishing: "+missing.map(d=>"Q"+d.number).join(", "));
@@ -13,7 +13,7 @@ export const preparePublication=(drafts:QuestionDraft[])=>{
   if(!draft.parts.length)throw new Error("Question "+draft.number+" has no mapped parts.");
   for(const part of draft.parts){
    if(!part.id||!part.question||!Number.isInteger(part.marks)||part.marks<1||part.marks>20||
-     !part.topic?.trim()||!part.skills?.trim()||!["AO1","AO2","AO3"].includes(part.ao)){
+     !part.topic?.trim()||!part.skills?.trim()||!(qualification==="GCSE Mathematics"?["AO1","AO2","AO3"].includes(part.ao):/^(AO[123])(?:, AO[123]){0,2}$/.test(part.ao)&&new Set(part.ao.split(", ")).size===part.ao.split(", ").length&&(qualification!=="Level 2 Further Mathematics"||!part.ao.includes("AO3")))){
     throw new Error("Incomplete Enhanced Skills Mapping for "+part.question);
    }
    const ref=part.id.trim().toLowerCase();
@@ -25,7 +25,7 @@ export const preparePublication=(drafts:QuestionDraft[])=>{
  return {questions:drafts.length,parts,marks:total};
 };
 
-export const exportMappedParts=(draft:QuestionDraft)=>draft.parts.map(p=>({
+export const exportMappedParts=(draft:QuestionDraft, qualification="GCSE Mathematics")=>draft.parts.map(p=>({
  id:p.id,question:p.question,marks:p.marks,ao:p.ao,topic:p.topic,
  skill:p.skills,tags:[...new Set(p.strands.split(/[;,]/).map(t=>t.trim()).filter(Boolean).concat(p.topic))],
  spec:p.spec,grade_percent:Object.fromEntries([1,2,3,4,5,6,7,8,9].map(n=>[String(n),p.gradePercent[n]??null]))

@@ -61,6 +61,8 @@ async function fixture(page:Page,configure?:(rows:ReturnType<typeof bank>)=>void
  await page.getByRole("button",{name:"Open / Edit",exact:true}).click();
  await expect(page.locator(".paper-question")).toHaveCount(5);
  await page.getByRole("button",{name:"Create Targeted Shadow Assessment",exact:true}).click();
+ await expect(page).toHaveURL(/\/targetedshadowassessment$/);
+ await page.getByRole("button",{name:"Choose questions manually",exact:true}).click();
  await page.getByRole("combobox",{name:"Targeted shadow target student grade",exact:true}).selectOption("6");
  return {saved,links:()=>links,writes,original};
 }
@@ -85,7 +87,7 @@ test("teacher targets three of five questions, previews, generates and saves a s
  await expect(panel.getByRole("status").last()).toHaveText("0 questions selected · 0 marks selected");
  for(let i=1;i<=3;i++)await panel.getByRole("checkbox",{name:`Target question ${i}`,exact:true}).check();
  await expect(panel.getByRole("status").last()).toHaveText("3 questions selected · 13 marks selected");
- await expect(page.locator(".paper-question")).toHaveCount(5); // original untouched during review
+ await expect(page.locator(".paper-question")).toHaveCount(0); // dedicated page, original restored on return
  await expect(panel.getByRole("button",{name:"Generate Shadow Assessment",exact:true})).toBeDisabled();
  for(let i=1;i<=3;i++){
   const article=panel.getByRole("article",{name:`Replacements for question ${i}`,exact:true}),card=article.locator(".targeted-suggestion").first();
@@ -98,7 +100,7 @@ test("teacher targets three of five questions, previews, generates and saves a s
   if(i===1){await card.getByRole("button",{name:"Enlarge preview",exact:true}).click();await expect(page.getByRole("dialog",{name:"Enlarged replacement preview"})).toBeVisible();await page.getByRole("button",{name:"Close enlarged preview",exact:true}).click()}
   await card.getByRole("button",{name:"Choose this replacement",exact:true}).click();
  }
- await screenshot(page,testInfo,"targeted-selection-and-suggestions",".targeted-shadow-panel");
+ await screenshot(page,testInfo,"targeted-selection-and-suggestions",'[aria-label="Targeted shadow assessment"]');
  await panel.getByRole("button",{name:"Generate Shadow Assessment",exact:true}).click();
  await expect(page.locator(".targeted-origin-banner")).toContainText("3 replacement questions");
  await expect(page.locator(".paper-question .assessment-question-number")).toHaveText(["Question 1","Question 2","Question 3"]);
@@ -148,7 +150,7 @@ test("difficulty changes require fresh choices; unmatched questions and cancella
  const missing=panel.getByRole("article",{name:"Replacements for question 5",exact:true});await expect(missing).toContainText("No suitable match");
  await expect(panel.getByRole("button",{name:"Generate Shadow Assessment",exact:true})).toBeDisabled();
  await missing.getByRole("radio",{name:"Leave this question unmatched"}).check();await expect(panel.getByRole("button",{name:"Generate Shadow Assessment",exact:true})).toBeEnabled();
- await panel.getByRole("button",{name:"Cancel targeted shadow",exact:true}).click();await expect(page.locator(".paper-question")).toHaveCount(5);await expect(page.locator(".targeted-origin-banner")).toHaveCount(0);
+ await panel.getByRole("button",{name:"Cancel targeted shadow",exact:true}).click();await page.getByRole("button",{name:"Back to assessment builder",exact:true}).click();await expect(page.locator(".paper-question")).toHaveCount(5);await expect(page.locator(".targeted-origin-banner")).toHaveCount(0);
 });
 
 

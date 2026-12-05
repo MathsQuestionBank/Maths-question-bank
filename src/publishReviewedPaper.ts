@@ -14,11 +14,11 @@ type StoredReview={version:number;mappingFile:string;items:{
 }[]};
 
 function equalSlice(a:Slice,b:Slice){
- return a?.page===b?.page&&Math.abs(a.top-b.top)<.00001&&Math.abs(a.bottom-b.bottom)<.00001;
+ return a?.page===b?.page&&(a.endPage??a.page)===(b.endPage??b.page)&&Math.abs(a.top-b.top)<.00001&&Math.abs(a.bottom-b.bottom)<.00001;
 }
 const equalSegments=(a:Slice[],b:Slice[])=>a.length===b.length&&a.every((part,i)=>equalSlice(part,b[i]));
-function reviewMatchesStored(saved:StoredReview,drafts:QuestionDraft[],mappingFile:string){
- if(saved.version!==1||saved.mappingFile!==mappingFile||saved.items?.length!==drafts.length)return false;
+function reviewMatchesStored(saved:StoredReview,drafts:QuestionDraft[],mappingFile:string,qualification:string){
+ if(saved.version!==(qualification==="GCSE Mathematics"?1:2)||saved.mappingFile!==mappingFile||saved.items?.length!==drafts.length)return false;
  return drafts.every(d=>{
   const entry=saved.items.find(x=>x.number===d.number);
   if(!entry||entry.approved!==true||!equalSlice(entry.question,d.question)||!equalSlice(entry.mark,d.mark)||
@@ -59,7 +59,13 @@ export async function publishReviewedPaper(args:{
  mappingFile:string;progress:(message:string)=>void;
 }):Promise<string>{
  const {source,drafts,questionPdf,schemePdf,mappingFile,progress}=args;
- const summary=preparePublication(drafts);
+ const qualification=source.qualification;
+ const further=qualification==="Level 2 Further Mathematics";
+ const statistics=qualification==="GCSE Statistics";
+ if(qualification!=="GCSE Mathematics"&&!further&&!statistics)throw Error("Unsupported qualification.");
+ if(further&&(source.board!=="AQA"||! /^[12]$/.test(source.code)))throw Error("Invalid Further Mathematics paper.");
+ if(statistics&&(source.board!=="Edexcel"||! /^[12]H$/.test(source.code)))throw Error("Invalid Statistics paper.");
+ const summary=preparePublication(drafts,qualification);
  const {data:{user},error:authError}=await supabase.auth.getUser();
  if(authError||!user)throw Error("Please sign in before publishing.");
  const {data:owner,error:roleError}=await supabase.rpc("is_approved_owner");
@@ -70,15 +76,15 @@ export async function publishReviewedPaper(args:{
  if(storedError||!stored)throw Error("First save your full review progress to your account.");
  let review:StoredReview;
  try{review=JSON.parse(await stored.text()) as StoredReview}catch{throw Error("Saved review record is invalid.");}
- if(!reviewMatchesStored(review,drafts,mappingFile))
+ if(!reviewMatchesStored(review,drafts,mappingFile,qualification))
   throw Error("Review changes are not saved or do not match the source. Click Save review progress to account, then retry.");
  const series=source.series.replace(/-/g," ");
- const tier=source.code.endsWith("F")?"Foundation":"Higher";
- const base="published-papers/"+source.board.toLowerCase()+"/"+
+ const tier=further?"Untiered":source.code.endsWith("F")?"Foundation":"Higher";
+ const base=(further||statistics?"published-qualifications/"+qualification.toLowerCase().replace(/\s+/g,"-")+"/":"published-papers/")+source.board.toLowerCase()+"/"+
   series.toLowerCase().replace(/\s+/g,"-")+"/"+source.code.toLowerCase()+"/"+user.id+"/";
  // Check before any image upload. The transaction checks again to prevent races.
  const {data:existing,error:lookupError}=await supabase.from("exam_papers").select("id")
-  .eq("exam_board",source.board).eq("qualification","GCSE Mathematics")
+  .eq("exam_board",source.board).eq("qualification",qualification)
   .eq("series",series).eq("paper_code",source.code).eq("tier",tier).limit(1);
  if(lookupError)throw Error("Duplicate-paper check failed: "+lookupError.message);
  if(existing?.length)throw Error("This paper is already published; no changes were made.");
@@ -95,11 +101,11 @@ export async function publishReviewedPaper(args:{
    await archiveCrop(path,blob);
    paths[kind==="question"?"question_path":"mark_path"]=path;
   }
-  items.push({number:draft.number,approved:true,...paths,parts:exportMappedParts(draft)});
+  items.push({number:draft.number,approved:true,...paths,parts:exportMappedParts(draft,qualification)});
  }
  progress("Verifying "+summary.parts+" mapped parts and publishing atomically…");
  const {data,error}=await supabase.rpc("publish_reviewed_exam_paper",{
-  p_board:source.board,p_qualification:"GCSE Mathematics",p_series:series,
+  p_board:source.board,p_qualification:qualification,p_series:series,
   p_code:source.code,p_tier:tier,p_review_path:reviewPath,p_items:items
  });
  if(error)throw Error("Publication was not completed: "+error.message+

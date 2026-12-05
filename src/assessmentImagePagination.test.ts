@@ -39,6 +39,17 @@ describe("readable A4 image pagination",()=>{
   for(let y=40;y<60;y++)ink(data,w,1,y);
   expect(imageBlankBands(data,w,h)).toEqual([{top:0,bottom:40},{top:60,bottom:200}]);
  });
+ it("finds a wide seam between stitched pages despite outer-margin watermarks",()=>{
+  const w=600,h=1300,data=pixels(w,h);
+  for(let y=0;y<h;y++){ink(data,w,5,y);ink(data,w,w-6,y);}
+  for(let y=0;y<600;y++)ink(data,w,100,y);
+  for(let y=700;y<h;y++)ink(data,w,100,y);
+  const bands=imageBlankBands(data,w,h);
+  expect(bands.some(b=>b.top<=600&&b.bottom>=700)).toBe(true);
+  const plan=paginateAssessmentImage(w,h,bands);
+  expect(plan.warning).toBeUndefined();
+  expect(plan.slices).toHaveLength(2);
+ });
  it("does not drop or trim long blank working spaces at page boundaries",()=>{
   const plan=paginateAssessmentImage(1000,6000,[{top:100,bottom:5900}]);
   expect(plan.slices[0].top).toBe(0);expect(plan.slices[plan.slices.length-1]?.bottom).toBe(6000);expect(plan.slices.reduce((n,s)=>n+s.bottom-s.top,0)).toBeCloseTo(6000,8);
@@ -102,6 +113,20 @@ describe("readable A4 image pagination",()=>{
  });
  it("keeps an unbroken graphic intact when it can fit a fresh page",()=>{
   const plan=paginateAssessmentImage(1000,1400,[],true,220);expect(plan.slices).toHaveLength(1);expect(plan.warning).toBeUndefined();
+ });
+ it("preserves every row of a long qualification question including blank working space",()=>{
+  const width=1000,height=4800;
+  const plan=paginateAssessmentPrintImage(width,height,[{top:1100,bottom:1300},{top:2350,bottom:2500},{top:3650,bottom:3800},{top:4100,bottom:4800}],true,220,true);
+  expect(plan.slices.length).toBeGreaterThanOrEqual(4);
+  expect(plan.slices[0].top).toBe(0);
+  expect(plan.slices[plan.slices.length-1].bottom).toBe(height);
+  expect(plan.slices.every(s=>!s.inlineWithPrevious)).toBe(true);
+  plan.slices.forEach((s,i)=>{if(i)expect(s.top).toBe(plan.slices[i-1].bottom);expect((s.bottom-s.top)/width*180).toBeLessThanOrEqual(255.001)});
+ });
+ it("keeps original answer space even when legacy compaction could fit a qualification scan on one page",()=>{
+  const plan=paginateAssessmentPrintImage(730,1020,[{top:260,bottom:900},{top:980,bottom:1020}],true,220,true);
+  expect(plan.slices.every(s=>!s.inlineWithPrevious)).toBe(true);
+  expect(plan.slices[plan.slices.length-1].bottom).toBe(1020);
  });
  it("rejects invalid first-page allowances rather than producing empty slices",()=>{
   for(const height of [0,-1,NaN,Infinity,256])expect(()=>paginateAssessmentImage(1000,3000,[],true,height)).toThrow();

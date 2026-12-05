@@ -1,3 +1,6 @@
+import {calculateExamCrossover} from "./examCrossover";
+import {insightSkillRowKey} from "./insightsSkills";
+import {calculateExamFrequency,type ExamPaper,type ExamQuestion} from "./examFrequency";
 import { BoundaryWorkbookExport } from "./BoundaryWorkbookExport";
 import { EstimatedGradeBoundaries } from "./EstimatedGradeBoundaries";
 import {parseNaturalSearch,removeSearchFilter,replaceSearchKeyword} from "./naturalSearch";
@@ -5,13 +8,14 @@ import QuestionSearchInput from "./QuestionSearchInput";
 import KS3ProblemSolving from "./KS3ProblemSolving";
 import KS3SavedList from "./KS3SavedList";
 import type { SavedKS3Worksheet } from "./ks3SavedWorksheets";
-import {buildQuestionSkillIndex,matchesQuestionSkill,matchesQuestionKeywords,questionKeywordScore,displayedQuestionSkills} from "./questionSkillSearch";
+import {buildQuestionSkillIndex,matchesQuestionSkill,questionKeywordScore,displayedQuestionSkills} from "./questionSkillSearch";
 import {bracketReviewFor} from "./bracketSkillClassification";
 import MultipartAuditExporter from "./MultipartAuditExporter";
 import SimilarQuestionsDialog from "./SimilarQuestionsDialog";
 import {countInsightPapers} from "./questionBankInsights";
-import QuestionBankInsights from "./InsightsDashboard";
+import QuestionBankInsights from "./QuestionBankInsightsView";
 import TargetedShadowBuilder from "./TargetedShadowBuilder";
+import QlaShadowUpload from "./QlaShadowUpload";
 import { createSmartShadowMatcher, type TargetedChoice, type TargetedShadowInfo } from "./smartShadowMatching";
 import {studentGrades,performanceGrades} from "./gradeBands";
 import {useAccountRole} from "./AuthGate";
@@ -32,7 +36,7 @@ import { CroppedImage, type NumberingMask, type Crop } from "./CropEditor";
 import ZipImporter from "./ZipImporter";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./styles.css";
-import { loadBankQuestions, type BankQuestion } from "./questionData";
+import { isDirectOriginalAsset, loadBankQuestions, type BankQuestion } from "./questionData";
 import {shadowIsReady,shadowOptionsForOriginal,convertToShadowAssessment} from "./shadowAssessments";
 import { supabase } from "./supabase";
 import { getCloudAssessments, type CloudAssessment } from "./cloudAssessments";
@@ -40,8 +44,8 @@ import { reconcileAssessments } from "./assessmentReconciliation";
 import { saveVersionedAssessment, deleteVersionedAssessment } from "./versionedAssessments";
 import { loadAccountFolders, createAccountFolder, changeAccountFolder } from "./accountFolders";
 
-type Page = "ks3" | "ks3saved" | "home" | "bank" | "builder" | "saved" | "qualifications" | "further" | "statistics" | "account" | "import" | "insights" | "review" | "audit-export";
-const pagePaths: Record<Page,string> = {ks3:"/ks3resources",ks3saved:"/ks3worksheets",home:"/home",bank:"/",builder:"/assessmentbuilder",saved:"/ks4assessments",qualifications:"/qualifications",further:"/furthermaths",statistics:"/statistics",account:"/account",import:"/import",insights:"/insights",review:"/review","audit-export":"/audit-export"};
+type Page = "ks3" | "ks3saved" | "home" | "bank" | "builder" | "saved" | "qualifications" | "further" | "statistics" | "account" | "import" | "insights" | "review" | "audit-export" | "targetedshadow";
+const pagePaths: Record<Page,string> = {ks3:"/ks3resources",ks3saved:"/ks3worksheets",home:"/home",bank:"/",builder:"/assessmentbuilder",targetedshadow:"/targetedshadowassessment",saved:"/ks4assessments",qualifications:"/qualifications",further:"/furthermaths",statistics:"/statistics",account:"/account",import:"/import",insights:"/insights",review:"/review","audit-export":"/audit-export"};
 function pageFromPath(path:string,isOwner:boolean):Page {
  const normalized=path.replace(/\/+$/,"")||"/";
  if(normalized==="/ks3")return "ks3";
@@ -52,6 +56,7 @@ function pageFromPath(path:string,isOwner:boolean):Page {
 
 type Question = BankQuestion;
 const groups=["Algebra","Geometry","Number","Probability","Ratio","Statistics"];
+const matchesTopicTag=(q:BankQuestion,t:string)=>q.tags.includes(t);
 const navigation:{page:Page;label:string}[]=[{page:"bank",label:"KS4 Question Bank"},{page:"builder",label:"KS4 Assessment Builder"},{page:"saved",label:"KS4 Assessments"},{page:"ks3",label:"KS3 Resources"},{page:"ks3saved",label:"KS3 Worksheets"},{page:"further",label:"Further Maths"},{page:"statistics",label:"Statistics"},{page:"account",label:"Account"}];
 const tiles:{page:Page;icon:string;name:string;desc:string}[]=[
 {page:"bank",icon:"⌕",name:"Enhanced Skills Mapped Question Bank",desc:"Search GCSE questions by skill, topic, student-grade performance and assessment objective."},
@@ -61,7 +66,10 @@ const tiles:{page:Page;icon:string;name:string;desc:string}[]=[
 ];
 export default function App(){
 const isOwner=useAccountRole()==="owner";
-const [questions,setQuestions]=useState<Question[]>([]);
+const [mathsQuestions,setQuestions]=useState<Question[]>([]);
+const [additionalQuestions,setAdditionalQuestions]=useState<Question[]>([]);
+const [initialQuestions,setInitialQuestions]=useState<Question[]>([]);
+const questions=useMemo(()=>[...mathsQuestions,...additionalQuestions],[mathsQuestions,additionalQuestions]);
 const [loadingQuestions,setLoadingQuestions]=useState(true);
 const [questionError,setQuestionError]=useState("");
 const [loadStatus,setLoadStatus]=useState("Not started");
@@ -75,16 +83,16 @@ const reloadQuestions=async()=>{
  questionLoadInFlight.current=true;
  const version=++requestVersion.current;
  try{
- setQuestionError("");setLoadingQuestions(true);setLoadStatus("Loading records…");
+ setQuestionError("");setInitialQuestions([]);setLoadingQuestions(true);setLoadStatus("Loading records…");
  for(let attempt=0;attempt<5;attempt++){
   try{
-   const data=await loadBankQuestions(withImages=>{if(version===requestVersion.current)setQuestions(withImages)},isOwner?3600:900);
+   const data=await loadBankQuestions(withImages=>{if(version===requestVersion.current)setQuestions(withImages)},isOwner?3600:900,first=>{if(version===requestVersion.current&&!questions.length)setInitialQuestions(first)});
    if(version!==requestVersion.current)return;
-   if(data.length>0){lastQuestionRefreshAt.current=Date.now();setQuestions(data);setQuestionError("");setLoadStatus(`${data.length} records loaded`);setLoadingQuestions(false);return;}
+   if(data.length>0){lastQuestionRefreshAt.current=Date.now();setInitialQuestions([]);setQuestions(data);setQuestionError("");setLoadStatus(`${data.length} records loaded`);setLoadingQuestions(false);return;}
    if(attempt===4){setQuestionError("No question records returned from the database. Please check the connection.");setLoadStatus("No visible records");setLoadingQuestions(false);return;}
   }catch(e){
    if(version!==requestVersion.current)return;
-   if(attempt===4){setQuestionError(e instanceof Error?e.message:"Could not load questions");setLoadStatus("Request failed");setLoadingQuestions(false);return;}
+   if(attempt===4){setInitialQuestions([]);setQuestionError(e instanceof Error?e.message:"Could not load questions");setLoadStatus("Request failed");setLoadingQuestions(false);return;}
   }
   await new Promise<void>(resolve=>window.setTimeout(resolve,500*(attempt+1)));
  }
@@ -93,24 +101,41 @@ const reloadQuestions=async()=>{
 const checkDatabase=async()=>{setChecking(true);try{const [{data:{user},error:authError},{data:owner,error:ownerError},{count,error:countError}]=await Promise.all([supabase.auth.getUser(),supabase.rpc("is_approved_owner"),supabase.from("questions").select("id",{count:"exact",head:true})]);setDiagnostics(`Session: ${user?"signed in":"missing"}${authError?" ("+authError.message+")":""}; owner permission: ${ownerError?"error "+ownerError.message:String(owner)}; visible database rows: ${countError?"error "+countError.message:String(count)}; displayed rows: ${questions.length}`);}catch(e){setDiagnostics(e instanceof Error?e.message:String(e))}finally{setChecking(false)}};
 
 const [page,setPage]=useState<Page>(()=>pageFromPath(window.location.pathname,isOwner));
+const [qualificationLoading,setQualificationLoading]=useState(false);
+const [qualificationError,setQualificationError]=useState("");
+const qualification=page==="further"?"Level 2 Further Mathematics":page==="statistics"?"GCSE Statistics":"GCSE Mathematics";
+const bankPage=page==="bank"||page==="further"||page==="statistics";
+const bankQuestions=useMemo(()=>questions.filter(q=>(q.qualification||"GCSE Mathematics")===qualification),[questions,qualification]);
+useEffect(()=>{
+ if(page!=="further"&&page!=="statistics"&&page!=="builder"&&page!=="saved")return;
+ let active=true;let version=0;
+ const refresh=async()=>{const current=++version;setQualificationLoading(true);setQualificationError("");try{
+ const targets=page==="further"||page==="statistics"?[qualification]:["Level 2 Further Mathematics","GCSE Statistics"];
+ await Promise.all(targets.map(async target=>{const accept=(rows:Question[])=>{if(active&&current===version)setAdditionalQuestions(old=>[...old.filter(q=>q.qualification!==target),...rows]);};const rows=await loadBankQuestions(accept,isOwner?3600:900,undefined,target);accept(rows);}));
+ }catch(e){if(active&&current===version)setQualificationError(e instanceof Error?e.message:"Could not load qualification questions");}finally{if(active&&current===version)setQualificationLoading(false);}};
+ void refresh();const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void refresh()},11*60*1000);return()=>{active=false;window.clearInterval(timer)};
+},[page,qualification,isOwner]);
 const [ks3OpenRequest,setKs3OpenRequest]=useState<SavedKS3Worksheet|null>(null);
 useEffect(()=>{if(window.location.pathname.replace(/\/+$/,"")==="/ks3")window.history.replaceState(null,"","/ks3resources");
  if(window.location.pathname.replace(/\/+$/,"")==="/myworksheets")window.history.replaceState(null,"","/ks4assessments");},[]);
+const hasPublishedShadow=questions.some(q=>q.shadowPublicationState==="published");
 useEffect(()=>{
- if((page==="bank"||page==="builder"||page==="saved"||(isOwner&&(page==="review"||page==="insights")))&&Date.now()-lastQuestionRefreshAt.current> (isOwner?45:11)*60*1000)void reloadQuestions();
-},[page,isOwner]);
+ const maxAge=(hasPublishedShadow?3:isOwner?45:11)*60*1000;
+ if((page==="bank"||page==="builder"||page==="targetedshadow"||page==="saved"||(isOwner&&(page==="review"||page==="insights")))&&Date.now()-lastQuestionRefreshAt.current>maxAge)void reloadQuestions();
+},[page,isOwner,hasPublishedShadow]);
 useEffect(()=>()=>{requestVersion.current++;questionLoadInFlight.current=false},[]);
-// Teacher image links have a short lifetime; refresh them during longer planning sessions.
+// Published shadow links expire in five minutes. Refresh before expiry.
 // Revoked accounts cannot obtain new links because both the database and storage enforce RLS.
 useEffect(()=>{
- if(isOwner||!["bank","builder","saved"].includes(page))return;
+ if(!["bank","builder","targetedshadow","saved"].includes(page)||(isOwner&&!hasPublishedShadow))return;
+ const refreshAfter=(hasPublishedShadow?3:11)*60*1000;
  const maybeRefresh=()=>{
-  if(document.visibilityState==="visible" && Date.now()-lastQuestionRefreshAt.current>11*60*1000)void reloadQuestions();
+  if(document.visibilityState==="visible" && Date.now()-lastQuestionRefreshAt.current>refreshAfter)void reloadQuestions();
  };
  const timer=window.setInterval(maybeRefresh,60*1000);
  document.addEventListener("visibilitychange",maybeRefresh);
  return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",maybeRefresh)};
-},[page,isOwner]);
+},[page,isOwner,hasPublishedShadow]);
 const [moreFilters,setMoreFilters]=useState(false);
 const [tier,setTier]=useState("All");
 const [topic,setTopic]=useState("All");
@@ -299,8 +324,58 @@ const meetsChallenge=(q:Question)=>{
  const band=challengeBands.find(b=>b.label===challenge);
  return !!band&&percent>=band.min&&percent<band.max;
 };
-const questionSkillIndex=useMemo(()=>buildQuestionSkillIndex(questions),[questions]);
-const filtered=useMemo(()=>questions.filter(q=>
+const questionSkillIndex=useMemo(()=>buildQuestionSkillIndex(bankQuestions),[bankQuestions]);
+const bankTopics=qualification==="GCSE Mathematics"?groups:[...new Set(bankQuestions.flatMap(q=>[q.topic,...q.tags]))].sort();
+const bankLoading=qualification==="GCSE Mathematics"?loadingQuestions:qualificationLoading;
+const bankError=qualification==="GCSE Mathematics"?questionError:qualificationError;
+const frequencyRanks=useMemo(()=>{
+ const ranks=new Map<string,{frequency:number;marks:number;paperCount:number;totalPapers:number;sharedFrequency?:number;otherFrequency?:number}>();
+ if(!natural.values.frequency&&!natural.values.crossover)return ranks;
+ const papers=new Map<string,ExamPaper>();
+ const rows:ExamQuestion[]=[];
+ for(const q of questions){
+  if(q.examBoard!=="Edexcel"||q.qualification!=="GCSE Mathematics"||!q.paperId||!q.paperCode||! /^[123][FH]$/i.test(q.paperCode)||q.shadowPaperId||q.shadowOfQuestionId)continue;
+  papers.set(q.paperId,{id:q.paperId,exam_board:"Edexcel",qualification:"GCSE Mathematics",tier:q.tier,series:q.series,paper_code:q.paperCode});
+  rows.push({id:q.id,paper_id:q.paperId,question_number:q.questionNumber??q.id,topic:q.topic,skill:q.skill,skillMemberships:displayedQuestionSkills(q,questionSkillIndex).map(s=>({key:insightSkillRowKey(s,q.topic,q.tier),label:s.label})),marks:q.marks,shadow_paper_id:null,shadow_of_question_id:null});
+ }
+ if(natural.values.crossover){
+  const result=calculateExamCrossover([...papers.values()],rows,{examBoard:"Edexcel",qualification:"GCSE Mathematics",calculator:effectiveCalc==="Calculator"?"calculator":effectiveCalc==="Non-calculator"?"non-calculator":undefined});
+  for(const rank of result.rankings)for(const t of ["Foundation","Higher"]){
+   const own=t==="Foundation"?rank.foundation:rank.higher,other=t==="Foundation"?rank.higher:rank.foundation;
+   ranks.set(t+":"+rank.key,{frequency:own.paperFrequency,marks:own.averageMarksPerPaper,paperCount:own.paperCount,totalPapers:t==="Foundation"?result.foundationPaperCount:result.higherPaperCount,sharedFrequency:rank.sharedFrequency,otherFrequency:other.paperFrequency});
+  }
+  return ranks;
+ }
+ for(const t of ["Foundation","Higher"]){
+  if(effectiveTier!=="All"&&effectiveTier!==t)continue;
+  const result=calculateExamFrequency([...papers.values()],rows,{examBoard:"Edexcel",qualification:"GCSE Mathematics",tier:t,calculator:effectiveCalc==="Calculator"?"calculator":effectiveCalc==="Non-calculator"?"non-calculator":undefined});
+  for(const rank of result.rankings)ranks.set(t+":"+rank.key,{frequency:rank.paperFrequency,marks:rank.averageMarksPerPaper,paperCount:rank.paperCount,totalPapers:result.paperCount});
+ }
+ return ranks;
+},[questions,questionSkillIndex,natural.values.frequency,natural.values.crossover,effectiveTier,effectiveCalc]);
+const frequencyRankById=useMemo(()=>{
+ const result=new Map<string,typeof frequencyRanks extends Map<string,infer R>?R:never>();
+ if(!frequencyRanks.size)return result;
+ for(const q of questions){
+  const best=displayedQuestionSkills(q,questionSkillIndex).map(s=>frequencyRanks.get(q.tier+":"+insightSkillRowKey(s,q.topic,q.tier))).filter((r):r is NonNullable<typeof r>=>!!r).sort((a,b)=>(b.sharedFrequency??b.frequency)-(a.sharedFrequency??a.frequency)||b.marks-a.marks)[0];
+  if(best)result.set(q.id,best);
+ }
+ return result;
+},[questions,questionSkillIndex,frequencyRanks]);
+const frequencyRank=(q:Question)=>frequencyRankById.get(q.id);
+const keywordScore=useMemo(()=>{
+ const scores=new Map<string,number>();
+ const keyword=natural.keyword;
+ return (q:Question)=>{
+  if(!keyword.trim())return 1;
+  const existing=scores.get(q.id);
+  if(existing!==undefined)return existing;
+  const score=questionKeywordScore(q,keyword,questionSkillIndex);
+  scores.set(q.id,score);
+  return score;
+ };
+},[questions,natural.keyword,questionSkillIndex]);
+const filtered=useMemo(()=>bankQuestions.filter(q=>
  (versionFilter==="All versions"||(versionFilter==="Original questions"?!q.shadowPaperId:shadowIsReady(q)))
  &&(effectiveTier==="All"||q.tier===effectiveTier)
  &&(topic==="All"||q.topic===topic||q.tags.includes(topic))
@@ -312,12 +387,18 @@ const filtered=useMemo(()=>questions.filter(q=>
  &&(effectiveCalc==="All"||(effectiveCalc==="Calculator"?q.calculator:!q.calculator))
   &&(effectivePaper==="All"||paperNumberFromCode(q.paperCode)===Number(effectivePaper))
  &&(!natural.values.marks||q.marks===Number(natural.values.marks))
+ &&(!(natural.values.frequency||natural.values.crossover)||(q.examBoard==="Edexcel"&&q.qualification==="GCSE Mathematics"&&!q.shadowPaperId&&!q.shadowOfQuestionId&&!!frequencyRank(q)))
  &&!natural.conflicts.length
- &&(!tags.length||(match==="All selected topics"?tags.every(t=>q.tags.includes(t)):tags.some(t=>q.tags.includes(t))))
- &&matchesQuestionKeywords(q,natural.keyword,questionSkillIndex)
+ &&(!tags.length||(match==="All selected topics"?tags.every(t=>matchesTopicTag(q,t)):tags.some(t=>matchesTopicTag(q,t))))
+ &&keywordScore(q)>0
 ).sort((a,b)=>{
+ if((natural.values.frequency||natural.values.crossover)&&(sort==="Automatic"||sort==="Relevance")){
+  const ar=frequencyRank(a),br=frequencyRank(b);
+  const diff=(br?.sharedFrequency??br?.frequency??0)-(ar?.sharedFrequency??ar?.frequency??0)||(br?.marks??0)-(ar?.marks??0);
+  if(diff)return diff;
+ }
  const aPct=gradePercentage(a),bPct=gradePercentage(b);
- if(sort==="Relevance"||(sort==="Automatic"&&natural.keyword.trim()))return questionKeywordScore(b,natural.keyword,questionSkillIndex)-questionKeywordScore(a,natural.keyword,questionSkillIndex);
+ if(sort==="Relevance"||(sort==="Automatic"&&natural.keyword.trim()))return keywordScore(b)-keywordScore(a);
  if(sort==="Automatic")return (bPct??-1)-(aPct??-1);
  if(sort==="Selected grade: highest % first")return (bPct??-1)-(aPct??-1);
  if(sort==="Selected grade: lowest % first")return (aPct??101)-(bPct??101);
@@ -325,13 +406,14 @@ const filtered=useMemo(()=>questions.filter(q=>
   if(sort==="Original paper question: lowest first")return compareOriginalQuestionNumber(a,b);
   if(sort==="Original paper question: highest first")return compareOriginalQuestionNumber(a,b,true);
  return a.topic.localeCompare(b.topic);
-}),[questions,questionSkillIndex,tier,topic,skill,ao,grade,challenge,series,calc,paperNumber,versionFilter,tags,match,query,sort]);
+}),[bankQuestions,questionSkillIndex,tier,topic,skill,ao,grade,challenge,series,calc,paperNumber,versionFilter,tags,match,query,sort,frequencyRankById,keywordScore]);
 const [resultPage,setResultPage]=useState(1);
 const resultPageSize=25;
 const resultPageCount=Math.max(1,Math.ceil(filtered.length/resultPageSize));
 const visibleResultPage=Math.min(resultPage,resultPageCount);
 const visibleResults=filtered.slice((visibleResultPage-1)*resultPageSize,visibleResultPage*resultPageSize);
 useEffect(()=>setResultPage(1),[tier,topic,skill,ao,grade,challenge,series,calc,paperNumber,versionFilter,tags,match,query,sort]);
+useEffect(()=>{setTier("All");setTopic("All");setSkill("All");setAo("All");setGrade("Any");setChallenge("Any");setSeries("All");setCalc("All");setPaperNumber("All");setVersionFilter("Original questions");setTags([]);setQuery("");setResultPage(1);setPreviewId(null);setSimilarId(null);},[qualification]);
 const chosenAll=useMemo(()=>buildAssessmentGroups(questions,selected),[questions,selected]);
 useEffect(()=>{
  if(!chosenAll.length)return;
@@ -341,15 +423,17 @@ useEffect(()=>{
  if(onlyTier==="Foundation"&&orderSortGrade>5)setOrderSortGrade(5);
  else if(onlyTier==="Higher"&&orderSortGrade<4)setOrderSortGrade(8);
 },[chosenAll,orderSortGrade]);
-const readyShadowSets=[...new Set(questions.filter(shadowIsReady).map(q=>q.shadowSet).filter((value):value is string=>!!value))].sort();
+const readyShadowSets=useMemo(()=>[...new Set(questions.filter(shadowIsReady).map(q=>q.shadowSet).filter((value):value is string=>!!value))].sort(),[questions]);
 const chosen=chosenAll.filter(group=>((builderTier==="Any"||builderTier==="Crossover")||group.question.tier===builderTier)&&(builderCalc==="Any"||(builderCalc==="Calculator"?group.question.calculator:!group.question.calculator)));
 const excluded=chosenAll.length-chosen.length;
 const includedIds=new Set(chosenAll.flatMap(group=>group.parts.map(part=>part.id)));
 const removeGroup=(key:string)=>setSelected(current=>removeAssessmentGroupIds(questions,current,key));
 const moveAssessmentGroup=(from:number,to:number)=>setSelected(current=>moveAssessmentGroupIds(questions,current,from,to));
 const sortAssessmentByGrade=()=>setSelected(current=>sortAssessmentGroupIds(questions,current,orderSortMode,orderSortGrade));
-const previewQuestion=questions.find(q=>q.id===previewId);
-const previewPath=previewKind==="question"?previewQuestion?.questionPath:previewQuestion?.markSchemePath;
+const previewQuestion=questions.find(q=>q.id===previewId)||initialQuestions.find(q=>q.id===previewId);
+const candidatePreviewPath=previewKind==="question"?previewQuestion?.questionPath:previewQuestion?.markSchemePath;
+const previewPath=isDirectOriginalAsset(candidatePreviewPath,previewQuestion?.shadowPaperId,previewQuestion?.shadowPublicationState)
+ ? candidatePreviewPath : undefined;
 const bulkPreviewUrl=previewKind==="question"?previewQuestion?.questionUrl:previewQuestion?.markSchemeUrl;
 const [priorityPreview,setPriorityPreview]=useState<{path:string;url?:string;error?:string}|null>(null);
 const priorityLinks=useRef(new Map<string,{url:string;expiresAt:number}>());
@@ -372,8 +456,8 @@ useEffect(()=>{
  return()=>{active=false};
 },[previewPath,bulkPreviewUrl,isOwner,previewRetry]);
 const bankPapers=useMemo(()=>countInsightPapers(questions),[questions]);
-const bankMapped=questions.filter(q=>q.topic!=="Unmapped"&&q.skill!=="Unmapped").length;
-const bankImages=questions.filter(q=>q.questionUrl&&q.markSchemeUrl).length;
+const bankMapped=useMemo(()=>questions.filter(q=>q.topic!=="Unmapped"&&q.skill!=="Unmapped").length,[questions]);
+const bankImages=useMemo(()=>questions.filter(q=>q.questionUrl&&q.markSchemeUrl).length,[questions]);
 const compactQuestionTitle=(q:Question)=>formatQuestionTitle(q);
 const createShadowCopy=()=>{
  const set=readyShadowSets.includes(shadowSetChoice)?shadowSetChoice:readyShadowSets[0];
@@ -395,19 +479,20 @@ const createShadowCopy=()=>{
  setCloudWriteStatus("");
  setShadowMessage("Created a separate draft with "+result.replaced+" shadow substitutions and "+result.missing.length+" unmatched originals. Save to your account when ready.");
 };
-const generateTargeted=(result:{ids:string[];info:TargetedShadowInfo;totalMarks:number})=>{
+const generateTargeted=(result:{ids:string[];info:TargetedShadowInfo;totalMarks:number},source?:{ids:string[];title:string;tier:"Higher"|"Foundation"})=>{
  // Validate again against current records and selection, not a stale UI snapshot.
- const choices=chosen.flatMap<TargetedChoice>(group=>{
+ const originalGroups=source?buildAssessmentGroups(questions,source.ids):chosen;
+ const choices=originalGroups.flatMap<TargetedChoice>(group=>{
   const replacement=result.info.replacements.find(choice=>choice.originalKey===group.key);
   if(replacement)return [{originalKey:group.key,replacementKey:replacement.replacementKey}];
   return result.info.unmatchedOriginalIds.some(id=>group.parts.some(part=>part.id===id))?[{originalKey:group.key,replacementKey:null}]:[];
  });
- const validated=createSmartShadowMatcher(questions,selected,[],result.info.targetStudentGrade??null).generate(choices,result.info.difficulty,assessmentTitle);
+ const validated=createSmartShadowMatcher(questions,source?.ids??selected,[],result.info.targetStudentGrade??null).generate(choices,result.info.difficulty,source?.title??assessmentTitle);
  setOriginalTargetedDraft({item:currentDraft(),editing:editingCloud?{...editingCloud}:null});
- setShadowParentId(editingCloud?.cloudId||currentAssessmentId||null);setShadowAssessmentSet(null);setTargetedInfo(validated.info);
- setCurrentAssessmentId(null);setEditingCloud(null);setSelected(validated.ids);setAssessmentTitle(assessmentTitle+" — Targeted Shadow");
+ setShadowParentId(source?null:editingCloud?.cloudId||currentAssessmentId||null);setShadowAssessmentSet(null);setTargetedInfo(validated.info);
+ setCurrentAssessmentId(null);setEditingCloud(null);setSelected(validated.ids);setAssessmentTitle((source?.title??assessmentTitle)+" — Targeted Shadow");
  setBuilderTier("Any");setBuilderCalc("Any");setRenumberStudentQuestions(true);setReplaceSourceTotals(true);setNumberingMasks({});setMaskEditorGroupKey(null);
- setExportMode("both");setPrintTeacherStats(false);setPrintError("");setCloudWriteStatus("");setTargetedOpen(false);setShadowMessage("");
+ setExportMode("both");setPrintTeacherStats(false);setPrintError("");setCloudWriteStatus("");setTargetedOpen(false);setShadowMessage("");navigate("builder");
 };
 const total=calculateAssessmentMarks(chosen);
 const exportReadiness=checkAssessmentExport(chosen,exportMode);
@@ -465,7 +550,7 @@ useEffect(()=>{
 },[page,isOwner]);
 const navigate=(p:Page)=>{
  setTargetedOpen(false);
- if(p==="builder"&&page!=="builder")setEditingCloud(null);
+ if(p==="builder"&&page!=="builder"&&page!=="targetedshadow")setEditingCloud(null);
  if(window.location.pathname!==pagePaths[p])window.history.pushState(null,"",pagePaths[p]);
  setPage(p);window.scrollTo(0,0);
 };
@@ -498,24 +583,29 @@ return <div className="site">
 </header>
 <nav className="site-nav" aria-label="Main navigation">{navigation.map(item=><button type="button" key={item.page} aria-current={page===item.page||(["import","review","insights","audit-export"].includes(page)&&item.page==="account")?"page":undefined} onClick={()=>navigate(item.page)}>{item.label}</button>)}</nav>
 <main className="main">
-{page==="home"?<><section className="hero"><span className="eyebrow">MATHS QUESTION BANK</span><h1>Find questions. Build better assessments.</h1><p>Choose a tool to get started.</p></section><h2 className="dashboard-title">What would you like to do?</h2><div className="dashboard-grid">{tiles.map(t=><button className="dashboard-tile" key={t.page} onClick={()=>navigate(t.page)}><span className="tile-icon">{t.icon}</span><strong>{t.name}</strong><span>{t.desc}</span><span className="tile-arrow">Explore →</span></button>)}</div><div className="notice"><strong>Early preview:</strong> The mapped exam-question metadata is now in your private Supabase database. Import your existing V6.2 ZIP using the owner-only Import Exam Papers tool to add question images and mark schemes securely.</div><section className="owner-info"><h2>Owner tools</h2><div className="dashboard-grid"><button className="dashboard-tile" onClick={()=>navigate("import")}><span className="tile-icon">⇧</span><strong>Import Exam Papers</strong><span>Upload your V6.2 ZIP securely to private storage.</span><span className="tile-arrow">Open →</span></button><button className="dashboard-tile" onClick={()=>navigate("review")}><span className="tile-icon">✓</span><strong>Review image crops</strong><span>Check imported question images and mark schemes.</span><span className="tile-arrow">Open →</span></button><button className="dashboard-tile" onClick={()=>navigate("insights")}><span className="tile-icon">▥</span><strong>Question Bank Insights</strong><span>Review question, grade and enhanced skills coverage.</span><span className="tile-arrow">Open →</span></button></div></section></>:
-<>{["import","review","audit-export","insights"].includes(page)&&<div className="page-top"><button className="back-link" onClick={()=>navigate("bank")}>← KS4 Question Bank</button><h1>{page==="saved"?"KS4 Assessments":page==="ks3saved"?"KS3 Worksheets":page==="ks3"?"KS3 Resources":page==="qualifications"?"More Qualifications":page==="further"?"Further Maths":page==="statistics"?"GCSE Statistics":page==="account"?"Account":page==="import"?"Import Exam Papers":page==="review"?"Review image crops":page==="audit-export"?"Multipart audit export":"Question Bank Insights"}</h1></div>}
-{page==="bank"&&<><div className="panel wide-filters compact-bank-filters" aria-label="Find questions">
+{page==="home"?<><section className="hero"><span className="eyebrow">MATHS QUESTION BANK</span><h1>Find questions. Build better assessments.</h1><p>Choose a tool to get started.</p></section><h2 className="dashboard-title">What would you like to do?</h2><div className="dashboard-grid">{tiles.map(t=><button className="dashboard-tile" key={t.page} onClick={()=>navigate(t.page)}><span className="tile-icon">{t.icon}</span><strong>{t.name}</strong><span>{t.desc}</span><span className="tile-arrow">Explore →</span></button>)}</div><div className="notice"><strong>Early preview:</strong> The mapped exam-question metadata is now in your private Supabase database. Use the owner-only Import Exam Papers tool to stage qualification pilot ZIPs or restore existing V6.2 images.</div><section className="owner-info"><h2>Owner tools</h2><div className="dashboard-grid"><button className="dashboard-tile" onClick={()=>navigate("import")}><span className="tile-icon">⇧</span><strong>Import Exam Papers</strong><span>Stage Further Maths and Statistics pilot ZIPs privately, or restore V6.2 images.</span><span className="tile-arrow">Open →</span></button><button className="dashboard-tile" onClick={()=>navigate("review")}><span className="tile-icon">✓</span><strong>Review image crops</strong><span>Check imported question images and mark schemes.</span><span className="tile-arrow">Open →</span></button><button className="dashboard-tile" onClick={()=>navigate("insights")}><span className="tile-icon">▥</span><strong>Question Bank Insights</strong><span>Review question, grade and enhanced skills coverage.</span><span className="tile-arrow">Open →</span></button></div></section></>:
+<>{!bankPage&&page!=="builder"&&<div className="page-top"><button className="back-link" onClick={()=>navigate("bank")}>← KS4 Question Bank</button><h1>{page==="saved"?"KS4 Assessments":page==="ks3saved"?"KS3 Worksheets":page==="ks3"?"KS3 Resources":page==="qualifications"?"More Qualifications":page==="account"?"Account":page==="import"?"Import Exam Papers":page==="review"?"Review image crops":page==="audit-export"?"Multipart audit export":"Question Bank Insights"}</h1></div>}
+{bankPage&&<><div className="panel wide-filters compact-bank-filters" aria-label="Find questions">
 <div className="cb-search"><QuestionSearchInput value={query} suggestionQuery={natural.keyword} onChoose={label=>{setQuery(old=>replaceSearchKeyword(old,label));setSkill("All")}} onChange={value=>{setQuery(value);setSkill("All")}} index={questionSkillIndex}/><button type="button" className="cb-problem" aria-pressed={effectiveAo==="AO3"} onClick={()=>{setQuery(old=>removeSearchFilter(old,"ao"));setAo(effectiveAo==="AO3"?"All":"AO3")}}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M9 18h6m-5 3h4M8 15c0-2-3-3-3-7a7 7 0 0 1 14 0c0 4-3 5-3 7l-1 1H9z"/></svg>Problem solving</button></div>
 {natural.filters.length>0&&<div className="cb-natural-filters" aria-label="Recognised search filters"><span>From search:</span>{natural.filters.filter((f,i,all)=>all.findIndex(x=>x.key===f.key)===i).map(f=><button type="button" key={f.key} aria-label={"Remove search filter "+f.label} onClick={()=>{setQuery(old=>removeSearchFilter(old,f.key));if(f.key==="tier")setTier("All");if(f.key==="grade"){setGrade("Any");setChallenge("Any")}if(f.key==="calc")setCalc("All");if(f.key==="ao")setAo("All");if(f.key==="series")setSeries("All");if(f.key==="paper")setPaperNumber("All")}}>{f.label} ×</button>)}</div>}{natural.conflicts.length>0&&<p role="status" className="hint">Conflicting search filters. Use one value per filter.</p>}
-<div className="cb-main"><div className="cb-group"><span className="cb-label" id="cb-tier">Tier</span><div className="cb-tier" role="group" aria-labelledby="cb-tier">{["All","Foundation","Higher"].map(t=><button type="button" key={t} aria-pressed={effectiveTier===t} onClick={()=>{setQuery(old=>removeSearchFilter(old,"tier"));setTier(t)}}>{t}</button>)}</div></div>
-<div className="cb-group cb-topic-group"><span className="cb-label" id="cb-topic">Topic</span><div className="cb-topics" role="group" aria-labelledby="cb-topic">{groups.map(t=><button type="button" key={t} aria-pressed={tags.includes(t)} onClick={()=>{setTopic("All");setTags(old=>old.includes(t)?old.filter(x=>x!==t):[...old,t])}}>{t}</button>)}</div>{tags.length>1&&<label className="cb-match">Match<select value={match} onChange={e=>setMatch(e.target.value)}>{options(["Any selected topic","All selected topics"])}</select></label>}</div></div>
+<div className="cb-main"><div className="cb-group"><span className="cb-label" id="cb-tier">Tier</span><div className="cb-tier" role="group" aria-labelledby="cb-tier">{(qualification==="GCSE Mathematics"?["All","Foundation","Higher"]:["All"]).map(t=><button type="button" key={t} aria-pressed={effectiveTier===t} onClick={()=>{setQuery(old=>removeSearchFilter(old,"tier"));setTier(t)}}>{t}</button>)}</div></div>
+<div className="cb-group cb-topic-group"><span className="cb-label" id="cb-topic">Topic</span><div className="cb-topics" role="group" aria-labelledby="cb-topic">{bankTopics.map(t=><button type="button" key={t} aria-pressed={tags.includes(t)} onClick={()=>{setTopic("All");setTags(old=>old.includes(t)?old.filter(x=>x!==t):[...old,t])}}>{t}</button>)}</div>{tags.length>1&&<label className="cb-match">Match<select value={match} onChange={e=>setMatch(e.target.value)}>{options(["Any selected topic","All selected topics"])}</select></label>}</div></div>
 <div className="cb-bottom"><div className="cb-group"><div className="cb-grade-label"><span className="cb-label">Target grade</span><details className="cb-info"><summary aria-label="About target grade">ⓘ</summary><div role="note">Percentages show the average proportion of available marks earned by students who achieved the selected final GCSE grade, not the percentage answering fully correctly. They are historical performance indicators, not assigned question grades or definitive difficulty.</div></details></div><label><select aria-label="Target grade" value={effectiveGrade} onChange={e=>{setQuery(old=>removeSearchFilter(old,"grade"));setGrade(e.target.value);if(e.target.value==="Any")setChallenge("Any")}}>{options(["Any",...studentGrades.map(String)])}</select></label>
 </div>{effectiveGrade!=="Any"&&<div className="cb-group"><label>Historical average marks<select value={challenge} disabled={effectiveGrade==="Any"} onChange={e=>setChallenge(e.target.value)}>{options(["Any","70–100% average marks","45–<70% average marks","25–<45% average marks","0–<25% average marks"])}</select></label>
 </div>}<div className="cb-actions"><button type="button" className="cb-text" aria-expanded={moreFilters} aria-controls="cb-advanced" onClick={()=>setMoreFilters(v=>!v)}>☷ More filters {moreFilters?"▴":"▾"}{[effectiveAo!=="All",effectiveSeries!=="All",effectiveCalc!=="All",effectivePaper!=="All",versionFilter!=="Original questions",skill!=="All"].filter(Boolean).length>0&&<span className="cb-count">{[effectiveAo!=="All",effectiveSeries!=="All",effectiveCalc!=="All",effectivePaper!=="All",versionFilter!=="Original questions",skill!=="All"].filter(Boolean).length}</span>}</button><button type="button" className="cb-text" onClick={reset}>Reset</button></div></div>
 {moreFilters&&<div id="cb-advanced" className="cb-advanced filter-grid"><label>Assessment objective<select value={effectiveAo} onChange={e=>{setQuery(old=>removeSearchFilter(old,"ao"));setAo(e.target.value)}}>{options(["All","AO1","AO2","AO3"])}</select></label>
-<label>Series<select value={effectiveSeries} onChange={e=>{setQuery(old=>removeSearchFilter(old,"series"));setSeries(e.target.value)}}>{options(["All",...new Set(questions.map(q=>q.series))])}</select></label>
+<label>Series<select value={effectiveSeries} onChange={e=>{setQuery(old=>removeSearchFilter(old,"series"));setSeries(e.target.value)}}>{options(["All",...new Set(bankQuestions.map(q=>q.series))])}</select></label>
 <label>Calculator requirement<select value={effectiveCalc} onChange={e=>{setQuery(old=>removeSearchFilter(old,"calc"));setCalc(e.target.value)}}>{options(["All","Calculator","Non-calculator"])}</select></label>
 <label>Original exam paper<select value={effectivePaper} onChange={e=>{setQuery(old=>removeSearchFilter(old,"paper"));setPaperNumber(e.target.value)}}><option value="All">All papers</option><option value="1">Paper 1</option><option value="2">Paper 2</option><option value="3">Paper 3</option></select></label>
 <label>Question versions<select value={versionFilter} onChange={e=>setVersionFilter(e.target.value)}>{options(["Original questions","Shadow questions","All versions"])}</select></label>
 <label>Skill<select value={skill} onChange={e=>setSkill(e.target.value)}><option value="All">All</option><optgroup label="Canonical and retained skills">{questionSkillIndex.labels.map(label=><option key={label} value={label}>{label}</option>)}</optgroup><optgroup label="Original stored labels (exact)">{[...new Set(questions.map(q=>q.skill))].sort().map(raw=><option key={raw} value={"original:"+raw}>{raw}</option>)}</optgroup></select></label>
-<p className="hint cb-help">Skill search uses canonical classifications and original labels. Explicit double-bracket searches exclude single-bracket categories. Topic matching uses verified tags; unreviewed additional topics are not treated as verified.</p></div>}</div><div className="v62-bank-layout"><section className="v62-results"><div className="section-heading results-heading"><div><h2>Results</h2><p>{loadingQuestions?"Loading questions…":`${filtered.length} question records match your filters`}</p></div><div className="cb-sort"><label>Sort results<select value={sort} onChange={e=>setSort(e.target.value)}>{options(["Automatic","Relevance","Selected grade: highest % first","Selected grade: lowest % first","Question marks: highest first","Original paper question: lowest first","Original paper question: highest first","Topic A–Z"])}</select></label></div></div><div className="v62-bulk"><button className="secondary small" onClick={()=>setSelected(old=>appendAssessmentGroupIds(questions,old,filtered.filter(q=>!q.imagePending).map(q=>q.id)))}>Add all filtered results</button><button className="secondary small" onClick={()=>setSelected([])}>Clear basket</button></div>{questionError&&<div className="panel empty" role="alert">Could not load questions: {questionError}</div>}{!loadingQuestions&&questions.length===0&&<div className="panel"><p>The database returned no visible questions. This may be a session or access-permission issue. Status: {loadStatus}</p><button className="secondary" onClick={checkDatabase} disabled={checking}>{checking?"Checking…":"Check database connection"}</button>{diagnostics&&<p role="status" className="hint">{diagnostics}</p>}</div>}{visibleResults.map(q=><article className="v62-result-card" key={q.id}><div><h3>{compactQuestionTitle(q)}</h3><p className="v62-meta">{q.topic} · {q.ao} · {q.marks} {q.marks===1?"mark":"marks"} · {q.calculator?"Calculator":"Non-calculator"}</p><p className="v62-canonical-skills">Skills: {displayedQuestionSkills(q,questionSkillIndex).map(s=>s.label).join(" · ")}{bracketReviewFor(q)?.skills.length?" · bracket source content checked":""}</p>{(bracketReviewFor(q)?.needsTeacherReview||displayedQuestionSkills(q,questionSkillIndex).some(s=>s.reviewReason?.startsWith("Bracket content")))&&<p className="v62-skill-review">Bracket classification needs teacher review; original labels retained.</p>}<div className="v62-pills"><span>{q.tier}</span>{q.examBoard&&<span>{q.examBoard}</span>}{q.originalContent?<span>Original practice</span>:q.imagePending&&<span>Question image pending</span>}</div><div className="v62-performance" aria-label="Historical average marks by final student grade">{performanceGrades([q],q.tier).map(n=><span key={n} className={Number(effectiveGrade)===n?"target":""}>G{n}: {performanceAtGrade(q,n)===null?"—":`${performanceAtGrade(q,n)}%`}</span>)}</div></div><div className="v62-card-actions"><button className="secondary small" disabled={!q.originalContent&&!q.questionPath&&!q.markSchemePath&&!q.questionUrl&&!q.markSchemeUrl} onClick={()=>{setPreviewId(q.id);setPreviewKind("question")}}>Preview</button><button className={includedIds.has(q.id)?"added small":"primary small"} disabled={q.imagePending} onClick={()=>toggle(q.id)}>{includedIds.has(q.id)?"✓ Added — remove":"+ Add"}</button><button type="button" className="secondary small" onClick={()=>setSimilarId(q.id)}>Find Similar</button><ShadowQuestionActions original={q} questions={questions} onPreview={id=>{setPreviewId(id);setPreviewKind("question")}} onAdd={toggle}/></div></article>)}{filtered.length>resultPageSize&&<nav aria-label="Question results pagination" className="v62-bulk"><button className="secondary small" disabled={visibleResultPage===1} onClick={()=>setResultPage(visibleResultPage-1)}>Previous</button><span role="status">Showing {(visibleResultPage-1)*resultPageSize+1}–{Math.min(visibleResultPage*resultPageSize,filtered.length)} of {filtered.length} · Page {visibleResultPage} of {resultPageCount}</span><button className="secondary small" disabled={visibleResultPage===resultPageCount} onClick={()=>setResultPage(visibleResultPage+1)}>Next</button></nav>}{loadingQuestions?<div className="panel empty" role="status">Loading question bank…</div>:!filtered.length&&<div className="panel empty">{questionError?`Unable to load question records: ${questionError}`:questions.length===0?"No questions loaded. Try Reset.":"No questions match these filters. Try Reset."}</div>}</section><aside className="panel v62-basket"><h2>Worksheet basket <span className="count">{chosenAll.length}</span></h2><p className="hint">{calculateAssessmentMarks(chosenAll)} marks · {chosenAll.length} distinct exam questions</p>{chosenAll.length?chosenAll.map(g=><div className="v62-basket-item" key={g.key}><span>{g.label} — {g.marks} marks</span><button aria-label={`Remove ${g.label}`} onClick={()=>removeGroup(g.key)}>×</button></div>):<p className="hint">Add questions from the results to build a worksheet.</p>}<button className="primary full" disabled={!chosenAll.length} onClick={()=>navigate("builder")}>Open assessment builder →</button></aside></div>{similarId&&<SimilarQuestionsDialog questions={questions} originalId={similarId} initialStudentGrade={/^[1-9]$/.test(effectiveGrade)?Number(effectiveGrade):null} includedIds={includedIds} basketCount={chosenAll.length} basketMarks={calculateAssessmentMarks(chosenAll)} loading={loadingQuestions} onAdd={id=>setSelected(current=>appendAssessmentGroupIds(questions,current,[id]))} onClose={()=>setSimilarId(null)}/>}{previewQuestion&&<div className="v62-modal" role="presentation" onClick={()=>setPreviewId(null)}><div className="v62-modal-dialog" role="dialog" aria-modal="true" aria-label="Question preview" onClick={e=>e.stopPropagation()}><div className="v62-modal-heading"><h2>{compactQuestionTitle(previewQuestion)}</h2><button className="secondary small" onClick={()=>setPreviewId(null)}>Close ×</button></div><div className="v62-preview-tabs"><button className={previewKind==="question"?"primary small":"secondary small"} onClick={()=>setPreviewKind("question")}>Question</button><button className={previewKind==="mark"?"primary small":"secondary small"} onClick={()=>setPreviewKind("mark")}>Mark scheme</button></div>{previewUrl?<CroppedImage key={previewQuestion.id+previewKind} src={previewUrl} crop={previewQuestion.imageCrops[previewKind]} alt={`${previewQuestion.sourceId||previewQuestion.id} ${previewKind}`}/>:previewQuestion.originalContent?<div className="original-preview"><p>{previewKind==="question"?previewQuestion.prompt:previewQuestion.answer}</p><p className="hint">Original practice question · {previewQuestion.marks} marks</p></div>:previewPath?<div role="status" className="hint">{priorityPreview?.path===previewPath&&priorityPreview.error?<>{priorityPreview.error} <button type="button" className="secondary small" onClick={()=>setPreviewRetry(n=>n+1)}>Retry preview</button></>:"Loading image…"}</div>:<p className="hint">Image not yet available.</p>}</div></div>}</>}
-{page==="builder"&&<div className="builder-workspace builder-clean">
+<p className="hint cb-help">Skill search uses canonical classifications and original labels. Explicit double-bracket searches exclude single-bracket categories. Topic matching uses verified tags; unreviewed additional topics are not treated as verified.</p></div>}</div><div className="v62-bank-layout"><section className="v62-results"><div className="section-heading results-heading"><div><h2>Results</h2><p>{loadingQuestions?"Loading questions…":`${filtered.length} question records match your filters`}</p>{natural.values.frequency&&<p className="hint">Historical Edexcel GCSE Maths skill frequency, calculated separately by tier using original papers and the selected calculator scope. Not a prediction of future exams.</p>}</div><div className="cb-sort"><label>Sort results<select value={sort} onChange={e=>setSort(e.target.value)}>{options(["Automatic","Relevance","Selected grade: highest % first","Selected grade: lowest % first","Question marks: highest first","Original paper question: lowest first","Original paper question: highest first","Topic A–Z"])}</select></label></div></div><div className="v62-bulk"><button className="secondary small" disabled={loadingQuestions} onClick={()=>setSelected(old=>appendAssessmentGroupIds(questions,old,filtered.filter(q=>!q.imagePending).map(q=>q.id)))}>Add all filtered results</button><button className="secondary small" onClick={()=>setSelected([])}>Clear basket</button></div>{questionError&&<div className="panel empty" role="alert">Could not load questions: {questionError}</div>}{!loadingQuestions&&questions.length===0&&<div className="panel"><p>The database returned no visible questions. This may be a session or access-permission issue. Status: {loadStatus}</p><button className="secondary" onClick={checkDatabase} disabled={checking}>{checking?"Checking…":"Check database connection"}</button>{diagnostics&&<p role="status" className="hint">{diagnostics}</p>}</div>}{loadingQuestions&&!questions.length&&initialQuestions.length>0&&<section aria-label="Early question previews"><p role="status" className="hint">First questions ready to preview. Full-bank search, filters and worksheet selection become available when the catalogue finishes loading.</p>{initialQuestions.filter(q=>!q.shadowPaperId).slice(0,25).map(q=><article className="v62-result-card" key={q.id}><div><h3>{compactQuestionTitle(q)}</h3><p className="v62-meta">{q.topic} · {q.skill} · {q.marks} marks · {q.tier}</p></div><div className="v62-card-actions"><button className="secondary small" disabled={!q.originalContent&&!q.questionPath&&!q.markSchemePath} onClick={()=>{setPreviewId(q.id);setPreviewKind("question")}}>Preview</button></div></article>)}</section>}{visibleResults.map(q=><article className="v62-result-card" key={q.id}><div><h3>{compactQuestionTitle(q)}</h3><p className="v62-meta">{q.topic} · {q.ao} · {q.marks} {q.marks===1?"mark":"marks"} · {q.calculator?"Calculator":"Non-calculator"}</p><p className="v62-canonical-skills">Skills: {displayedQuestionSkills(q,questionSkillIndex).map(s=>s.label).join(" · ")}{bracketReviewFor(q)?.skills.length?" · bracket source content checked":""}</p>{(bracketReviewFor(q)?.needsTeacherReview||displayedQuestionSkills(q,questionSkillIndex).some(s=>s.reviewReason?.startsWith("Bracket content")))&&<p className="v62-skill-review">Bracket classification needs teacher review; original labels retained.</p>}{(natural.values.frequency||natural.values.crossover)&&frequencyRank(q)&&<p className="hint">Historical skill frequency: {frequencyRank(q)!.paperCount}/{frequencyRank(q)!.totalPapers} {q.tier} papers ({Math.round(frequencyRank(q)!.frequency*100)}%) · {frequencyRank(q)!.marks.toFixed(1)} average marks per paper{natural.values.crossover&&` · ${q.tier==="Foundation"?"Higher":"Foundation"}: ${Math.round((frequencyRank(q)!.otherFrequency??0)*100)}% of papers`}</p>}<div className="v62-pills"><span>{q.tier}</span>{q.examBoard&&<span>{q.examBoard}</span>}{q.originalContent?<span>Original practice</span>:q.imagePending&&<span>Question image pending</span>}</div><div className="v62-performance" aria-label="Historical average marks by final student grade">{performanceGrades([q],q.tier).map(n=><span key={n} className={Number(effectiveGrade)===n?"target":""}>G{n}: {performanceAtGrade(q,n)===null?"—":`${performanceAtGrade(q,n)}%`}</span>)}</div></div><div className="v62-card-actions"><button className="secondary small" disabled={!q.originalContent&&!q.questionPath&&!q.markSchemePath&&!q.questionUrl&&!q.markSchemeUrl} onClick={()=>{setPreviewId(q.id);setPreviewKind("question")}}>Preview</button><button className={includedIds.has(q.id)?"added small":"primary small"} disabled={q.imagePending} onClick={()=>toggle(q.id)}>{includedIds.has(q.id)?"✓ Added — remove":"+ Add"}</button><button type="button" className="secondary small" onClick={()=>setSimilarId(q.id)}>Find Similar</button><ShadowQuestionActions original={q} questions={questions} onPreview={id=>{setPreviewId(id);setPreviewKind("question")}} onAdd={toggle}/></div></article>)}{filtered.length>resultPageSize&&<nav aria-label="Question results pagination" className="v62-bulk"><button className="secondary small" disabled={visibleResultPage===1} onClick={()=>setResultPage(visibleResultPage-1)}>Previous</button><span role="status">Showing {(visibleResultPage-1)*resultPageSize+1}–{Math.min(visibleResultPage*resultPageSize,filtered.length)} of {filtered.length} · Page {visibleResultPage} of {resultPageCount}</span><button className="secondary small" disabled={visibleResultPage===resultPageCount} onClick={()=>setResultPage(visibleResultPage+1)}>Next</button></nav>}{loadingQuestions?<div className="panel empty" role="status">Loading question bank…</div>:!filtered.length&&<div className="panel empty">{questionError?`Unable to load question records: ${questionError}`:questions.length===0?"No questions loaded. Try Reset.":"No questions match these filters. Try Reset."}</div>}</section><aside className="panel v62-basket"><h2>Worksheet basket <span className="count">{chosenAll.length}</span></h2><p className="hint">{calculateAssessmentMarks(chosenAll)} marks · {chosenAll.length} distinct exam questions</p>{chosenAll.length?chosenAll.map(g=><div className="v62-basket-item" key={g.key}><span>{g.label} — {g.marks} marks</span><button aria-label={`Remove ${g.label}`} onClick={()=>removeGroup(g.key)}>×</button></div>):<p className="hint">Add questions from the results to build a worksheet.</p>}<button className="primary full" disabled={!chosenAll.length} onClick={()=>navigate("builder")}>Open assessment builder →</button></aside></div>{similarId&&<SimilarQuestionsDialog questions={questions} originalId={similarId} initialStudentGrade={/^[1-9]$/.test(effectiveGrade)?Number(effectiveGrade):null} includedIds={includedIds} basketCount={chosenAll.length} basketMarks={calculateAssessmentMarks(chosenAll)} loading={loadingQuestions} onAdd={id=>setSelected(current=>appendAssessmentGroupIds(questions,current,[id]))} onClose={()=>setSimilarId(null)}/>}{previewQuestion&&<div className="v62-modal" role="presentation" onClick={()=>setPreviewId(null)}><div className="v62-modal-dialog" role="dialog" aria-modal="true" aria-label="Question preview" onClick={e=>e.stopPropagation()}><div className="v62-modal-heading"><h2>{compactQuestionTitle(previewQuestion)}</h2><button className="secondary small" onClick={()=>setPreviewId(null)}>Close ×</button></div><div className="v62-preview-tabs"><button className={previewKind==="question"?"primary small":"secondary small"} onClick={()=>setPreviewKind("question")}>Question</button><button className={previewKind==="mark"?"primary small":"secondary small"} onClick={()=>setPreviewKind("mark")}>Mark scheme</button></div>{previewUrl?<CroppedImage key={previewQuestion.id+previewKind} src={previewUrl} crop={previewQuestion.imageCrops[previewKind]} alt={`${previewQuestion.sourceId||previewQuestion.id} ${previewKind}`}/>:previewQuestion.originalContent?<div className="original-preview"><p>{previewKind==="question"?previewQuestion.prompt:previewQuestion.answer}</p><p className="hint">Original practice question · {previewQuestion.marks} marks</p></div>:previewPath?<div role="status" className="hint">{priorityPreview?.path===previewPath&&priorityPreview.error?<>{priorityPreview.error} <button type="button" className="secondary small" onClick={()=>setPreviewRetry(n=>n+1)}>Retry preview</button></>:"Loading image…"}</div>:<p className="hint">Image not yet available.</p>}</div></div>}</>}
+{page==="targetedshadow"&&<section className="targeted-shadow-workflow print-hide" aria-label="Targeted shadow assessment workflow">
+ <div className="panel targeted-shadow-entry"><div className="targeted-heading"><div><h2>Create Targeted Shadow Assessment</h2><p>Use anonymised class results to target weaknesses, or select questions manually from your current assessment.</p></div><button type="button" className="secondary small" onClick={()=>{window.history.pushState(null,"",pagePaths.builder);setPage("builder");setTargetedOpen(false);window.scrollTo(0,0)}}>Back to assessment builder</button></div>
+ <div className="targeted-entry-options"><QlaShadowUpload questions={questions} loading={loadingQuestions} onGenerate={generateTargeted}/><div><h3>Select questions manually</h3><p>{chosen.length} questions in the current assessment.</p><button type="button" className="primary" disabled={!chosen.length||loadingQuestions} onClick={()=>setTargetedOpen(true)}>Choose questions manually</button></div></div></div>
+ {targetedOpen&&<TargetedShadowBuilder initialTargetStudentGrade={/^[1-9]$/.test(performanceGrade)?Number(performanceGrade):/^[1-9]$/.test(grade)?Number(grade):null} questions={questions} excludedIds={selected} ids={chosen.flatMap(group=>group.parts.map(part=>part.id))} title={assessmentTitle} onClose={()=>setTargetedOpen(false)} onGenerate={generateTargeted}/>}
+ </section>}
+ {page==="builder"&&<div className="builder-workspace builder-clean">
 <div className="panel builder-clean-title print-hide"><label>Assessment title<input value={assessmentTitle} onChange={e=>setAssessmentTitle(e.target.value)}/></label><div className="builder-clean-actions"> <button className="secondary builder-save-button" disabled={!chosen.length||cloudBusy} onClick={()=>void saveToAccount()}>{cloudBusy?"Saving…":editingCloud?"Save changes to my account":"Save to my account"}</button>
  {(editingCloud||currentAssessmentId)&&<button className="secondary" disabled={cloudBusy||!chosen.length} onClick={()=>void saveToAccount(true)}>Save as new assessment</button>}
  {cloudWriteStatus&&<p role="status" className="builder-save-status">{cloudWriteStatus}</p>}
@@ -525,7 +615,7 @@ return <div className="site">
 <div className="panel builder-clean-options print-hide"><fieldset className="builder-choice"><legend>Paper tier</legend><div className="builder-choice-options">{(["Any","Higher","Foundation","Crossover"] as const).map(value=><button type="button" key={value} className={builderTier===value?"primary small":"secondary small"} aria-pressed={builderTier===value} onClick={()=>setBuilderTier(value)}>{value==="Any"?"Mixed":value}</button>)}</div></fieldset><fieldset className="builder-choice"><legend>Calculator requirement</legend><div className="builder-choice-options">{(["Any","Calculator","Non-calculator"] as const).map(value=><button type="button" key={value} className={builderCalc===value?"primary small":"secondary small"} aria-pressed={builderCalc===value} onClick={()=>setBuilderCalc(value)}>{value==="Any"?"Mixed":value}</button>)}</div></fieldset><label>Time allowance (minutes)<input type="number" min="1" value={minutes} onChange={e=>setMinutes(Math.max(1,Number(e.target.value)||1))}/></label></div>
 {targetedInfo&&<section className="panel targeted-origin-banner print-hide"><h3>Targeted shadow of {targetedInfo.originalTitle}</h3><p>{targetedInfo.replacements.length} replacement questions · {targetedInfo.difficulty} difficulty. {targetedInfo.targetStudentGrade?`Historical marks for final Grade ${targetedInfo.targetStudentGrade} students. `:"Legacy selection: no target student grade recorded. "}Original assessment preserved.{shadowParentId?" Linked to the original assessment.":" Original account link unavailable because the original was not saved."}</p><details><summary>Original and replacement references</summary>{targetedInfo.replacements.map(choice=><p key={choice.originalKey}>{choice.originalIds.map(id=>questions.find(q=>q.id===id)?.sourceId||id).join(", ")} → {choice.replacementIds.map(id=>questions.find(q=>q.id===id)?.sourceId||id).join(", ")} · {choice.method==="official"?"Official shadow":"Smart alternative"}</p>)}</details></section>}
 {originalTargetedDraft&&<button type="button" className="secondary print-hide targeted-return" onClick={()=>{const original=originalTargetedDraft;openSavedAssessment(original.item);setEditingCloud(original.editing);setOriginalTargetedDraft(null)}}>Return to original assessment</button>}
-{targetedOpen&&<TargetedShadowBuilder initialTargetStudentGrade={/^[1-9]$/.test(performanceGrade)?Number(performanceGrade):/^[1-9]$/.test(grade)?Number(grade):null} questions={questions} excludedIds={selected} ids={chosen.flatMap(group=>group.parts.map(part=>part.id))} title={assessmentTitle} onClose={()=>setTargetedOpen(false)} onGenerate={generateTargeted}/>}
+
 {excluded>0&&<div className="builder-filter-alert print-hide" role="status">{excluded} selected {excluded===1?"question is":"questions are"} excluded by the current paper tier or calculator settings. Change the settings above to include them.</div>}
 <div className="builder-clean-main print-hide"><aside className="panel builder-order-sidebar print-hide" aria-label="Question order">
  <div className="builder-order-head">
@@ -565,7 +655,7 @@ return <div className="site">
  <div className="builder-numbering-options"><h4>Question numbering</h4>
   <label className="check"><input type="checkbox" checked={renumberStudentQuestions} onChange={e=>setRenumberStudentQuestions(e.target.checked)}/> Hide original question numbers and use the assessment order</label>
   <label className="check"><input type="checkbox" disabled={!renumberStudentQuestions} checked={replaceSourceTotals} onChange={e=>setReplaceSourceTotals(e.target.checked)}/> Replace original total lines with updated question numbers and marks</label>
-  <p className="hint">Sequential numbering automatically locates the printed number and total statement. Verified positions are reused across assessments. Images are processed privately in your browser. Advanced adjustment is available for layouts that cannot be identified safely.</p></div></div></div></details><button className="primary" onClick={()=>navigate("bank")}>+ Add questions</button><button type="button" className="secondary" disabled={!chosen.length||loadingQuestions} onClick={()=>setTargetedOpen(open=>!open)}>Create Targeted Shadow Assessment</button><a className="builder-preview-shortcut" href="#assessment-preview">Preview paper ↓</a></div>
+  <p className="hint">Sequential numbering automatically locates the printed number and total statement. Verified positions are reused across assessments. Images are processed privately in your browser. Advanced adjustment is available for layouts that cannot be identified safely.</p></div></div></div></details><button className="primary" onClick={()=>navigate("bank")}>+ Add questions</button><button type="button" className="secondary" onClick={()=>navigate("targetedshadow")}>Create Targeted Shadow Assessment</button><a className="builder-preview-shortcut" href="#assessment-preview">Preview paper ↓</a></div>
 <div className="print-hide"> {printError&&<p role="alert" className="export-warning">{printError}</p>}
  {renumberStudentQuestions&&printAssets.some(asset=>asset.needsReview)&&<p className="automatic-numbering-status hint" role="status">{numbering.pending.length>0?`Locating original print on ${numbering.pending.length} image(s)… New images are processed once; export becomes available automatically.`:pendingPrintReviews.length>0?`${pendingPrintReviews.length} question image(s) need an advanced adjustment or original numbering.`:markNumberingFallbacks.length>0?`${markNumberingFallbacks.length} mark scheme image(s) retain their source numbers beneath the assessment headings. Advanced adjustment is optional.`:Object.values(numbering.results).some(result=>result.status==="manual")?"Numbering ready. Saved adjustments will be reused.":"Automatic numbering ready. Saved positions will be reused."}</p>}
  {!exportReady&&(chosen.length>0||unavailableSelected.length>0)&&<div className="export-warning" role="alert"><strong>PDF not ready</strong>
@@ -614,9 +704,7 @@ return <div className="site">
 </section>}
 </section>}
 {page==="ks3"&&<KS3ProblemSolving openWorksheet={ks3OpenRequest}/>}
-{page==="further"&&<section className="panel saved-panel"><p>Dedicated question bank planned. Questions will be added when appropriately licensed or original content is available.</p></section>}
-{page==="statistics"&&<section className="panel saved-panel"><p>Dedicated question bank planned. Questions will be added when appropriately licensed or original content is available.</p></section>}
-{page==="qualifications"&&<div className="dashboard-grid"><div className="dashboard-tile static-tile"><span className="tile-icon">∑</span><strong>Further Mathematics</strong><span>Dedicated question bank planned. Questions will be added when appropriately licensed or original content is available.</span></div><div className="dashboard-tile static-tile"><span className="tile-icon">▥</span><strong>GCSE Statistics</strong><span>Dedicated question bank planned. Questions will be added when appropriately licensed or original content is available.</span></div></div>}
+{page==="qualifications"&&<div className="dashboard-grid"><button className="dashboard-tile" onClick={()=>navigate("further")}><span className="tile-icon">∑</span><strong>Further Mathematics</strong><span>Browse AQA Level 2 questions</span></button><button className="dashboard-tile" onClick={()=>navigate("statistics")}><span className="tile-icon">▥</span><strong>GCSE Statistics</strong><span>Browse Edexcel Higher questions</span></button></div>}
 </>}
 <footer>Maths Question Bank · Early preview · Private database-backed preview</footer></main></div>
 }

@@ -1,0 +1,8 @@
+/src/insightsSkillAliases.json text eol=lf
+/supabase/migrations/20261128201600_shadow_intake_qa.sql text eol=lf
+/supabase/migrations/20261128201700_shadow_publication.sql text eol=lf
+/rehearsal-pr99/publication-storage-policies.sql text eol=lf
+/rehearsal-pr99/production-application-acl.sql text eol=lf
+/rehearsal-pr99/production-history/*.sql text eol=lf
+/supabase/functions/shadow-publication-assets/*.ts text eol=lf
+/rehearsal-pr99/history-reconciliation/*.sql text eol=lf
