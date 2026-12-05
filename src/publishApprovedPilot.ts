@@ -1,9 +1,9 @@
 import {supabase} from "./supabase";
 import {preparePilotPublicationTransaction} from "./preparePilotPublicationTransaction";
 
-/** Explicitly disabled until the production database migration and genuine
- * asset/assessment tests have passed. All four papers use one transaction. */
-export const PILOT_PUBLICATION_ENABLED=false;
+/** The owner review, immutable review hash, destination image hashes and
+ * four-paper payload are rechecked before the single publication RPC. */
+export const PILOT_PUBLICATION_ENABLED=true;
 
 export async function publishApprovedPilot(file:File,onProgress:(message:string)=>void){
  if(!PILOT_PUBLICATION_ENABLED)throw Error("Pilot publication is not enabled. No questions have been published.");
