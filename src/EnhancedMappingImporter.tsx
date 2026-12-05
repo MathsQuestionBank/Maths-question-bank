@@ -5,7 +5,65 @@ import {supabase} from "./supabase";
 
 export type MappingRow={id:string;board:string;tier:string;series:string;paper:string;question:string;topic:string;strands:string;skills:string;review:string;excelRow:number;marks:number;ao:string;spec:string;/** Average % available marks by final student GCSE grade; source column wording is retained when parsing. */ gradePercent:Record<number,number|null>};
 type Audit={rows:MappingRow[];duplicates:string[];reviewCount:number;issues:string[]};
-const MAX_SIZE=40*1024*1024;
+const MAX_SIZE=64*1024*1024;
+const grades=[1,2,3,4,5,6,7,8,9];
+const normalized=(value:string)=>value.trim().toLowerCase().replace(/\s+/g," ");
+// Source-checked corrections to Pearson's combined umbrella skill. The top-level
+// Geometry topic and original workbook remain unchanged; semicolons preserve
+// separately searchable skills on the mapped part.
+const edexcelSkillCorrections:Record<string,string>={
+ "November 2025|1F|Q26":"Right-angled trigonometry",
+ "November 2025|2H|Q20":"Pythagoras' theorem; Right-angled trigonometry; Volume of pyramids",
+ "November 2025|3H|Q8":"Pythagoras' theorem; Right-angled trigonometry",
+ "June 2026|3F|Q28":"Pythagoras' theorem; Circumference of a circle; Coordinates",
+ "June 2026|1H|Q09B":"Pythagoras' theorem; Right-angled trigonometry",
+ "June 2026|2H|Q21":"Pythagoras' theorem; Right-angled trigonometry",
+ "June 2026|3H|Q08":"Pythagoras' theorem; Circumference of a circle; Coordinates"
+};
+function seriesFromCell(value:string):string{
+ const raw=value.trim();
+ if(!/^\d{5}(?:\.\d+)?$/.test(raw))return raw;
+ const date=new Date(Date.UTC(1899,11,30)+Math.round(Number(raw))*86400000);
+ return date.toLocaleDateString("en-GB",{timeZone:"UTC",month:"long",year:"numeric"});
+}
+function percent(value:string):number|null{
+ if(value.trim()==="")return null;
+ const number=Number(value);
+ if(!Number.isFinite(number)||number<0||number>100)return null;
+ return number<=1?Math.round(number*10000)/100:number;
+}
+export function parsePearsonGrid(cells:string[][],tier:"Foundation"|"Higher"):MappingRow[]{
+ const headerIndex=cells.findIndex(row=>row.some(v=>normalized(v||"")==="series")&&
+  row.some(v=>normalized(v||"")==="paper")&&row.some(v=>normalized(v||"")==="max score"));
+ if(headerIndex<0)throw Error("Pearson mapping header was not found.");
+ const header=cells[headerIndex].map(v=>normalized(v||""));
+ const gradeHeader=(cells[headerIndex+1]||[]).map(v=>(v||"").trim());
+ const col=(row:string[],label:string)=>row[header.indexOf(label)]?.trim()||"";
+ for(const required of ["series","paper","topic","question","spec reference(s)","ao","skill tested","max score"])
+  if(!header.includes(required))throw Error("Pearson mapping column missing: "+required);
+ return cells.slice(headerIndex+2).flatMap((row,index)=>{
+  const series=seriesFromCell(col(row,"series"));
+  const paper=col(row,"paper").toUpperCase();
+  const question=col(row,"question").replace(/\s+/g,"").toUpperCase();
+  if(!/^(November 2025|June 2026)$/.test(series)||!new RegExp("^[123]"+(tier==="Foundation"?"F":"H")+"$").test(paper)||!/^Q\d{1,2}/.test(question))return [];
+  const gradePercent=Object.fromEntries(grades.map(g=>{
+   const i=gradeHeader.findIndex(label=>label===g+" (%)");
+   return [g,i<0?null:percent(row[i]||"")];
+  }));
+  const sourceSkill=col(row,"skill tested");
+  const correction=edexcelSkillCorrections[[series,paper,question].join("|")];
+  const skill=correction??sourceSkill;
+  return [{
+   id:["EDX",tier==="Foundation"?"F":"H",series.toUpperCase().replace(/\s+/g,""),paper,question].join("-"),
+   board:"Edexcel",tier,series,paper,question,topic:col(row,"topic"),
+   strands:col(row,"topic"),skills:skill,
+   review:correction?"Source-checked skill correction":/pythagoras.*trigonometry|trigonometry.*pythagoras/i.test(skill)?"Review combined Pythagoras and Trigonometry":"Pearson source",
+   excelRow:headerIndex+3+index,marks:Number(col(row,"max score"))||0,
+   ao:"AO"+col(row,"ao").replace(/^AO/i,""),spec:col(row,"spec reference(s)"),
+   gradePercent
+  }];
+ });
+}
 function parseSheet(xml:string,shared:string[]):string[][]{
  const doc=new DOMParser().parseFromString(xml,"application/xml");
  if(doc.querySelector("parsererror"))throw Error("The spreadsheet XML is damaged.");
@@ -27,7 +85,7 @@ function parseSheet(xml:string,shared:string[]):string[][]{
  return output;
 }
 export async function inspectFoundationMap(file:File,format? :OfficialFormat):Promise<Audit>{
- if(file.size>MAX_SIZE||!(/\.xlsx$/i.test(file.name)||(format==="further"&&/\.xlsm$/i.test(file.name))))throw Error("Choose a supported workbook no larger than 40 MB.");
+ if(file.size>MAX_SIZE||!(/\.xlsx$/i.test(file.name)||(format==="further"&&/\.xlsm$/i.test(file.name))))throw Error("Choose a supported workbook no larger than 64 MB.");
  const zip=await JSZip.loadAsync(file);
  const stringsXml=await zip.file("xl/sharedStrings.xml")?.async("string");
  let shared:string[]=[];
@@ -41,7 +99,10 @@ export async function inspectFoundationMap(file:File,format? :OfficialFormat):Pr
  const workbook=new DOMParser().parseFromString(workbookXml,"application/xml");
  const rels=new DOMParser().parseFromString(relationshipsXml,"application/xml");
  const sheets=Array.from(workbook.getElementsByTagNameNS("*","sheet"));
- const sheet=format?sheets.find(s=>s.getAttribute("name")===(format==="statistics"?"Higher Questions":"Questions")):sheets.find(s=>/foundation enhanced mapping/i.test(s.getAttribute("name")||""))||sheets[0];
+ const expectedTier=/higher/i.test(file.name)?"higher":/foundation/i.test(file.name)?"foundation":null;
+ const sheet=format?sheets.find(s=>s.getAttribute("name")===(format==="statistics"?"Higher Questions":"Questions")):
+  (expectedTier?sheets.find(s=>new RegExp(expectedTier,"i").test(s.getAttribute("name")||"")):null)||
+  sheets.find(s=>/foundation enhanced mapping/i.test(s.getAttribute("name")||""))||sheets[0];
  if(!sheet)throw Error("No mapping worksheet found.");
  const relId=sheet.getAttribute("r:id")||sheet.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id");
  const relationship=Array.from(rels.getElementsByTagNameNS("*","Relationship")).find(x=>x.getAttribute("Id")===relId);
@@ -53,13 +114,22 @@ export async function inspectFoundationMap(file:File,format? :OfficialFormat):Pr
  const cells=parseSheet(xml,shared);
  if(format)return parseOfficialMapping(cells,format);
  const headers=(cells[0]||[]).map(x=>x?.trim().toLowerCase()||"");
+ const pearsonHeader=cells.some(row=>row.some(x=>normalized(x||"")==="max score")&&row.some(x=>normalized(x||"")==="series"));
+ if(pearsonHeader){
+  const tier=expectedTier==="higher"?"Higher":"Foundation";
+  const rows=parsePearsonGrid(cells,tier);
+  const seen=new Set<string>(),duplicates:string[]=[];
+  for(const row of rows){const key=row.id.toLowerCase();if(seen.has(key))duplicates.push(row.id);seen.add(key)}
+  const issues=rows.filter(x=>!x.topic||!x.skills||!x.spec||!x.marks||!/^AO[123]$/.test(x.ao)).map(x=>x.id+": incomplete mapping");
+  return {rows,duplicates:[...new Set(duplicates)],reviewCount:rows.filter(x=>x.review.startsWith("Review")).length,issues};
+ }
  const required=["question id","exam board","tier","series","paper","question","primary strand","all strands","searchable skills","review recommendation"];
  const missing=required.filter(x=>!headers.includes(x));
  if(missing.length)throw Error("Missing required columns: "+missing.join(", "));
  const col=(row:string[],label:string)=>row[headers.indexOf(label)]?.trim()||"";
  const rows:MappingRow[]=cells.slice(1).filter(row=>col(row,"question id")).map((row,i)=>({
   marks:Number(col(row,"maximum marks"))||0,ao:"AO"+col(row,"assessment objective").replace(/^AO/i,""),spec:col(row,"specification refs"),
-  gradePercent:Object.fromEntries([1,2,3,4,5].map(g=>{const val=col(row,"grade "+g+" success percent");return [g,val!==""&&Number.isFinite(Number(val))?Number(val):null]})),
+  gradePercent:Object.fromEntries(grades.map(g=>{const val=col(row,"grade "+g+" success percent");return [g,val!==""&&Number.isFinite(Number(val))?Number(val):null]})),
   id:col(row,"question id"),board:col(row,"exam board"),tier:col(row,"tier"),series:col(row,"series"),paper:col(row,"paper"),question:col(row,"question"),topic:col(row,"primary strand"),strands:col(row,"all strands"),skills:col(row,"searchable skills"),review:col(row,"review recommendation"),excelRow:Number(col(row,"source excel row"))||i+2
  }));
  const seen=new Set<string>(),duplicates:string[]=[];

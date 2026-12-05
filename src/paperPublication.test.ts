@@ -36,4 +36,12 @@ describe("publish a completed Edexcel Foundation paper",()=>{
    grade_percent:{"1":42,"2":63,"3":78,"4":87,"5":94}
   });
  });
+ it("retains Higher grade performance and leaves unavailable grades null",()=>{
+  const draft=reviewed(5,1);
+  draft.parts[0]={...draft.parts[0],tier:"Higher",gradePercent:{6:51,7:64,8:77,9:89}};
+  expect(exportMappedParts(draft)[0].grade_percent).toEqual({
+   "1":null,"2":null,"3":null,"4":null,"5":null,
+   "6":51,"7":64,"8":77,"9":89
+  });
+ });
 });

@@ -4,24 +4,26 @@ import {useEffect,useRef,useState} from "react";
 import type {PDFDocumentProxy} from "pdfjs-dist";
 import {supabase} from "./supabase";
 import {inspectFoundationMap,type MappingRow} from "./EnhancedMappingImporter";
-import {loadSourcePdf,readPdfLines,drawSlice} from "./pdfExtraction";
-import {makeReviewDrafts,findMarkSchemeStartPage,isReviewable,totalMarks,validSlice,type QuestionDraft,type Slice,type TextLine} from "./paperExtraction";
+import {loadSourcePdf,readPdfLines,drawSlices} from "./pdfExtraction";
+import {makeReviewDrafts,findMarkSchemeStartPage,isReviewable,totalMarks,cropSegments,validCropSegments,type QuestionDraft,type Slice,type TextLine} from "./paperExtraction";
+import {validSlice} from "./paperExtraction";
 
 const bucket="exam-materials-private";
+const hashBlob=async(blob:Blob)=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",await blob.arrayBuffer()))].map(x=>x.toString(16).padStart(2,"0")).join("");
 export type StagedSource={path:string;board:string;series:string;code:string;qualification:string};
-type SavedReview={version:number;mappingFile:string;markSchemeStartPage?:number;items:{number:number;question:Slice;mark:Slice;approved:boolean;notes:string;questionManuallyAdjusted?:boolean;markManuallyAdjusted?:boolean;overrides?:{id:string;topic:string;strands:string;skills:string}[]}[]};
+type SavedReview={version:number;mappingFile:string;markSchemeStartPage?:number;items:{number:number;question:Slice;mark:Slice;questionSegments?:Slice[];markSegments?:Slice[];approved:boolean;notes:string;questionManuallyAdjusted?:boolean;markManuallyAdjusted?:boolean;overrides?:{id:string;topic:string;strands:string;skills:string}[]}[]};
 const cleaned=(s:string)=>s.toUpperCase().replace(/[^A-Z0-9]/g,"");
 const safeSlice=(x:Slice|undefined,original:Slice,pageCount:number):Slice=>{
  if(!x||!Number.isFinite(Number(x.page))||!Number.isFinite(Number(x.top))||!Number.isFinite(Number(x.bottom)))return original;
  return validSlice(x,pageCount)?{page:x.page,endPage:x.endPage,top:x.top,bottom:x.bottom}:original;
 };
-function CropPreview({pdf,slice,title}:{pdf:PDFDocumentProxy;slice:Slice;title:string}){
+function CropPreview({pdf,slices,title}:{pdf:PDFDocumentProxy;slices:Slice[];title:string}){
  const ref=useRef<HTMLCanvasElement>(null);const [error,setError]=useState("");
  useEffect(()=>{
   let active=true;
-  const render=async()=>{if(!ref.current)return;try{await drawSlice(pdf,slice,ref.current);if(active)setError("")}catch(e){if(active)setError(e instanceof Error?e.message:"Cannot render crop")}};
+  const render=async()=>{if(!ref.current)return;try{await drawSlices(pdf,slices,ref.current);if(active)setError("")}catch(e){if(active)setError(e instanceof Error?e.message:"Cannot render crop")}};
   void render();return()=>{active=false};
- },[pdf,slice.page,slice.endPage,slice.top,slice.bottom]);
+ },[pdf,JSON.stringify(slices)]);
  return <div style={{flex:"1 1 320px",minWidth:0}}><strong>{title}</strong>{error&&<p role="alert">{error}</p>}<div style={{maxHeight:500,overflow:"auto",border:"1px solid #aaa",borderRadius:6,marginTop:8}}><canvas aria-label={title} ref={ref} style={{width:"100%",display:"block"}}/></div></div>;
 }
 export default function PaperExtractionReview({source,onPublished}:{source:StagedSource;onPublished?:()=>void}){
@@ -34,6 +36,7 @@ export default function PaperExtractionReview({source,onPublished}:{source:Stage
  const [publishProgress,setPublishProgress]=useState("");
  const [markSchemeStartPage,setMarkSchemeStartPage]=useState<number|null>(null);
  const [autoSchemeStartPage,setAutoSchemeStartPage]=useState<number|null>(null);
+ const [sourceHashes,setSourceHashes]=useState<{question:string;mark:string}|null>(null);
  const extracted=useRef<{matches:MappingRow[];questionLines:TextLine[];markLines:TextLine[]}|null>(null);
  const selectedDraft=drafts[selected];
  const multiPage=source.qualification!=="GCSE Mathematics";
@@ -44,8 +47,13 @@ export default function PaperExtractionReview({source,onPublished}:{source:Stage
   setDrafts(current=>current.map((d,i)=>i===selected?fn({...d,approved:false}):d));
  };
  const updatePart=(id:string,key:"topic"|"strands"|"skills",value:string)=>update(d=>({...d,parts:d.parts.map(p=>p.id===id?{...p,[key]:value}:p)}));
- const adjust=(kind:"question"|"mark",key:keyof Slice,value:number)=>{
-  update(d=>({...d,[kind]:{...d[kind],[key]:value},[kind==="question"?"questionManuallyAdjusted":"markManuallyAdjusted"]:true}));
+ const changeSegments=(kind:"question"|"mark",segments:Slice[])=>{
+  update(d=>({...d,[kind]:segments[0],[kind+"Segments"]:segments,[kind==="question"?"questionManuallyAdjusted":"markManuallyAdjusted"]:true}));
+ };
+ const adjust=(kind:"question"|"mark",index:number,key:keyof Slice,value:number)=>{
+  if(!selectedDraft)return;
+  const segments=cropSegments(selectedDraft,kind).map((s,i)=>i===index?{...s,[key]:value}:s);
+  changeSegments(kind,segments);
  };
  const recalculateSchemeCrops=()=>{
   if(busy||publishedPaperId)return;
@@ -58,13 +66,13 @@ export default function PaperExtractionReview({source,onPublished}:{source:Stage
    if(!fresh)return d;
    // Keep individually verified work unless it points before the real table starts.
    if(d.approved&&d.mark.page>=markSchemeStartPage)return d;
-   return {...d,mark:fresh.mark,markDetected:fresh.markDetected,approved:false};
+   return {...d,mark:fresh.mark,markSegments:undefined,markDetected:fresh.markDetected,approved:false};
   }));
   setStatus("Mark-scheme proposals recalculated from PDF page "+markSchemeStartPage+". Check each crop and approve it before publishing.");
  };
  const process=async()=>{
   setReviewSaved(false);setPublishedPaperId("");setPublishProgress("");
-  setBusy(true);setStatus("Downloading private PDFs…");setQuestionPdf(null);setSchemePdf(null);setDrafts([]);setSelected(0);setAutoSchemeStartPage(null);setMarkSchemeStartPage(null);extracted.current=null;
+  setBusy(true);setStatus("Downloading private PDFs…");setQuestionPdf(null);setSchemePdf(null);setSourceHashes(null);setDrafts([]);setSelected(0);setAutoSchemeStartPage(null);setMarkSchemeStartPage(null);extracted.current=null;
   try{
    const {data:{user}}=await supabase.auth.getUser();
    const {data:approved,error:authError}=await supabase.rpc("is_approved_owner");
@@ -74,6 +82,8 @@ export default function PaperExtractionReview({source,onPublished}:{source:Stage
     supabase.storage.from(bucket).download(source.path+"/mark-scheme.pdf")
    ]);
    if(qResponse.error||mResponse.error||!qResponse.data||!mResponse.data)throw Error("Question paper or mark scheme cannot be downloaded.");
+   const [questionHash,markHash]=await Promise.all([hashBlob(qResponse.data),hashBlob(mResponse.data)]);
+   setSourceHashes({question:questionHash,mark:markHash});
    // PDF.js must not process both documents in parallel: older versions shared page mappings.
    // Read the question paper to completion before starting the mark scheme.
    setStatus("Reading question-paper pages…");
@@ -124,13 +134,24 @@ export default function PaperExtractionReview({source,onPublished}:{source:Stage
        // Prefer the newly detected source location instead of restoring that stale crop.
        const obsoleteCoverDefault=!d.questionDetected&&d.question.page>1&&
         prior.question?.page===1&&Math.abs((prior.question.top??0)-.05)<.002&&Math.abs((prior.question.bottom??0)-.95)<.002;
-       if(!obsoleteCoverDefault)d.question=safeSlice(prior.question,d.question,qPdf.numPages);
+       if(!obsoleteCoverDefault){
+        d.question=safeSlice(prior.question,d.question,qPdf.numPages);
+        if(Array.isArray(prior.questionSegments)&&validCropSegments(prior.questionSegments,qPdf.numPages)){
+         d.questionSegments=prior.questionSegments;d.question=d.questionSegments[0];
+        }
+       }
        d.questionManuallyAdjusted=!obsoleteCoverDefault&&(prior.questionManuallyAdjusted===true||
          (prior.question?.page!==d.question.page||Math.abs((prior.question?.top??d.question.top)-d.question.top)>.002));
        // Older drafts could contain a crop from the numbered guidance (eg PDF page 3).
        // Never restore or keep approval for a page before the detected marking table.
        const invalidPreTable=effectiveSchemeStart!==null&&typeof prior.mark?.page==="number"&&prior.mark.page<effectiveSchemeStart;
-       if(!invalidPreTable)d.mark=safeSlice(prior.mark,d.mark,mPdf.numPages);
+       if(!invalidPreTable){
+        d.mark=safeSlice(prior.mark,d.mark,mPdf.numPages);
+        if(Array.isArray(prior.markSegments)&&validCropSegments(prior.markSegments,mPdf.numPages)&&
+          (effectiveSchemeStart===null||prior.markSegments[0].page>=effectiveSchemeStart)){
+         d.markSegments=prior.markSegments;d.mark=d.markSegments[0];
+        }
+       }
        d.markManuallyAdjusted=prior.markManuallyAdjusted===true;
        d.notes=typeof prior.notes==="string"?prior.notes.slice(0,1500):"";
        if(Array.isArray(prior.overrides))d.parts=d.parts.map(original=>{const edit=prior.overrides?.find(x=>x.id===original.id);return edit?{...original,topic:String(edit.topic||original.topic).slice(0,100),strands:String(edit.strands||original.strands).slice(0,400),skills:String(edit.skills||original.skills).slice(0,600)}:original});
@@ -145,12 +166,38 @@ export default function PaperExtractionReview({source,onPublished}:{source:Stage
   }catch(e){setStatus(e instanceof Error?e.message:"Preparation failed.");}
   finally{setBusy(false)}
  };
+ const importProposals=async(file:File)=>{
+  if(!drafts.length||!questionPdf||!schemePdf||busy||publishedPaperId)return;
+  try{
+   const proposal=JSON.parse(await file.text()) as {series?:string;papers?:Record<string,{source_sha256?:{question:string;mark:string};assets?:{number:number;grid_marks:number;question:{segments:Slice[]};mark_scheme:{segments:Slice[]}}[]}>};
+   const paper=proposal.papers?.[source.code],assets=paper?.assets;
+   if(proposal.series?.toLowerCase()!==source.series.replace(/-/g," ").toLowerCase()||!Array.isArray(assets)||assets.length!==drafts.length)
+    throw Error("Crop proposal series, paper or question count does not match this review.");
+   if(!sourceHashes||paper?.source_sha256?.question!==sourceHashes.question||paper?.source_sha256?.mark!==sourceHashes.mark)
+    throw Error("Crop proposal source PDF hashes do not match the archived PDFs.");
+   const byNumber=new Map(assets.map(asset=>[asset.number,asset]));
+   if(byNumber.size!==drafts.length||drafts.some(d=>{
+    const asset=byNumber.get(d.number);
+    return !asset||asset.grid_marks!==d.parts.reduce((n,p)=>n+p.marks,0)||
+     !Array.isArray(asset.question?.segments)||!validCropSegments(asset.question.segments,questionPdf.numPages)||
+     !Array.isArray(asset.mark_scheme?.segments)||!validCropSegments(asset.mark_scheme.segments,schemePdf.numPages);
+   }))throw Error("Crop proposal numbers, marks or page segments do not match the source paper.");
+   setReviewSaved(false);
+   setDrafts(current=>current.map(d=>{
+    const asset=byNumber.get(d.number)!;
+    return {...d,question:asset.question.segments[0],mark:asset.mark_scheme.segments[0],
+     questionSegments:asset.question.segments,markSegments:asset.mark_scheme.segments,
+     questionManuallyAdjusted:true,markManuallyAdjusted:true,approved:false};
+   }));
+   setStatus(`Imported ${assets.length} local crop proposals for ${source.code}. Review the combined images before approving any question.`);
+  }catch(error){setStatus(error instanceof Error?error.message:"Could not import crop proposals.");}
+ };
  const save=async()=>{
   if(!drafts.length)return;setBusy(true);
   try{
    const {data:{user}}=await supabase.auth.getUser();const {data:approved}=await supabase.rpc("is_approved_owner");
    if(!user||approved!==true)throw Error("Approved account required.");
-   const payload:SavedReview={version:multiPage?2:1,mappingFile,markSchemeStartPage:markSchemeStartPage??undefined,items:drafts.map(d=>({number:d.number,question:d.question,mark:d.mark,approved:d.approved,notes:d.notes,questionManuallyAdjusted:d.questionManuallyAdjusted,markManuallyAdjusted:d.markManuallyAdjusted,overrides:d.parts.map(p=>({id:p.id,topic:p.topic,strands:p.strands,skills:p.skills}))}))};
+   const payload:SavedReview={version:multiPage?2:1,mappingFile,markSchemeStartPage:markSchemeStartPage??undefined,items:drafts.map(d=>({number:d.number,question:d.question,mark:d.mark,questionSegments:d.questionSegments,markSegments:d.markSegments,approved:d.approved,notes:d.notes,questionManuallyAdjusted:d.questionManuallyAdjusted,markManuallyAdjusted:d.markManuallyAdjusted,overrides:d.parts.map(p=>({id:p.id,topic:p.topic,strands:p.strands,skills:p.skills}))}))};
    const {error}=await supabase.storage.from(bucket).upload(source.path+"/extraction-review.json",new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),{upsert:true,contentType:"application/json"});
    if(error)throw Error(error.message);
    setReviewSaved(true);
@@ -196,6 +243,9 @@ export default function PaperExtractionReview({source,onPublished}:{source:Stage
  <button className="primary" disabled={busy} onClick={()=>void process()}>{busy?"Preparing…":drafts.length?"Reload source and mapping":"Prepare question review"}</button>
  {status&&<p role="status">{status}</p>}
  {drafts.length>0&&questionPdf&&schemePdf&&<>
+ <label>Import locally verified crop proposals for this series (JSON)
+ <input type="file" accept=".json,application/json" disabled={busy} onChange={event=>{const file=event.target.files?.[0];if(file)void importProposals(file);event.target.value=""}}/>
+ </label>
  <p><strong>{drafts.filter(x=>x.approved).length}/{drafts.length}</strong> complete questions approved · <strong>{drafts.flatMap(x=>x.parts).length}</strong> parts · <strong>{totalMarks(drafts)}</strong> marks · Mapping: {mappingFile}</p>
  <div className="library-toolbar" style={{alignItems:"end",flexWrap:"wrap"}}>
  <label>First marking-table page (PDF page)
@@ -214,18 +264,25 @@ export default function PaperExtractionReview({source,onPublished}:{source:Stage
  <div style={{display:"flex",gap:14,flexWrap:"wrap"}}>
  {(["question","mark"] as const).map(kind=><fieldset key={kind} style={{flex:"1 1 320px",minWidth:0}}>
  <legend>{kind==="question"?"Question paper crop":"Mark scheme crop"}</legend>
- <div className="library-toolbar" style={{flexWrap:"wrap"}}>
- <label>Page<input aria-label={kind+" page"} type="number" min="1" max={kind==="question"?questionPdf.numPages:schemePdf.numPages} value={selectedDraft[kind].page} onChange={e=>adjust(kind,"page",Number(e.target.value))}/></label>
- {multiPage&&<label>End page<input aria-label={kind+" end page"} type="number" min={selectedDraft[kind].page} max={kind==="question"?questionPdf.numPages:schemePdf.numPages} value={selectedDraft[kind].endPage??selectedDraft[kind].page} onChange={e=>adjust(kind,"endPage",Number(e.target.value))}/></label>}
- <label>Top %<input aria-label={kind+" top"} type="number" min="0" max="100" step=".5" value={Math.round(selectedDraft[kind].top*1000)/10} onChange={e=>adjust(kind,"top",Number(e.target.value)/100)}/></label>
- <label>Bottom %<input aria-label={kind+" bottom"} type="number" min="0" max="100" step=".5" value={Math.round(selectedDraft[kind].bottom*1000)/10} onChange={e=>adjust(kind,"bottom",Number(e.target.value)/100)}/></label>
- </div>
- {validSlice(selectedDraft[kind],kind==="question"?questionPdf.numPages:schemePdf.numPages)
- &&<CropPreview pdf={kind==="question"?questionPdf:schemePdf} slice={selectedDraft[kind]} title={kind==="question"?"Question image":"Mark-scheme image"}/>}
+ {cropSegments(selectedDraft,kind).map((segment,index)=><div key={index} className="library-toolbar" style={{flexWrap:"wrap"}}>
+ <strong>Segment {index+1}</strong>
+ <label>Page<input aria-label={kind+" segment "+(index+1)+" page"} type="number" min="1" max={kind==="question"?questionPdf.numPages:schemePdf.numPages} value={segment.page} onChange={e=>adjust(kind,index,"page",Number(e.target.value))}/></label>
+ {multiPage&&<label>End page<input aria-label={kind+" segment "+(index+1)+" end page"} type="number" min={segment.page} max={kind==="question"?questionPdf.numPages:schemePdf.numPages} value={segment.endPage??segment.page} onChange={e=>adjust(kind,index,"endPage",Number(e.target.value))}/></label>}
+ <label>Top %<input aria-label={kind+" segment "+(index+1)+" top"} type="number" min="0" max="100" step=".5" value={Math.round(segment.top*1000)/10} onChange={e=>adjust(kind,index,"top",Number(e.target.value)/100)}/></label>
+ <label>Bottom %<input aria-label={kind+" segment "+(index+1)+" bottom"} type="number" min="0" max="100" step=".5" value={Math.round(segment.bottom*1000)/10} onChange={e=>adjust(kind,index,"bottom",Number(e.target.value)/100)}/></label>
+ {index>0&&<button className="secondary small" disabled={busy} onClick={()=>changeSegments(kind,cropSegments(selectedDraft,kind).filter((_,i)=>i!==index))}>Remove segment</button>}
+ </div>)}
+ <button className="secondary small" disabled={busy||cropSegments(selectedDraft,kind).length>=8} onClick={()=>{
+  const segments=cropSegments(selectedDraft,kind),last=segments[segments.length-1];
+  changeSegments(kind,[...segments,{page:Math.min((last.endPage??last.page)+1,kind==="question"?questionPdf.numPages:schemePdf.numPages),top:.06,bottom:.95}]);
+ }}>Add next page</button>
+ {validCropSegments(cropSegments(selectedDraft,kind),kind==="question"?questionPdf.numPages:schemePdf.numPages)
+ &&<CropPreview pdf={kind==="question"?questionPdf:schemePdf} slices={cropSegments(selectedDraft,kind)} title={kind==="question"?"Question image":"Mark-scheme image"}/>}
  </fieldset>)}
  </div>
  <label>Review notes<textarea value={selectedDraft.notes} onChange={e=>update(d=>({...d,notes:e.target.value}))} rows={2} placeholder="Record image, answer or tag corrections needed"/></label>
- <p className="hint">Topic and skill fields can be corrected here; the original Pearson spreadsheet remains unchanged. Grade percentages are average available marks earned by students achieving each final GCSE grade, not question grades or fully-correct rates. Recheck both images after any edit.</p><div style={{overflowX:"auto"}}><table><thead><tr><th>Part</th><th>Marks</th><th>AO</th><th>Primary topic</th><th>All topics</th><th>Searchable skills</th><th>Final student grades: average marks (%)</th><th>Mapping review</th></tr></thead><tbody>{selectedDraft.parts.map(x=><tr key={x.id}><td>{x.question}</td><td>{x.marks}</td><td>{x.ao}</td><td><input aria-label={x.question+" primary topic"} value={x.topic} onChange={e=>updatePart(x.id,"topic",e.target.value)}/></td><td><input aria-label={x.question+" all topics"} value={x.strands} onChange={e=>updatePart(x.id,"strands",e.target.value)}/></td><td><input aria-label={x.question+" searchable skills"} value={x.skills} onChange={e=>updatePart(x.id,"skills",e.target.value)}/></td><td>{(multiPage?[9,8,7,6,5,4,3,2,1]:[1,2,3,4,5]).map(g=>g+": "+(x.gradePercent[g]??"–")).join(" / ")}</td><td>{x.review}</td></tr>)}</tbody></table></div>
+ <p className="hint">Topic and skill fields can be corrected here; the original Pearson spreadsheet remains unchanged. Grade percentages are average available marks earned by students achieving each final GCSE grade, not question grades or fully-correct rates. Recheck both images after any edit.</p><div style={{overflowX:"auto"}}><table><thead><tr><th>Part</th><th>Marks</th><th>AO</th><th>Primary topic</th><th>All topics</th><th>Searchable skills</th><th>Final student Grades 1–9: average marks (%)</th><th>Mapping review</th></tr></thead><tbody>{selectedDraft.parts.map(x=><tr key={x.id}><td>{x.question}</td><td>{x.marks}</td><td>{x.ao}</td><td><input aria-label={x.question+" primary topic"} value={x.topic} onChange={e=>updatePart(x.id,"topic",e.target.value)}/></td><td><input aria-label={x.question+" all topics"} value={x.strands} onChange={e=>updatePart(x.id,"strands",e.target.value)}/></td><td><input aria-label={x.question+" searchable skills"} value={x.skills} onChange={e=>updatePart(x.id,"skills",e.target.value)}/></td><td>{[1,2,3,4,5,6,7,8,9].map(g=>x.gradePercent[g]??"–").join(" / ")}</td><td>{x.review}</td></tr>)}</tbody></table></div>
+
  <p className="hint">Approve each complete question only after checking the question crop, mark scheme, parts and topic tags. One tap approves it and opens the next question. Any later edit removes its approval.</p>
  <div className="row" style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}}>
  <button className="primary" disabled={busy||!isReviewable(selectedDraft,questionPdf.numPages,schemePdf.numPages)} onClick={approveAndNext}>
