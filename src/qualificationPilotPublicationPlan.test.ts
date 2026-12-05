@@ -1,5 +1,6 @@
 import {describe,it,expect} from "vitest";
 import {pilotPublicationPlan} from "./qualificationPilotPublicationPlan";
+import {buildPilotReview,restorePilotReview} from "./qualificationPilotReviewState";
 import type {PilotManifest} from "./qualificationPilotIntake";
 const fixture=():PilotManifest=>({schema_version:1,status:"private-intake-only-not-publishable",papers:[{exam_board:"Edexcel",qualification:"GCSE Statistics",specification_code:"1ST0",series:"June 2025",paper_code:"1H",tier:"Higher",questions:Array.from({length:8},(_,i)=>({number:i+1,approved:false,review_status:"requires-final-visual-review",marks:10,question_asset:{path:"q"+i,sha256:"a".repeat(64),width:100,height:200},mark_asset:{path:"m"+i,sha256:"b".repeat(64),width:100,height:200},parts:[{source_id:"test-"+i,question_number:String(i+1),marks:10,topic:"Probability",skill:"Probability",grade_performance:{"9":75},assessment_objectives:["AO1","AO3"],assessment_objective_marks:{AO1:4,AO2:0,AO3:6},specification_refs:"3p.05",calculator:true}]}))}]});
 describe("qualification pilot publication planning",()=>{
@@ -25,5 +26,17 @@ describe("qualification pilot publication planning",()=>{
   const m=fixture(),p=m.papers[0];p.exam_board="AQA";p.qualification="Level 2 Further Mathematics";p.specification_code="8365";p.tier="Untiered";p.paper_code="1";
   for(const q of p.questions)for(const part of q.parts){part.calculator=false;part.assessment_objectives=["AO1","AO2"];part.assessment_objective_marks={AO1:4,AO2:6};part.specification_refs={Algebra:"2.20"};}
   const plan=pilotPublicationPlan(m)[0];expect(plan.issues).toEqual([]);expect(plan.items[0].parts[0].spec).toBe('{"Algebra":"2.20"}');
+ });
+ it("binds saved approvals to the complete mapped publication payload",()=>{
+  const plan=pilotPublicationPlan(fixture()),bundle="c".repeat(64),owner="owner-id";
+  const approved=Object.fromEntries(plan[0].items.map(q=>[plan[0].key+"/Q"+q.number,true]));
+  const review=buildPilotReview(plan,approved,bundle,owner);
+  expect(review.status).toBe("owner-reviewed-not-published");
+  expect(restorePilotReview(review,plan,bundle,owner)).toEqual(approved);
+  const altered=structuredClone(review);
+  altered.entries[0].parts[0].topic="Different topic";
+  expect(()=>restorePilotReview(altered,plan,bundle,owner)).toThrow("mappings");
+  const oldVersion={...review,version:1};
+  expect(()=>restorePilotReview(oldVersion,plan,bundle,owner)).toThrow("identity");
  });
 });

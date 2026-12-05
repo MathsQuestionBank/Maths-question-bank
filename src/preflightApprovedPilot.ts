@@ -10,6 +10,7 @@ export async function preflightApprovedPilot(file:File){
  if(authError||!user||roleError||owner!==true)throw Error("An approved owner session is required.");
  const validated=await validateQualificationPilot(file);
  const hash=await digest(new Uint8Array(await file.arrayBuffer()));
+ if(hash!=="64cb428d584f6bb9eccda220630e5874279c8a11045e2552a8f4304b01932e49")throw Error("Select the corrected June 2025 pilot archive. The older staged bundle cannot be published.");
  const base="qualification-pilot-intake/"+user.id+"/"+hash+"/";
  const storage=supabase.storage.from("exam-materials-private");
  const {data:manifest,error:manifestError}=await storage.download(base+"intake-manifest.json");
@@ -20,7 +21,9 @@ export async function preflightApprovedPilot(file:File){
  const papers=prepareApprovedPilotPublication(validated.manifest,review,hash,user.id);
  const reviewHash=await digest(new TextEncoder().encode(JSON.stringify(papers[0].review)));
  const {data:immutable,error:immutableError}=await storage.download(base+"owner-review-"+reviewHash+".json");
- if(immutableError||!immutable||await digest(new Uint8Array(await immutable.arrayBuffer()))!==reviewHash)throw Error("Immutable owner review is missing or differs.");
+ if(immutableError||!immutable)throw Error("Immutable owner review is missing.");
+ const reviewRaw=await immutable.text();
+ if(await digest(new TextEncoder().encode(reviewRaw))!==reviewHash||reviewRaw!==JSON.stringify(papers[0].review))throw Error("Immutable owner review differs.");
  for(const paper of papers){
   const {data,error}=await supabase.from("exam_papers").select("id").eq("exam_board",paper.board).eq("qualification",paper.qualification).eq("series",paper.series).eq("paper_code",paper.code).eq("tier",paper.tier).limit(1);
   if(error)throw Error("Duplicate check failed: "+error.message);
@@ -30,5 +33,5 @@ export async function preflightApprovedPilot(file:File){
    if(readError||!blob||await digest(new Uint8Array(await blob.arrayBuffer()))!==asset.sha256)throw Error("Staged image verification failed: "+asset.path);
   }
  }
- return {papers,bundle:hash,verifiedImages:validated.assets.size,marks:validated.marks};
+ return {papers,bundle:hash,verifiedImages:validated.assets.size,marks:validated.marks,reviewRaw};
 }

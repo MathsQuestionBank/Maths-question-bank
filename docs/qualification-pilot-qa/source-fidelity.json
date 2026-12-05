@@ -1,0 +1,1956 @@
+{
+  "pilotSha256": "64cb428d584f6bb9eccda220630e5874279c8a11045e2552a8f4304b01932e49",
+  "statisticsSourceSha256": "8f94c9bfb0124e3bbcbfb9faee181f0c13f9144f02ca852adcc675f01f344dfd",
+  "sourcePdfSha256": {
+    "AQA/1/question": "cc66586e187dfe9265a838d1a80b5570b6a5290d2a8c54a9cbee4a93424130cb",
+    "AQA/1/mark": "eb1507fc9812a1fa9400429644cd5d9337946ce2d40c712207c9523b2b97f129",
+    "AQA/2/question": "eafd8733775f7aa0d97e50bd1b71dba0c2df2301b5e4252120000e4f8f1db187",
+    "AQA/2/mark": "fb62eeb537ae2f9b9ba5458d44513b0f683db73d1201a57049cfd9b6b8bf8be2",
+    "Edexcel/1H/question": "684c16efa62ab540a17ab3fb5f74912e57371f37fa19f701df6ddfbd982cb6a0",
+    "Edexcel/1H/mark": "7076a1d99327dc70e05015f7a30d37bdd30e9db6d64786dd1b5979506a2fda1e",
+    "Edexcel/2H/question": "6b088217cf42d33e18d4eda3541f2e87d95e3d87e5891c38d0da3a3ae7126a4c",
+    "Edexcel/2H/mark": "dadb102c3beaaefc15cfe9a5ce6b429e1bac50cf4e947782568c93e55ec29448"
+  },
+  "images": 132,
+  "flagged": [
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 10,
+      "kind": "mark",
+      "sourcePages": [
+        13
+      ],
+      "imageSha256": "bf0c263c1e3c76a838fe11825e47f4d0442e765837b3ad332069fbf06c15bd06",
+      "sourceTokenCount": 8,
+      "cropTokenCount": 2,
+      "matchedTokens": 0,
+      "agreement": 0,
+      "flags": [
+        "crop has little OCR-readable text; inspect diagram/table"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "paper": "GCSE Statistics/1H",
+      "question": 1,
+      "kind": "question",
+      "sourcePages": [
+        3
+      ],
+      "imageSha256": "1cc72f2520a9026a5fb6dd442ea76ab3906ab91e9002472fdf6c6dcd9ec24679",
+      "sourceTokenCount": 54,
+      "cropTokenCount": 53,
+      "matchedTokens": 45,
+      "agreement": 0.849,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/1H",
+      "question": 1,
+      "kind": "mark",
+      "sourcePages": [
+        6
+      ],
+      "imageSha256": "391463f58762a8320e4b296a9f35047e0d4c844b3811719e85d37acc553a790b",
+      "sourceTokenCount": 94,
+      "cropTokenCount": 93,
+      "matchedTokens": 92,
+      "agreement": 0.989,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/1H",
+      "question": 2,
+      "kind": "question",
+      "sourcePages": [
+        4,
+        5
+      ],
+      "imageSha256": "704124bc5cbe15ed7df289938e5679d51d9fc3abcc9a1684bf73ae1c5992fd50",
+      "sourceTokenCount": 75,
+      "cropTokenCount": 76,
+      "matchedTokens": 68,
+      "agreement": 0.895,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/1H",
+      "question": 2,
+      "kind": "mark",
+      "sourcePages": [
+        7
+      ],
+      "imageSha256": "ccb56b9c5b1c95b1319cd49a99ac54641c76ca63d07e0b78e024e9e7652a2375",
+      "sourceTokenCount": 97,
+      "cropTokenCount": 95,
+      "matchedTokens": 89,
+      "agreement": 0.937,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/1H",
+      "question": 3,
+      "kind": "question",
+      "sourcePages": [
+        6,
+        7,
+        8
+      ],
+      "imageSha256": "13b78392e3a34e9ca22d3778c9d03bb4177c5aaf8abf35b350b3f1d210ee7936",
+      "sourceTokenCount": 110,
+      "cropTokenCount": 108,
+      "matchedTokens": 101,
+      "agreement": 0.935,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/1H",
+      "question": 3,
+      "kind": "mark",
+      "sourcePages": [
+        8,
+        9,
+        10
+      ],
+      "imageSha256": "6b41a31ca5b42d47de922630bae4731de45cc99742a8260fd816de753262fc3f",
+      "sourceTokenCount": 158,
+      "cropTokenCount": 160,
+      "matchedTokens": 155,
+      "agreement": 0.969,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/1H",
+      "question": 4,
+      "kind": "question",
+      "sourcePages": [
+        10,
+        11,
+        12
+      ],
+      "imageSha256": "97056e9a171cae7d54e2df7ed23e8cd804f8b8f640e52c2f13884555fb9fa60f",
+      "sourceTokenCount": 133,
+      "cropTokenCount": 127,
+      "matchedTokens": 124,
+      "agreement": 0.976,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/1H",
+      "question": 4,
+      "kind": "mark",
+      "sourcePages": [
+        11,
+        12
+      ],
+      "imageSha256": "7370c7a0a2236c33b53c6556da5762e477c196c5ac3adca5b8673251b439696f",
+      "sourceTokenCount": 150,
+      "cropTokenCount": 155,
+      "matchedTokens": 147,
+      "agreement": 0.948,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/1H",
+      "question": 5,
+      "kind": "question",
+      "sourcePages": [
+        14,
+        15,
+        16,
+        17
+      ],
+      "imageSha256": "070fb5b3760c583931bfb846823329e699cca912d649f5523aac6f27d0387008",
+      "sourceTokenCount": 146,
+      "cropTokenCount": 136,
+      "matchedTokens": 135,
+      "agreement": 0.993,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/1H",
+      "question": 5,
+      "kind": "mark",
+      "sourcePages": [
+        13,
+        14,
+        15,
+        16
+      ],
+      "imageSha256": "5ed02d595b68c0b2eaa5bc9add0afdadfa98395ce28f9bd6ddc31d226e56b246",
+      "sourceTokenCount": 250,
+      "cropTokenCount": 252,
+      "matchedTokens": 248,
+      "agreement": 0.984,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/1H",
+      "question": 6,
+      "kind": "question",
+      "sourcePages": [
+        18,
+        19
+      ],
+      "imageSha256": "4dbef84a46035b0b054535b11bbffd78abd22fcbecc56955a289970ffd89ff6a",
+      "sourceTokenCount": 93,
+      "cropTokenCount": 71,
+      "matchedTokens": 68,
+      "agreement": 0.958,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/1H",
+      "question": 6,
+      "kind": "mark",
+      "sourcePages": [
+        17,
+        18
+      ],
+      "imageSha256": "77781c0021dd67dd87ca5a58b9d23f8069fa72a2ced83eb2ae4fc473c0dcf5c4",
+      "sourceTokenCount": 79,
+      "cropTokenCount": 83,
+      "matchedTokens": 77,
+      "agreement": 0.928,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/1H",
+      "question": 7,
+      "kind": "question",
+      "sourcePages": [
+        20
+      ],
+      "imageSha256": "87adc5cad4bbf3b7d7e4ee5f4561a0124434db6c4f4b15e619832f826abf0db2",
+      "sourceTokenCount": 72,
+      "cropTokenCount": 67,
+      "matchedTokens": 66,
+      "agreement": 0.985,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/1H",
+      "question": 7,
+      "kind": "mark",
+      "sourcePages": [
+        19
+      ],
+      "imageSha256": "cfbc2486aa050090ca44c368b052c4fb4a13f8a6cbeabb3d38b5d39ee7a44055",
+      "sourceTokenCount": 68,
+      "cropTokenCount": 66,
+      "matchedTokens": 64,
+      "agreement": 0.97,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/1H",
+      "question": 8,
+      "kind": "question",
+      "sourcePages": [
+        22,
+        23,
+        24
+      ],
+      "imageSha256": "61dab7c00a36ff5356310fe5ede09f9fec7ff499f276cb57722694aa9d49bb56",
+      "sourceTokenCount": 121,
+      "cropTokenCount": 109,
+      "matchedTokens": 108,
+      "agreement": 0.991,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/1H",
+      "question": 8,
+      "kind": "mark",
+      "sourcePages": [
+        20,
+        21,
+        22
+      ],
+      "imageSha256": "bec1db1bf52ca936ef368cd91454955851cf421ea721af0a000526c0bb6f33fa",
+      "sourceTokenCount": 156,
+      "cropTokenCount": 158,
+      "matchedTokens": 153,
+      "agreement": 0.968,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/1H",
+      "question": 9,
+      "kind": "question",
+      "sourcePages": [
+        25,
+        26,
+        27
+      ],
+      "imageSha256": "2319a9304ec7d3f2b61c5a85a17f2fd2f2df4e8aaf4f31d8b16a8fea7f008a65",
+      "sourceTokenCount": 103,
+      "cropTokenCount": 92,
+      "matchedTokens": 92,
+      "agreement": 1,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/1H",
+      "question": 9,
+      "kind": "mark",
+      "sourcePages": [
+        23,
+        24
+      ],
+      "imageSha256": "8dffe073a27b5d543d483e6b3727a401a989992417a185e936f8c0a2d5192067",
+      "sourceTokenCount": 81,
+      "cropTokenCount": 72,
+      "matchedTokens": 63,
+      "agreement": 0.875,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 1,
+      "kind": "question",
+      "sourcePages": [
+        3
+      ],
+      "imageSha256": "3143aaf480da746ba8bda4fbe9ee90e8db500f0656460fc21d449b56d924db5c",
+      "sourceTokenCount": 36,
+      "cropTokenCount": 29,
+      "matchedTokens": 29,
+      "agreement": 1,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 1,
+      "kind": "mark",
+      "sourcePages": [
+        6
+      ],
+      "imageSha256": "8108b7f568f8b4629c4b7b0208190c66089c29138109a8c9974493d21bda3cc3",
+      "sourceTokenCount": 114,
+      "cropTokenCount": 112,
+      "matchedTokens": 111,
+      "agreement": 0.991,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 2,
+      "kind": "question",
+      "sourcePages": [
+        4,
+        5
+      ],
+      "imageSha256": "3c6d0d9ca020118eb5b11b6c4e644219137b8a0d77f4c7c10278cc2eb02d4306",
+      "sourceTokenCount": 57,
+      "cropTokenCount": 53,
+      "matchedTokens": 52,
+      "agreement": 0.981,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 2,
+      "kind": "mark",
+      "sourcePages": [
+        7,
+        8
+      ],
+      "imageSha256": "36e443cebc2515c7758e8017dcf9ce4af0dcb4feb725fa8448b8794901dfba52",
+      "sourceTokenCount": 166,
+      "cropTokenCount": 170,
+      "matchedTokens": 163,
+      "agreement": 0.959,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 3,
+      "kind": "question",
+      "sourcePages": [
+        6,
+        7
+      ],
+      "imageSha256": "9931ead1a1de27bbc01a687839ed86d0ebccc7571a565cecb98077f15ae2da90",
+      "sourceTokenCount": 124,
+      "cropTokenCount": 114,
+      "matchedTokens": 108,
+      "agreement": 0.947,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 3,
+      "kind": "mark",
+      "sourcePages": [
+        9,
+        10
+      ],
+      "imageSha256": "1812b88095dba7052faf55d662a793950d93d3532145ed35b4978b7b913ba082",
+      "sourceTokenCount": 119,
+      "cropTokenCount": 121,
+      "matchedTokens": 116,
+      "agreement": 0.959,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 4,
+      "kind": "question",
+      "sourcePages": [
+        8,
+        9
+      ],
+      "imageSha256": "b70284a35f7aa3ef70cdf35493a5be45a4011502a02724bc85f7fda77cf9c507",
+      "sourceTokenCount": 97,
+      "cropTokenCount": 93,
+      "matchedTokens": 91,
+      "agreement": 0.978,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 4,
+      "kind": "mark",
+      "sourcePages": [
+        11,
+        12
+      ],
+      "imageSha256": "11b21ae8b1e1a1d264a4d542262928fce00d66b47ba7f3fc83845c0e6775c140",
+      "sourceTokenCount": 143,
+      "cropTokenCount": 164,
+      "matchedTokens": 136,
+      "agreement": 0.829,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 5,
+      "kind": "question",
+      "sourcePages": [
+        10,
+        11
+      ],
+      "imageSha256": "43921a319af338fcc561ee0804129150e36944f7bafd35000e182c1e210dbe76",
+      "sourceTokenCount": 48,
+      "cropTokenCount": 44,
+      "matchedTokens": 43,
+      "agreement": 0.977,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 5,
+      "kind": "mark",
+      "sourcePages": [
+        13,
+        14
+      ],
+      "imageSha256": "93252e1793d7d9054c0d63717e95ca4785abbeb334a7fa6397f08000e053c5e4",
+      "sourceTokenCount": 76,
+      "cropTokenCount": 92,
+      "matchedTokens": 76,
+      "agreement": 0.826,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 6,
+      "kind": "question",
+      "sourcePages": [
+        12,
+        13
+      ],
+      "imageSha256": "96d474c67cc262b2628f6de1447adae147c715253269a97c68c2532c9f49fcfc",
+      "sourceTokenCount": 67,
+      "cropTokenCount": 59,
+      "matchedTokens": 56,
+      "agreement": 0.949,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 6,
+      "kind": "mark",
+      "sourcePages": [
+        15,
+        16
+      ],
+      "imageSha256": "85f476347f9ac6344d85ca3a2311df05919beb25f55847a835e3e9f5910da0e3",
+      "sourceTokenCount": 78,
+      "cropTokenCount": 87,
+      "matchedTokens": 74,
+      "agreement": 0.851,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 7,
+      "kind": "question",
+      "sourcePages": [
+        14,
+        15
+      ],
+      "imageSha256": "d3d40f1431d3e2f754f86332885e07cf8573b67484d5509d07ca8c2eacc34742",
+      "sourceTokenCount": 119,
+      "cropTokenCount": 115,
+      "matchedTokens": 111,
+      "agreement": 0.965,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 7,
+      "kind": "mark",
+      "sourcePages": [
+        17,
+        18
+      ],
+      "imageSha256": "87a524dce08918e0270a9308da8eac57319fc4b8d0c9b6898b14a80665586339",
+      "sourceTokenCount": 126,
+      "cropTokenCount": 136,
+      "matchedTokens": 126,
+      "agreement": 0.926,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 8,
+      "kind": "question",
+      "sourcePages": [
+        16,
+        17
+      ],
+      "imageSha256": "5e5bc1fddd9bf4915eececd24c0219e55dfeddb09db6480cb7ab1bf29390919e",
+      "sourceTokenCount": 143,
+      "cropTokenCount": 129,
+      "matchedTokens": 126,
+      "agreement": 0.977,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 8,
+      "kind": "mark",
+      "sourcePages": [
+        19,
+        20
+      ],
+      "imageSha256": "50b6ad698605d20cc8e73de651be2bf25d4ccdd1b6d80233b6811cb48b9752ee",
+      "sourceTokenCount": 136,
+      "cropTokenCount": 136,
+      "matchedTokens": 133,
+      "agreement": 0.978,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 9,
+      "kind": "question",
+      "sourcePages": [
+        18,
+        19
+      ],
+      "imageSha256": "12bea173ccd8e9099dfdf81251a39e3a379785c7d48a6bbbc0d018df09df246a",
+      "sourceTokenCount": 102,
+      "cropTokenCount": 98,
+      "matchedTokens": 94,
+      "agreement": 0.959,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 9,
+      "kind": "mark",
+      "sourcePages": [
+        21,
+        22
+      ],
+      "imageSha256": "aedaa4a68fba35d188df68e0b8e66413a9d18b1f27fce302671d3fc4964dde84",
+      "sourceTokenCount": 147,
+      "cropTokenCount": 156,
+      "matchedTokens": 145,
+      "agreement": 0.929,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 10,
+      "kind": "question",
+      "sourcePages": [
+        20,
+        21
+      ],
+      "imageSha256": "3f93ca2c296f2b98d11943ab4c3e2c386d6a7cd6726016565e3d82f8c49df997",
+      "sourceTokenCount": 81,
+      "cropTokenCount": 66,
+      "matchedTokens": 55,
+      "agreement": 0.833,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 10,
+      "kind": "mark",
+      "sourcePages": [
+        23,
+        24
+      ],
+      "imageSha256": "a1cb5c056c378038fcd11c732b6aec037f34fb9a46b4203f12419838e1bbbefb",
+      "sourceTokenCount": 106,
+      "cropTokenCount": 112,
+      "matchedTokens": 105,
+      "agreement": 0.938,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 11,
+      "kind": "question",
+      "sourcePages": [
+        22
+      ],
+      "imageSha256": "62cd39806ee39193b6c65fa81232d108740477e964852bd3f507f4de736d8903",
+      "sourceTokenCount": 63,
+      "cropTokenCount": 57,
+      "matchedTokens": 55,
+      "agreement": 0.965,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 11,
+      "kind": "mark",
+      "sourcePages": [
+        25
+      ],
+      "imageSha256": "864f3956f48e5520c3be35de1003114300f852894caf8123e0757aa15248dfeb",
+      "sourceTokenCount": 79,
+      "cropTokenCount": 82,
+      "matchedTokens": 78,
+      "agreement": 0.951,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 12,
+      "kind": "question",
+      "sourcePages": [
+        23
+      ],
+      "imageSha256": "e2d44ce31fce219a153cacc88bd62ae00595877cc89e54078966ae482b67d986",
+      "sourceTokenCount": 79,
+      "cropTokenCount": 84,
+      "matchedTokens": 65,
+      "agreement": 0.774,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 12,
+      "kind": "mark",
+      "sourcePages": [
+        26,
+        27
+      ],
+      "imageSha256": "42e578d604879b6b8d2508c707e701033bd660405cd76c0ab3e9386ca9250454",
+      "sourceTokenCount": 84,
+      "cropTokenCount": 87,
+      "matchedTokens": 84,
+      "agreement": 0.966,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 13,
+      "kind": "question",
+      "sourcePages": [
+        24,
+        25
+      ],
+      "imageSha256": "59b862ff7ecd6260e0799ae730fb71e090885b5c4870baafb38331f16a17fd5d",
+      "sourceTokenCount": 86,
+      "cropTokenCount": 82,
+      "matchedTokens": 79,
+      "agreement": 0.963,
+      "flags": []
+    },
+    {
+      "paper": "GCSE Statistics/2H",
+      "question": 13,
+      "kind": "mark",
+      "sourcePages": [
+        28,
+        29,
+        30
+      ],
+      "imageSha256": "f4022e28be9473d9555b006fb49590d6aaba2ccdc6f8ad755e6aa91cf68b879d",
+      "sourceTokenCount": 187,
+      "cropTokenCount": 194,
+      "matchedTokens": 183,
+      "agreement": 0.943,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 1,
+      "kind": "question",
+      "sourcePages": [
+        2,
+        3
+      ],
+      "imageSha256": "752215a8322a81157eb5da09d05b8b01288208f21705bc0811b25d4577f89a6b",
+      "sourceTokenCount": 15,
+      "cropTokenCount": 18,
+      "matchedTokens": 14,
+      "agreement": 0.778,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 1,
+      "kind": "mark",
+      "sourcePages": [
+        5,
+        6,
+        7
+      ],
+      "imageSha256": "15b9a7714c51edc8cf4dade3c9eb9579a6f72c9a4be380d351f921869a43b252",
+      "sourceTokenCount": 59,
+      "cropTokenCount": 73,
+      "matchedTokens": 58,
+      "agreement": 0.795,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 2,
+      "kind": "question",
+      "sourcePages": [
+        3
+      ],
+      "imageSha256": "c0728b1ea1ef49bf3175516234ca7178a3dd85d7ea48e253d10c4cbe154923bc",
+      "sourceTokenCount": 5,
+      "cropTokenCount": 5,
+      "matchedTokens": 5,
+      "agreement": 1,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 2,
+      "kind": "mark",
+      "sourcePages": [
+        7
+      ],
+      "imageSha256": "2f2e5e3c073a6b2303ca3aef786dc324a695e98645126a2fa34e733fc3d31a9b",
+      "sourceTokenCount": 12,
+      "cropTokenCount": 13,
+      "matchedTokens": 11,
+      "agreement": 0.846,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 3,
+      "kind": "question",
+      "sourcePages": [
+        4
+      ],
+      "imageSha256": "de476ddb7419d7b23fb1c7e05b48543dc4c47936ad5839396094337323d8ebb5",
+      "sourceTokenCount": 18,
+      "cropTokenCount": 14,
+      "matchedTokens": 12,
+      "agreement": 0.857,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 3,
+      "kind": "mark",
+      "sourcePages": [
+        8
+      ],
+      "imageSha256": "ce2107442373362cbbf4c56d43336c7041f123d47079b26ac10383826cf90f98",
+      "sourceTokenCount": 26,
+      "cropTokenCount": 3,
+      "matchedTokens": 1,
+      "agreement": 0.333,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 4,
+      "kind": "question",
+      "sourcePages": [
+        4,
+        5
+      ],
+      "imageSha256": "3ac2d6777f43127129282b415b4910dd33f8a4fec2a802a4f503ee19bb075a54",
+      "sourceTokenCount": 15,
+      "cropTokenCount": 17,
+      "matchedTokens": 14,
+      "agreement": 0.824,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 4,
+      "kind": "mark",
+      "sourcePages": [
+        9,
+        10
+      ],
+      "imageSha256": "391e0b213832372421d4c1f37a499164d8052a9a811b8b7529194d6d4c5c0a89",
+      "sourceTokenCount": 39,
+      "cropTokenCount": 45,
+      "matchedTokens": 37,
+      "agreement": 0.822,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 5,
+      "kind": "question",
+      "sourcePages": [
+        5
+      ],
+      "imageSha256": "269ad896fe7383bfc065ce8d45b42f3bcb73826ec2d428ce3258f80291dea8b0",
+      "sourceTokenCount": 9,
+      "cropTokenCount": 10,
+      "matchedTokens": 8,
+      "agreement": 0.8,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 5,
+      "kind": "mark",
+      "sourcePages": [
+        11
+      ],
+      "imageSha256": "5935a4bf9e4b8c9f45a8e77a9aa3f997003fcbc3109f1519af1f8644196b6685",
+      "sourceTokenCount": 51,
+      "cropTokenCount": 55,
+      "matchedTokens": 48,
+      "agreement": 0.873,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 6,
+      "kind": "question",
+      "sourcePages": [
+        6
+      ],
+      "imageSha256": "3e859fd765bda81778071f85cfeb0e66301c345f78880ca4dd1f54f0db468113",
+      "sourceTokenCount": 9,
+      "cropTokenCount": 6,
+      "matchedTokens": 3,
+      "agreement": 0.5,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 6,
+      "kind": "mark",
+      "sourcePages": [
+        12
+      ],
+      "imageSha256": "f19be9238c80310e632277fa5f152a7c688a7e8066ad47165193a3ff44313a10",
+      "sourceTokenCount": 48,
+      "cropTokenCount": 57,
+      "matchedTokens": 47,
+      "agreement": 0.825,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 7,
+      "kind": "question",
+      "sourcePages": [
+        6
+      ],
+      "imageSha256": "1f666ad5426b4b23dba84e1541230fc3fa05b258ceac88f31588e0ed4727c9b4",
+      "sourceTokenCount": 13,
+      "cropTokenCount": 17,
+      "matchedTokens": 12,
+      "agreement": 0.706,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 7,
+      "kind": "mark",
+      "sourcePages": [
+        13
+      ],
+      "imageSha256": "63cebdb484385b1da1ad4a5a5118693d5746d95bec3cdca0ec30d158c5f5be39",
+      "sourceTokenCount": 29,
+      "cropTokenCount": 10,
+      "matchedTokens": 6,
+      "agreement": 0.6,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 8,
+      "kind": "question",
+      "sourcePages": [
+        7
+      ],
+      "imageSha256": "dcedd23c42829837985f8102cd55c3d7289f187eef7e2b918f51def1519e1864",
+      "sourceTokenCount": 12,
+      "cropTokenCount": 8,
+      "matchedTokens": 3,
+      "agreement": 0.375,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 8,
+      "kind": "mark",
+      "sourcePages": [
+        13
+      ],
+      "imageSha256": "e50241da8c4e72065b871054ad5e1920e2608248447d8ee6b3725941a464b72a",
+      "sourceTokenCount": 4,
+      "cropTokenCount": 4,
+      "matchedTokens": 2,
+      "agreement": 0.5,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 9,
+      "kind": "question",
+      "sourcePages": [
+        7
+      ],
+      "imageSha256": "6a6ad3141933734afc2a8927981838c0f382b8f01b89d3b4be3a28ba4acd262c",
+      "sourceTokenCount": 20,
+      "cropTokenCount": 20,
+      "matchedTokens": 20,
+      "agreement": 1,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 9,
+      "kind": "mark",
+      "sourcePages": [
+        14
+      ],
+      "imageSha256": "fa9b4cfe38b94cd2cff85357ce6de9e9b7ee7f6c6aa63bafc66ee01416967401",
+      "sourceTokenCount": 46,
+      "cropTokenCount": 48,
+      "matchedTokens": 44,
+      "agreement": 0.917,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 10,
+      "kind": "question",
+      "sourcePages": [
+        8
+      ],
+      "imageSha256": "1fc24e081e9e9889e7c051993de7a3fe4af5e6db2d4277ec39be7b784702d4ec",
+      "sourceTokenCount": 9,
+      "cropTokenCount": 10,
+      "matchedTokens": 6,
+      "agreement": 0.6,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 10,
+      "kind": "mark",
+      "sourcePages": [
+        15,
+        16
+      ],
+      "imageSha256": "783c6f417e892b25f0321c7c984c6833fb4b6d6559c4ddc7865151ff774c9191",
+      "sourceTokenCount": 51,
+      "cropTokenCount": 59,
+      "matchedTokens": 49,
+      "agreement": 0.831,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 11,
+      "kind": "question",
+      "sourcePages": [
+        9
+      ],
+      "imageSha256": "2d2d3c0353489692862cc4e7a1307e21a9dd50ebd3e255251fbec836609768da",
+      "sourceTokenCount": 19,
+      "cropTokenCount": 16,
+      "matchedTokens": 14,
+      "agreement": 0.875,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 11,
+      "kind": "mark",
+      "sourcePages": [
+        17
+      ],
+      "imageSha256": "f66f48044e9399a1db6dbf6f32498f73583ae13b73cf72cd0ad008c6f00f1e3d",
+      "sourceTokenCount": 59,
+      "cropTokenCount": 64,
+      "matchedTokens": 57,
+      "agreement": 0.891,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 12,
+      "kind": "question",
+      "sourcePages": [
+        10
+      ],
+      "imageSha256": "3e9ef3601d9e28b33a3db35cf1dd7dc9ebed44b06f63c5267f9de13aaf5f2123",
+      "sourceTokenCount": 11,
+      "cropTokenCount": 9,
+      "matchedTokens": 7,
+      "agreement": 0.778,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 12,
+      "kind": "mark",
+      "sourcePages": [
+        18,
+        19
+      ],
+      "imageSha256": "3234508291c8829f5e11c7fd049eb44e879370d531abaa964537ca4b272b8682",
+      "sourceTokenCount": 90,
+      "cropTokenCount": 91,
+      "matchedTokens": 88,
+      "agreement": 0.967,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 13,
+      "kind": "question",
+      "sourcePages": [
+        11
+      ],
+      "imageSha256": "37ce989ec272d4a3a7e17db0e6414ce4f8552e8f0595a6ad4e58c48c6a23a024",
+      "sourceTokenCount": 17,
+      "cropTokenCount": 14,
+      "matchedTokens": 13,
+      "agreement": 0.929,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 13,
+      "kind": "mark",
+      "sourcePages": [
+        19
+      ],
+      "imageSha256": "bc3a1cf83414882e3e533737975d12f28daf086038f9032c9fb61c1b4a4ad395",
+      "sourceTokenCount": 4,
+      "cropTokenCount": 5,
+      "matchedTokens": 2,
+      "agreement": 0.4,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 14,
+      "kind": "question",
+      "sourcePages": [
+        12
+      ],
+      "imageSha256": "cf77b7448a8e4c9f4153fb01bfbf7545793f82c6bdc24cbe25c5231e53efb359",
+      "sourceTokenCount": 7,
+      "cropTokenCount": 4,
+      "matchedTokens": 3,
+      "agreement": 0.75,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 14,
+      "kind": "mark",
+      "sourcePages": [
+        20,
+        21
+      ],
+      "imageSha256": "2eeb0c206785c66a795aa65457474906be2258502896170a2cc8541795eb73ba",
+      "sourceTokenCount": 69,
+      "cropTokenCount": 83,
+      "matchedTokens": 68,
+      "agreement": 0.819,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 15,
+      "kind": "question",
+      "sourcePages": [
+        13
+      ],
+      "imageSha256": "ba3d1049c9a1a86f7f43ffe4368d3adb4cc9566821ba175bceb3ff15ec00086f",
+      "sourceTokenCount": 12,
+      "cropTokenCount": 9,
+      "matchedTokens": 9,
+      "agreement": 1,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 15,
+      "kind": "mark",
+      "sourcePages": [
+        22
+      ],
+      "imageSha256": "2ebb9e7495a10c49b8bc2a8c754d541a159b169189771621d169877f38d297ae",
+      "sourceTokenCount": 15,
+      "cropTokenCount": 11,
+      "matchedTokens": 9,
+      "agreement": 0.818,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 16,
+      "kind": "question",
+      "sourcePages": [
+        14
+      ],
+      "imageSha256": "57c84d2110d934773fdebaca962692dd6665404b4ec69561de7c6a22af02ebe4",
+      "sourceTokenCount": 13,
+      "cropTokenCount": 17,
+      "matchedTokens": 11,
+      "agreement": 0.647,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 16,
+      "kind": "mark",
+      "sourcePages": [
+        22
+      ],
+      "imageSha256": "ac79d441185abae6d82a9768ef20f33b4ecbd5205e588989fc9f3e80545e5ca6",
+      "sourceTokenCount": 40,
+      "cropTokenCount": 42,
+      "matchedTokens": 38,
+      "agreement": 0.905,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 17,
+      "kind": "question",
+      "sourcePages": [
+        15
+      ],
+      "imageSha256": "2a624a3223c2fd1ad430858ec50f552641cd84686f5084782156e9f0a4d1a608",
+      "sourceTokenCount": 15,
+      "cropTokenCount": 14,
+      "matchedTokens": 12,
+      "agreement": 0.857,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 17,
+      "kind": "mark",
+      "sourcePages": [
+        23
+      ],
+      "imageSha256": "31c4550b43050495923dd93f93690d24b5251975d8bd94cda1516d3bab166b37",
+      "sourceTokenCount": 33,
+      "cropTokenCount": 34,
+      "matchedTokens": 31,
+      "agreement": 0.912,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 18,
+      "kind": "question",
+      "sourcePages": [
+        16,
+        17
+      ],
+      "imageSha256": "6d90715a411026a05cb360c13fc25839b0c95f5eea1e35130b3facbd3f6bbaa6",
+      "sourceTokenCount": 30,
+      "cropTokenCount": 38,
+      "matchedTokens": 30,
+      "agreement": 0.789,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 18,
+      "kind": "mark",
+      "sourcePages": [
+        23,
+        24
+      ],
+      "imageSha256": "f99d26ead807dedb586df10412a5d36bf63c39da3973704d211c23f1ea298b14",
+      "sourceTokenCount": 71,
+      "cropTokenCount": 71,
+      "matchedTokens": 66,
+      "agreement": 0.93,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 19,
+      "kind": "question",
+      "sourcePages": [
+        18
+      ],
+      "imageSha256": "9195f18e703baa70f885fdc1b127e9df90b4f362dc47f87dfcacf6cbb0b4134e",
+      "sourceTokenCount": 18,
+      "cropTokenCount": 16,
+      "matchedTokens": 14,
+      "agreement": 0.875,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 19,
+      "kind": "mark",
+      "sourcePages": [
+        25,
+        26,
+        26
+      ],
+      "imageSha256": "4b5744fac9d3a7322a7dbfe47984033ee6cac41c12d4f7014f2e929fd77e3f50",
+      "sourceTokenCount": 73,
+      "cropTokenCount": 35,
+      "matchedTokens": 23,
+      "agreement": 0.657,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 20,
+      "kind": "question",
+      "sourcePages": [
+        19
+      ],
+      "imageSha256": "2722c54c5b91d21206165b8c7ce1699b647744228aeb174e79e725b62b4ccd55",
+      "sourceTokenCount": 15,
+      "cropTokenCount": 13,
+      "matchedTokens": 10,
+      "agreement": 0.769,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 20,
+      "kind": "mark",
+      "sourcePages": [
+        27
+      ],
+      "imageSha256": "e0668fa7b316da0e5b510a5882ecfc43a904911713fb15ce66a07f902d147645",
+      "sourceTokenCount": 48,
+      "cropTokenCount": 50,
+      "matchedTokens": 46,
+      "agreement": 0.92,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 21,
+      "kind": "question",
+      "sourcePages": [
+        20
+      ],
+      "imageSha256": "f03157789d3ba44a6653d69a2233582342e7ee8b09ef355cd3a23dd80827aae4",
+      "sourceTokenCount": 14,
+      "cropTokenCount": 10,
+      "matchedTokens": 7,
+      "agreement": 0.7,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 21,
+      "kind": "mark",
+      "sourcePages": [
+        28
+      ],
+      "imageSha256": "d4499bd7a4cf446de3c38a811385c398fb7e462514bc1819ec6c613feb947276",
+      "sourceTokenCount": 45,
+      "cropTokenCount": 51,
+      "matchedTokens": 42,
+      "agreement": 0.824,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 22,
+      "kind": "question",
+      "sourcePages": [
+        21
+      ],
+      "imageSha256": "9bb912123620f4a9f360397e385856bddd5ac9bf5223dae10fc5d21e5937d1f5",
+      "sourceTokenCount": 21,
+      "cropTokenCount": 18,
+      "matchedTokens": 17,
+      "agreement": 0.944,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 22,
+      "kind": "mark",
+      "sourcePages": [
+        29,
+        30
+      ],
+      "imageSha256": "aa0582371d19833d80f984c20da73cb17cdf2d8c90676270e4ff41975c85ebff",
+      "sourceTokenCount": 53,
+      "cropTokenCount": 59,
+      "matchedTokens": 49,
+      "agreement": 0.831,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 23,
+      "kind": "question",
+      "sourcePages": [
+        22
+      ],
+      "imageSha256": "245e6dfb44c17c74789df9ad5cbd481dbf2b667d1d01b4594e8d56dafaaaa349",
+      "sourceTokenCount": 29,
+      "cropTokenCount": 29,
+      "matchedTokens": 26,
+      "agreement": 0.897,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/1",
+      "question": 23,
+      "kind": "mark",
+      "sourcePages": [
+        31
+      ],
+      "imageSha256": "41dba8b6c22d8f957ec1f8f28a77082b6ccbcea89f002dfca5efc033976dbe38",
+      "sourceTokenCount": 39,
+      "cropTokenCount": 44,
+      "matchedTokens": 37,
+      "agreement": 0.841,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 1,
+      "kind": "question",
+      "sourcePages": [
+        2
+      ],
+      "imageSha256": "1758a3e4d2d0e38934219a9568290334df59e66a279678f3985dfd5312d73fcf",
+      "sourceTokenCount": 8,
+      "cropTokenCount": 8,
+      "matchedTokens": 8,
+      "agreement": 1,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 1,
+      "kind": "mark",
+      "sourcePages": [
+        5
+      ],
+      "imageSha256": "9afeb9bd15d382ea43a4f6a89a0eefc9708df1dbde39d62205caefc08dfde65e",
+      "sourceTokenCount": 20,
+      "cropTokenCount": 20,
+      "matchedTokens": 18,
+      "agreement": 0.9,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 2,
+      "kind": "question",
+      "sourcePages": [
+        3
+      ],
+      "imageSha256": "a0d65f413740e1ed07bf5cfdb20074d770fea5c65c7a15f854ced46da9e4d14e",
+      "sourceTokenCount": 19,
+      "cropTokenCount": 19,
+      "matchedTokens": 17,
+      "agreement": 0.895,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 2,
+      "kind": "mark",
+      "sourcePages": [
+        6
+      ],
+      "imageSha256": "024ef0ca3036514734e7545b0ed53edccf51a217603ea17cecd19b672e25510c",
+      "sourceTokenCount": 29,
+      "cropTokenCount": 40,
+      "matchedTokens": 26,
+      "agreement": 0.65,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 3,
+      "kind": "question",
+      "sourcePages": [
+        4
+      ],
+      "imageSha256": "eeecdd3918a1d5726d432862ef6be30048911df03ec4b87d86729990abe679bf",
+      "sourceTokenCount": 17,
+      "cropTokenCount": 13,
+      "matchedTokens": 13,
+      "agreement": 1,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 3,
+      "kind": "mark",
+      "sourcePages": [
+        7
+      ],
+      "imageSha256": "6f7530dc4b7fe371ac9c1803328656b49537f42c8ce47358a3fa0a9989e5a17d",
+      "sourceTokenCount": 20,
+      "cropTokenCount": 21,
+      "matchedTokens": 17,
+      "agreement": 0.81,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 4,
+      "kind": "question",
+      "sourcePages": [
+        4
+      ],
+      "imageSha256": "4ccc0e3216d195552a3f5b9b83b259d72caa052bcf6c8e2ccdc4ba47a8caa2af",
+      "sourceTokenCount": 5,
+      "cropTokenCount": 5,
+      "matchedTokens": 5,
+      "agreement": 1,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 4,
+      "kind": "mark",
+      "sourcePages": [
+        8
+      ],
+      "imageSha256": "ff23bfcc7120791008145e1840c27f3c15ad876f86bd7352ef2b4e3e3a060e8c",
+      "sourceTokenCount": 21,
+      "cropTokenCount": 24,
+      "matchedTokens": 20,
+      "agreement": 0.833,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 5,
+      "kind": "question",
+      "sourcePages": [
+        5
+      ],
+      "imageSha256": "893047138e7aaadb625ecb9a1b54714a00330cdc05ccd8064a30fa65e3aacff0",
+      "sourceTokenCount": 16,
+      "cropTokenCount": 15,
+      "matchedTokens": 13,
+      "agreement": 0.867,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 5,
+      "kind": "mark",
+      "sourcePages": [
+        9
+      ],
+      "imageSha256": "839061fd29f5bf27b4dc8ffb02f7388347107736ea0dc13100754cd16f18f0ab",
+      "sourceTokenCount": 22,
+      "cropTokenCount": 24,
+      "matchedTokens": 21,
+      "agreement": 0.875,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 6,
+      "kind": "question",
+      "sourcePages": [
+        6
+      ],
+      "imageSha256": "91df34fe0788214855667b6646590f53354d2decf30121872f5ce2515d6b8e94",
+      "sourceTokenCount": 12,
+      "cropTokenCount": 14,
+      "matchedTokens": 9,
+      "agreement": 0.643,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 6,
+      "kind": "mark",
+      "sourcePages": [
+        10
+      ],
+      "imageSha256": "cb89a0ab8c4be78777580aa3ee8d243245fd0465ccab826b9bf9e7f6efb8c1ce",
+      "sourceTokenCount": 20,
+      "cropTokenCount": 26,
+      "matchedTokens": 19,
+      "agreement": 0.731,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 7,
+      "kind": "question",
+      "sourcePages": [
+        7
+      ],
+      "imageSha256": "157bf5e3de592f75c71b1235d0753d7a3fc8211ed76679d08f252399b72807ee",
+      "sourceTokenCount": 7,
+      "cropTokenCount": 5,
+      "matchedTokens": 4,
+      "agreement": 0.8,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 7,
+      "kind": "mark",
+      "sourcePages": [
+        11,
+        11
+      ],
+      "imageSha256": "4f349d8e004ffee7fc9ee3a47aaea980b914312c5aea27bfe4b18f549e42c6b9",
+      "sourceTokenCount": 19,
+      "cropTokenCount": 29,
+      "matchedTokens": 15,
+      "agreement": 0.517,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 8,
+      "kind": "question",
+      "sourcePages": [
+        8
+      ],
+      "imageSha256": "92f15d3e78ecc90249b03f52656f8ad66abe9621602582373e01de3ada630d02",
+      "sourceTokenCount": 8,
+      "cropTokenCount": 6,
+      "matchedTokens": 4,
+      "agreement": 0.667,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 8,
+      "kind": "mark",
+      "sourcePages": [
+        12
+      ],
+      "imageSha256": "47b88ee76f843f2c2e5d8e7b11f0bcdc0b0d50265121ddfae45a219798f12549",
+      "sourceTokenCount": 45,
+      "cropTokenCount": 50,
+      "matchedTokens": 44,
+      "agreement": 0.88,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 9,
+      "kind": "question",
+      "sourcePages": [
+        9
+      ],
+      "imageSha256": "402ba41962d0d707f5de5526c29bb97a605a252d1fc5dc65b6f55aa986f4694e",
+      "sourceTokenCount": 12,
+      "cropTokenCount": 9,
+      "matchedTokens": 9,
+      "agreement": 1,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 9,
+      "kind": "mark",
+      "sourcePages": [
+        13
+      ],
+      "imageSha256": "717ecf078b40405c3a636549e0e0e81e55399d78618d05866c9691cdd080a9c8",
+      "sourceTokenCount": 5,
+      "cropTokenCount": 8,
+      "matchedTokens": 4,
+      "agreement": 0.5,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 10,
+      "kind": "question",
+      "sourcePages": [
+        10
+      ],
+      "imageSha256": "c119fb42db857a49f2d24fe0e62fef517e24d9bc351653b13b0f7e2e0a33ecc2",
+      "sourceTokenCount": 23,
+      "cropTokenCount": 22,
+      "matchedTokens": 18,
+      "agreement": 0.818,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 10,
+      "kind": "mark",
+      "sourcePages": [
+        13
+      ],
+      "imageSha256": "bf0c263c1e3c76a838fe11825e47f4d0442e765837b3ad332069fbf06c15bd06",
+      "sourceTokenCount": 8,
+      "cropTokenCount": 2,
+      "matchedTokens": 0,
+      "agreement": 0,
+      "flags": [
+        "crop has little OCR-readable text; inspect diagram/table"
+      ]
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 11,
+      "kind": "question",
+      "sourcePages": [
+        11
+      ],
+      "imageSha256": "818e1c2f08c675bcd58b176ef7f4f2c6610d6c331d993b170fb9bf0c30f5c2d8",
+      "sourceTokenCount": 9,
+      "cropTokenCount": 7,
+      "matchedTokens": 6,
+      "agreement": 0.857,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 11,
+      "kind": "mark",
+      "sourcePages": [
+        14,
+        15,
+        16
+      ],
+      "imageSha256": "64234480b266408400f674e8c97afe0f9d75bdcd7a4b80cbeaa278b3c8198619",
+      "sourceTokenCount": 66,
+      "cropTokenCount": 80,
+      "matchedTokens": 64,
+      "agreement": 0.8,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 12,
+      "kind": "question",
+      "sourcePages": [
+        12
+      ],
+      "imageSha256": "2d35a3efcc12acd9047acf695d0f164bad3ded46be5cccd9c7dd5eb89cefd239",
+      "sourceTokenCount": 24,
+      "cropTokenCount": 23,
+      "matchedTokens": 19,
+      "agreement": 0.826,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 12,
+      "kind": "mark",
+      "sourcePages": [
+        17,
+        17,
+        18
+      ],
+      "imageSha256": "70317cf2dc9aec5c7cc808cff7d30433e6afdd1e3fc9dee2cab6155e046a77e3",
+      "sourceTokenCount": 33,
+      "cropTokenCount": 39,
+      "matchedTokens": 29,
+      "agreement": 0.744,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 13,
+      "kind": "question",
+      "sourcePages": [
+        13
+      ],
+      "imageSha256": "b08f6589abc54c450db311a9ced6dc54069c8a76c878c16e3af5f3cb5bc23f5d",
+      "sourceTokenCount": 11,
+      "cropTokenCount": 11,
+      "matchedTokens": 8,
+      "agreement": 0.727,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 13,
+      "kind": "mark",
+      "sourcePages": [
+        19,
+        20
+      ],
+      "imageSha256": "5b7bdcc90c676dba276c92b012e73dba62e17bcc52c832d48669bde43a434b2d",
+      "sourceTokenCount": 54,
+      "cropTokenCount": 63,
+      "matchedTokens": 52,
+      "agreement": 0.825,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 14,
+      "kind": "question",
+      "sourcePages": [
+        14,
+        15
+      ],
+      "imageSha256": "ca1db828ba80df976c83e7e84a004bbf86ac06b73aa0146f75fc3eaf3d76f15b",
+      "sourceTokenCount": 22,
+      "cropTokenCount": 24,
+      "matchedTokens": 21,
+      "agreement": 0.875,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 14,
+      "kind": "mark",
+      "sourcePages": [
+        21,
+        22
+      ],
+      "imageSha256": "37802faa3c269b12c9e3df103a03fe2cae3c8cb9304d9499377dbccc75602a13",
+      "sourceTokenCount": 65,
+      "cropTokenCount": 71,
+      "matchedTokens": 63,
+      "agreement": 0.887,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 15,
+      "kind": "question",
+      "sourcePages": [
+        16
+      ],
+      "imageSha256": "8269a31af1ce8023662b7bf452455725527fb62e21790518884c0e1b37fb9b90",
+      "sourceTokenCount": 17,
+      "cropTokenCount": 15,
+      "matchedTokens": 13,
+      "agreement": 0.867,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 15,
+      "kind": "mark",
+      "sourcePages": [
+        23,
+        24
+      ],
+      "imageSha256": "bc57703a3fec59f68761b70be68f4db181920c9ba7b85678701808f8dc03a02f",
+      "sourceTokenCount": 63,
+      "cropTokenCount": 69,
+      "matchedTokens": 61,
+      "agreement": 0.884,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 16,
+      "kind": "question",
+      "sourcePages": [
+        17
+      ],
+      "imageSha256": "4f6fb5e6a2931d81c626b5c79875e017d29095777717b052c588899ef6576fe6",
+      "sourceTokenCount": 13,
+      "cropTokenCount": 14,
+      "matchedTokens": 10,
+      "agreement": 0.714,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 16,
+      "kind": "mark",
+      "sourcePages": [
+        25,
+        26
+      ],
+      "imageSha256": "f9c1ba451c10d7c35017fd2dbec127fb625253e600701102d4cfe205ec55280d",
+      "sourceTokenCount": 69,
+      "cropTokenCount": 70,
+      "matchedTokens": 65,
+      "agreement": 0.929,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 17,
+      "kind": "question",
+      "sourcePages": [
+        18
+      ],
+      "imageSha256": "1bae3289a68179a0e050fd24e0e4f92c7c26f4d2fc8d88a336cef4abb83dca1b",
+      "sourceTokenCount": 13,
+      "cropTokenCount": 10,
+      "matchedTokens": 10,
+      "agreement": 1,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 17,
+      "kind": "mark",
+      "sourcePages": [
+        27,
+        28
+      ],
+      "imageSha256": "f4479c4f270705e5638e8dab12032dad7306fa051122b938341bf592c714ccc5",
+      "sourceTokenCount": 57,
+      "cropTokenCount": 59,
+      "matchedTokens": 55,
+      "agreement": 0.932,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 18,
+      "kind": "question",
+      "sourcePages": [
+        19
+      ],
+      "imageSha256": "0befb1f14411f24be30892c5e769a9ac44523658b0fea62379dcbecdccecca1f",
+      "sourceTokenCount": 20,
+      "cropTokenCount": 16,
+      "matchedTokens": 15,
+      "agreement": 0.938,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 18,
+      "kind": "mark",
+      "sourcePages": [
+        29
+      ],
+      "imageSha256": "92a64734319fe70f73745dec5948dbefa02933fa021bd95ebfa880a6a38ef4bf",
+      "sourceTokenCount": 40,
+      "cropTokenCount": 44,
+      "matchedTokens": 36,
+      "agreement": 0.818,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 19,
+      "kind": "question",
+      "sourcePages": [
+        20
+      ],
+      "imageSha256": "dbdb69650ea6d766833b25653922190222d4b0af2d8ca0fa9e03cedad6f13643",
+      "sourceTokenCount": 9,
+      "cropTokenCount": 6,
+      "matchedTokens": 6,
+      "agreement": 1,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 19,
+      "kind": "mark",
+      "sourcePages": [
+        30
+      ],
+      "imageSha256": "99c0e816e35cc42826c2ea2872f5217963ca1a25e230bd5f2365fa0595ee8671",
+      "sourceTokenCount": 32,
+      "cropTokenCount": 32,
+      "matchedTokens": 30,
+      "agreement": 0.938,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 20,
+      "kind": "question",
+      "sourcePages": [
+        21
+      ],
+      "imageSha256": "9b200fa7aac0c14e57ba20afb99a29140e2533195790a8b3bcf8c015f782c552",
+      "sourceTokenCount": 18,
+      "cropTokenCount": 15,
+      "matchedTokens": 15,
+      "agreement": 1,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 20,
+      "kind": "mark",
+      "sourcePages": [
+        31
+      ],
+      "imageSha256": "4d398f9a02b935b52e7de8dce7413c60ec9a416dd0164a8ce6e26ba7a544e3fe",
+      "sourceTokenCount": 35,
+      "cropTokenCount": 38,
+      "matchedTokens": 32,
+      "agreement": 0.842,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 21,
+      "kind": "question",
+      "sourcePages": [
+        22,
+        23
+      ],
+      "imageSha256": "eddb1cf1348319b18f1fd486955f03abc3abbf0ebe1615f545ee8e890b1770ca",
+      "sourceTokenCount": 20,
+      "cropTokenCount": 20,
+      "matchedTokens": 16,
+      "agreement": 0.8,
+      "flags": []
+    },
+    {
+      "paper": "Level 2 Further Mathematics/2",
+      "question": 21,
+      "kind": "mark",
+      "sourcePages": [
+        32,
+        33
+      ],
+      "imageSha256": "e78087a4d20c33dcc70fae5a0c2d374611623b1cf70449ec30e6032a21787f53",
+      "sourceTokenCount": 63,
+      "cropTokenCount": 69,
+      "matchedTokens": 61,
+      "agreement": 0.884,
+      "flags": []
+    }
+  ]
+}
