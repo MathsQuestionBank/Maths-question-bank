@@ -1,8 +1,8 @@
 import {it,expect,vi,beforeEach} from "vitest";
-const {range,query,sign,invoke}=vi.hoisted(()=>{const range=vi.fn(),sign=vi.fn(),invoke=vi.fn();const query={select:vi.fn(),eq:vi.fn(),is:vi.fn(),order:vi.fn(),range};return {range,query,sign,invoke};});
+const {range,query,sign,invoke}=vi.hoisted(()=>{const range=vi.fn(),sign=vi.fn(),invoke=vi.fn();const query={select:vi.fn(),eq:vi.fn(),in:vi.fn(),is:vi.fn(),order:vi.fn(),range};return {range,query,sign,invoke};});
 vi.mock("./supabase",()=>({supabase:{auth:{getSession:async()=>({data:{session:{}}})},from:()=>query,storage:{from:()=>({createSignedUrls:sign})},functions:{invoke}}}));
 import {loadBankQuestions} from "./questionData";
-beforeEach(()=>{range.mockReset();query.select.mockReturnValue(query);query.eq.mockReturnValue(query);query.is.mockReturnValue(query);query.order.mockReturnValue(query);});
+beforeEach(()=>{range.mockReset();query.select.mockReturnValue(query);query.eq.mockReturnValue(query);query.in.mockReturnValue(query);query.is.mockReturnValue(query);query.order.mockReturnValue(query);});
 it("loads older rows beyond the first thousand without altering review status",async()=>{
  const row=(id:number)=>({id:String(id),metadata:{image_status:"not_uploaded",crop_review:{mark:"approved"}},question_storage_path:"q",mark_scheme_storage_path:"m"});
  range.mockResolvedValueOnce({data:[]}).mockResolvedValueOnce({data:Array.from({length:1000},(_,i)=>row(i))}).mockResolvedValueOnce({data:[row(1000)]});
@@ -47,4 +47,19 @@ it("routes published shadow assets through the broker after progressive loading"
  expect(sign).toHaveBeenCalledWith(["questions/original.svg","marks/original.svg"],3600);
  expect(invoke).toHaveBeenCalledWith("shadow-publication-assets",{body:{ids:[published.id]}});
  expect(callback.mock.calls[0][0][1]).toMatchObject({questionUrl:"published-question",markSchemeUrl:"published-mark"});
+});
+
+it("scopes Further Maths by visible paper IDs and excludes unrelated rows",async()=>{
+ const paper={id:"further-paper",qualification:"Level 2 Further Mathematics",exam_board:"AQA",series:"June 2025",paper_code:"1",tier:"Untiered"};
+ range.mockResolvedValueOnce({data:[paper]}).mockResolvedValueOnce({data:[{id:"further-question",paper_id:paper.id,metadata:{}},{id:"unrelated",paper_id:"maths-paper",metadata:{}}]});
+ const rows=await loadBankQuestions(undefined,900,undefined,paper.qualification);
+ expect(query.eq).toHaveBeenCalledWith("qualification",paper.qualification);
+ expect(query.in).toHaveBeenCalledWith("paper_id",[paper.id]);
+ expect(rows).toHaveLength(1);
+ expect(rows[0]).toMatchObject({id:"further-question",qualification:paper.qualification,examBoard:"AQA",paperCode:"1"});
+});
+it("does not query questions when the qualification has no visible papers",async()=>{
+ range.mockResolvedValueOnce({data:[]});
+ expect(await loadBankQuestions(undefined,900,undefined,"GCSE Statistics")).toEqual([]);
+ expect(range).toHaveBeenCalledTimes(1);
 });
