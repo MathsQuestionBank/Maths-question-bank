@@ -1,7 +1,7 @@
 import JSZip from "jszip";
 
 type Asset={path:string;sha256:string;width:number;height:number};
-export type PilotPart={source_id:string;question_number:string;marks:number;topic:string|null;requires_topic_review?:boolean;skill:string;grade_performance:Record<string,number|null>;assessment_objectives?:string[];assessment_objective_marks?:Record<string,number>;specification_refs?:string|Record<string,string>;source_topic?:string|null;tags?:string[];calculator?:boolean};
+export type PilotPart={source_id:string;question_number:string;marks:number;topic:string|null;requires_topic_review?:boolean;skill:string;grade_performance:Record<string,number|null>;assessment_objectives?:string[];assessment_objective_marks?:Record<string,number>;specification_refs?:string|Record<string,string>;source_topic?:string|null;tags?:string[];calculator?:boolean;source_mapping?:{worksheet:string;row:number;skill:string;subtopic:string;correction?:string}};
 type Group={number:number;approved:false;review_status:string;marks:number;parts:PilotPart[];question_asset:Asset;mark_asset:Asset};
 type Paper={exam_board:string;qualification:string;specification_code:string;series:string;paper_code:string;tier:string;questions:Group[]};
 export type PilotManifest={schema_version:1;status:string;papers:Paper[]};
@@ -10,6 +10,16 @@ export async function digest(bytes:Uint8Array):Promise<string>{
  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",copy.buffer))).map(x=>x.toString(16).padStart(2,"0")).join("");
 }
 export async function validateQualificationPilot(file:File){
+ return validateQualificationIntake(file,false);
+}
+
+/** Read-only validation for one series. Does not enable staging or publication.
+ * Keeping each series in its own bounded ZIP preserves the v1 asset namespace. */
+export async function validateQualificationSeries(file:File){
+ return validateQualificationIntake(file,true);
+}
+
+async function validateQualificationIntake(file:File,allowOtherSeries:boolean){
  if(file.size>40*1024*1024)throw Error("ZIP exceeds 40 MB.");
  const zip=await JSZip.loadAsync(file,{checkCRC32:true});
  const entry=zip.file("intake-manifest.json");
@@ -18,10 +28,12 @@ export async function validateQualificationPilot(file:File){
  if(manifest.schema_version!==1||manifest.status!=="private-intake-only-not-publishable"||!Array.isArray(manifest.papers)||!manifest.papers.length||manifest.papers.length>4)throw Error("Unsupported private intake manifest.");
  const assets=new Map<string,Uint8Array>();const papers=new Set<string>();const ids=new Set<string>();
  let groups=0,parts=0,marks=0;
+ const series=manifest.papers[0]?.series;
+ if(typeof series!=="string"||! /^(June|November) 20[0-9]{2}$/.test(series)||(!allowOtherSeries&&series!=="June 2025"))throw Error("Unsupported intake series.");
  for(const p of manifest.papers){
  const stats=p.exam_board==="Edexcel"&&p.qualification==="GCSE Statistics"&&p.specification_code==="1ST0"&&p.tier==="Higher"&&/^[12]H$/.test(p.paper_code);
  const further=p.exam_board==="AQA"&&p.qualification==="Level 2 Further Mathematics"&&p.specification_code==="8365"&&p.tier==="Untiered"&&/^[12]$/.test(p.paper_code);
- if((!stats&&!further)||p.series!=="June 2025"||!Array.isArray(p.questions)||!p.questions.length||p.questions.length>50)throw Error("Unsupported pilot paper.");
+ if((!stats&&!further)||p.series!==series||!Array.isArray(p.questions)||!p.questions.length||p.questions.length>50)throw Error("Unsupported pilot paper.");
  const key=p.specification_code+"/"+p.paper_code;if(papers.has(key))throw Error("Duplicate paper.");papers.add(key);
  let total=0;
  for(const [i,q] of p.questions.entries()){
