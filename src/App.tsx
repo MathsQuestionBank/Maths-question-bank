@@ -86,7 +86,7 @@ const reloadQuestions=async()=>{
  setQuestionError("");setInitialQuestions([]);setLoadingQuestions(true);setLoadStatus("Loading records…");
  for(let attempt=0;attempt<5;attempt++){
   try{
-   const data=await loadBankQuestions(withImages=>{if(version===requestVersion.current)setQuestions(withImages)},isOwner?3600:900,first=>{if(version===requestVersion.current&&!questions.length)setInitialQuestions(first)});
+   const data=await loadBankQuestions(withImages=>{if(version===requestVersion.current)setQuestions(withImages)},isOwner?3600:900,first=>{if(version===requestVersion.current&&!mathsQuestions.length)setInitialQuestions(first)});
    if(version!==requestVersion.current)return;
    if(data.length>0){lastQuestionRefreshAt.current=Date.now();setInitialQuestions([]);setQuestions(data);setQuestionError("");setLoadStatus(`${data.length} records loaded`);setLoadingQuestions(false);return;}
    if(attempt===4){setQuestionError("No question records returned from the database. Please check the connection.");setLoadStatus("No visible records");setLoadingQuestions(false);return;}
@@ -160,8 +160,9 @@ const [query,setQuery]=useState("");
 const [sort,setSort]=useState("Automatic");
 const [selected,setSelected]=useState<string[]>([]);
 const missingQualificationSelection=useMemo(()=>selected.some(id=>!questions.some(q=>q.id===id)),[selected,questions]);
+const selectedAdditionalQualifications=useMemo(()=>[...new Set(additionalQuestions.filter(q=>selected.includes(q.id)).map(q=>q.qualification).filter((q):q is string=>!!q))].sort().join("|"),[additionalQuestions,selected]);
 useEffect(()=>{
- const targets=page==="further"||page==="statistics"?[qualification]:page==="builder"&&missingQualificationSelection&&!loadingQuestions?["Level 2 Further Mathematics","GCSE Statistics"]:[];
+ const targets=page==="further"||page==="statistics"?[qualification]:page==="builder"?(missingQualificationSelection&&!loadingQuestions?["Level 2 Further Mathematics","GCSE Statistics"]:selectedAdditionalQualifications.split("|").filter(Boolean)):[];
  if(!targets.length){setQualificationLoading(false);setQualificationError("");return;}
  let active=true;
  const refresh=async()=>{
@@ -173,7 +174,7 @@ useEffect(()=>{
  void refresh();
  const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void refresh()},11*60*1000);
  return()=>{active=false;window.clearInterval(timer)};
-},[page,qualification,isOwner,missingQualificationSelection,loadingQuestions]);
+},[page,qualification,isOwner,missingQualificationSelection,loadingQuestions,selectedAdditionalQualifications]);
 
 const [orderSortGrade,setOrderSortGrade]=useState(8);
 const [orderSortMode,setOrderSortMode]=useState<AssessmentSortMode>("grade-lowest");
