@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from "react";
+import MultipartReviewWorkbench from "./MultipartReviewWorkbench";
 import {useAccountRole} from "./AuthGate";
 import {supabase} from "./supabase";
 import {AUDIT_BATCH_LIMIT,createMultipartAuditZip,loadAuditPaper,loadAuditPapers,requireAuditOwner,type AuditGroup,type AuditPaper} from "./multipartAuditExport";
@@ -8,6 +9,7 @@ export default function MultipartAuditExporter() {
 }
 function OwnerAuditExporter() {
  const [papers,setPapers]=useState<AuditPaper[]>([]),[paperId,setPaperId]=useState("");
+ const [reviewNumber,setReviewNumber]=useState<number|null>(null);
  const [groups,setGroups]=useState<AuditGroup[]>([]),[selected,setSelected]=useState<number[]>([]);
  const [papersLoading,setPapersLoading]=useState(true),[groupsLoading,setGroupsLoading]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const loading=papersLoading||groupsLoading;
@@ -19,7 +21,7 @@ function OwnerAuditExporter() {
   return()=>controller.abort();
  },[retry]);
  useEffect(()=>{
-  const controller=new AbortController();setGroups([]);setSelected([]);setStatus("");setError("");
+  const controller=new AbortController();setGroups([]);setSelected([]);setReviewNumber(null);setStatus("");setError("");
   setGroupsLoading(!!paperId);
   if(paperId){void loadAuditPaper(paperId,controller.signal).then(({groups})=>{if(!controller.signal.aborted)setGroups(groups)}).catch(e=>{if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Could not load question parts.")}).finally(()=>{if(!controller.signal.aborted)setGroupsLoading(false)})}
   return()=>controller.abort();
@@ -62,6 +64,8 @@ function OwnerAuditExporter() {
    <p className="hint">Original bytes and existing crop metadata are preserved. Shared images appear once in the ZIP. Limits: 100 MB per batch, 20 MB per image.</p>
   </>}
   <div className="audit-batch-actions"><button className="primary" disabled={busy||loading||!selected.length} onClick={()=>void download()}>{busy?"Preparing ZIP…":"Download audit ZIP"}</button>{busy&&<button className="secondary" onClick={()=>exporting.current?.abort()}>Cancel export</button>}</div>
+  {!!groups.length&&<label>Review individual multipart question<select value={reviewNumber??""} disabled={busy||loading} onChange={e=>setReviewNumber(e.target.value?Number(e.target.value):null)}><option value="">Choose a question to review…</option>{groups.filter(g=>g.available).map(g=><option key={g.number} value={g.number}>Original Q{g.number} · {g.parts.length} parts</option>)}</select></label>}
+  {reviewNumber!==null&&paperId&&<MultipartReviewWorkbench paperId={paperId} number={reviewNumber}/>}
   {status&&<p role="status">{status}</p>}{error&&<div role="alert"><p>{error}</p>{!busy&&<button className="secondary small" onClick={()=>setRetry(n=>n+1)}>Reload audit records</button>}</div>}
  </section>;
 }
