@@ -1,5 +1,6 @@
 import {supabase} from "./supabase";
-import {digest,validateQualificationPilot} from "./qualificationPilotIntake";
+import {digest} from "./qualificationPilotIntake";
+import {PILOT_2025_ARCHIVE,validateQualificationForReview} from "./qualificationPublicationProfile";
 import {prepareApprovedPilotPublication} from "./prepareApprovedPilotPublication";
 
 /** Read-only publication preflight. Never infer an approval from a ZIP or
@@ -8,9 +9,9 @@ export async function preflightApprovedPilot(file:File){
  const {data:{user},error:authError}=await supabase.auth.getUser();
  const {data:owner,error:roleError}=await supabase.rpc("is_approved_owner");
  if(authError||!user||roleError||owner!==true)throw Error("An approved owner session is required.");
- const validated=await validateQualificationPilot(file);
+ const validated=await validateQualificationForReview(file);
  const hash=await digest(new Uint8Array(await file.arrayBuffer()));
- if(hash!=="64cb428d584f6bb9eccda220630e5874279c8a11045e2552a8f4304b01932e49")throw Error("Select the corrected June 2025 pilot archive. The older staged bundle cannot be published.");
+ if(validated.profile==="pilot-2025"&&hash!==PILOT_2025_ARCHIVE)throw Error("Select the corrected June 2025 pilot archive. The older staged bundle cannot be published.");
  const base="qualification-pilot-intake/"+user.id+"/"+hash+"/";
  const storage=supabase.storage.from("exam-materials-private");
  const {data:manifest,error:manifestError}=await storage.download(base+"intake-manifest.json");
@@ -33,5 +34,5 @@ export async function preflightApprovedPilot(file:File){
    if(readError||!blob||await digest(new Uint8Array(await blob.arrayBuffer()))!==asset.sha256)throw Error("Staged image verification failed: "+asset.path);
   }
  }
- return {papers,bundle:hash,verifiedImages:validated.assets.size,marks:validated.marks,reviewRaw};
+ return {papers,bundle:hash,verifiedImages:validated.assets.size,marks:validated.marks,reviewRaw,profile:validated.profile};
 }

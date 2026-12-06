@@ -1,8 +1,9 @@
 import {supabase} from "./supabase";
-import {digest,validateQualificationPilot} from "./qualificationPilotIntake";
+import {digest} from "./qualificationPilotIntake";
+import {validateQualificationForReview} from "./qualificationPublicationProfile";
 
 export async function stageQualificationPilot(file:File,onProgress:(message:string)=>void){
- const validated=await validateQualificationPilot(file);
+ const validated=await validateQualificationForReview(file);
  const hash=await digest(new Uint8Array(await file.arrayBuffer()));
  const {data:{user},error:authError}=await supabase.auth.getUser();
  const {data:owner,error:roleError}=await supabase.rpc("is_approved_owner");

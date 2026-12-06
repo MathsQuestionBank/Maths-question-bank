@@ -1,13 +1,14 @@
 import {useState,useEffect} from "react";
 import {supabase} from "./supabase";
-import {digest,validateQualificationPilot} from "./qualificationPilotIntake";
+import {digest} from "./qualificationPilotIntake";
+import {PILOT_2025_ARCHIVE,validateQualificationForReview} from "./qualificationPublicationProfile";
 import {pilotPublicationPlan} from "./qualificationPilotPublicationPlan";
 import {stageQualificationPilot} from "./stageQualificationPilot";
 import {archiveApprovedPilotAssets} from "./archiveApprovedPilotAssets";
 import {PILOT_PUBLICATION_ENABLED,publishApprovedPilot} from "./publishApprovedPilot";
 import {buildPilotReview,restorePilotReview} from "./qualificationPilotReviewState";
 
-type Result=Awaited<ReturnType<typeof validateQualificationPilot>>;
+type Result=Awaited<ReturnType<typeof validateQualificationForReview>>;
 function ImagePreview({bytes,label}:{bytes:Uint8Array;label:string}){
  const [url,setUrl]=useState("");
  useEffect(()=>{
@@ -45,7 +46,7 @@ export default function QualificationPilotReview({onPublished}:{onPublished?:()=
    const {data:{user},error:authError}=await supabase.auth.getUser();
    const {data:owner,error:roleError}=await supabase.rpc("is_approved_owner");
    if(authError||!user||roleError||owner!==true)throw Error("An approved owner session is required.");
-   const validated=await validateQualificationPilot(file);
+   const validated=await validateQualificationForReview(file);
    const proposed=pilotPublicationPlan(validated.manifest);
    setPaper(0);setQuestion(0);setResult(validated);setPlan(proposed);
    const hash=await digest(new Uint8Array(await file.arrayBuffer()));
@@ -102,8 +103,9 @@ export default function QualificationPilotReview({onPublished}:{onPublished?:()=
   finally{setBusy(false);}
  };
  const publish=async()=>{
-  if(!file||busy||!saved||!archived||published||!PILOT_PUBLICATION_ENABLED||approvedCount!==66||issueCount)return;
-  if(!window.confirm("Publish all four approved June 2025 papers (66 groups, 134 parts, 320 marks) to the private question banks?"))return;
+  if(!file||!result||busy||!saved||!archived||published||!canPublish)return;
+  const label=result.profile==="statistics-2024-1h"?"June 2024 Edexcel Statistics Higher Paper 1":"all four approved June 2025 papers";
+  if(!window.confirm(`Publish ${label} (${result.groups} groups, ${result.parts} parts, ${result.marks} marks) to the private question bank?`))return;
   setBusy(true);setStatus("Checking the saved owner review and all archived images…");
   try{const receipt=await publishApprovedPilot(file,setStatus);setPublished(true);setStatus(`Published ${receipt.paperIds.length} papers with ${receipt.images} verified images and ${receipt.marks} marks.`);onPublished?.();}
   catch(e){setStatus(e instanceof Error?e.message:"Publication failed. No papers were confirmed.");}
@@ -117,10 +119,12 @@ export default function QualificationPilotReview({onPublished}:{onPublished?:()=
  const issueCount=plan?.reduce((n,p)=>n+p.issues.length,0)??0;
  const questionBytes=q&&result?.assets.get(q.question_asset.path);
  const markBytes=q&&result?.assets.get(q.mark_asset.path);
- const auditedBundle=stagedHash==="64cb428d584f6bb9eccda220630e5874279c8a11045e2552a8f4304b01932e49"&&result?.assets.size===132&&result.groups===66&&result.parts===134&&result.marks===320&&issueCount===0;
+ const auditedBundle=stagedHash===PILOT_2025_ARCHIVE&&result?.assets.size===132&&result.groups===66&&result.parts===134&&result.marks===320&&issueCount===0;
+ const isJune2024=result?.profile==="statistics-2024-1h";
+ const canPublish=Boolean(PILOT_PUBLICATION_ENABLED&&result&&approvedCount===result.groups&&issueCount===0&&(isJune2024||auditedBundle));
  return <section style={{marginTop:24,borderTop:"1px solid var(--border, #ddd)",paddingTop:16}}>
   <h3>Review qualification pilot ZIP</h3>
-  <p className="hint">June 2025 Statistics Higher and Level 2 Further Mathematics. Validate locally, then use your existing admin account for review and publication.</p>
+  <p className="hint">June 2025 Statistics Higher and Level 2 Further Mathematics, or the audited June 2024 Statistics Higher 1H ZIP. Validate locally before owner review and publication.</p>
   <label>Pilot archive <input type="file" accept=".zip,application/zip" disabled={busy} onChange={e=>{setFile(e.target.files?.[0]||null);setResult(null);setPlan(null);setApproved({});setStagedHash("");setSaved(false);setArchived(false);setPublished(false);setStatus("");}}/></label>
   <button className="secondary" disabled={!file||busy} onClick={()=>void inspect()}>{busy?"Validating…":"Validate pilot ZIP"}</button>
   {status&&<p role="status">{status}</p>}
@@ -137,7 +141,7 @@ export default function QualificationPilotReview({onPublished}:{onPublished?:()=
    {markBytes&&<ImagePreview bytes={markBytes} label="Mark scheme image"/>}
    </div>
    {plan&&<section style={{marginTop:16}}><h4>Owner visual review</h4><p>{approvedCount} of {result.groups} complete question groups approved. {issueCount} mapping issues.</p>{issueCount>0&&<ul>{plan.flatMap(p=>p.issues).map(issue=><li key={issue}>{issue}</li>)}</ul>}<label><input type="checkbox" disabled={busy||!approvalKey||!questionBytes||!markBytes} checked={approved[approvalKey]===true} onChange={e=>{const checked=e.target.checked;setSaved(false);setApproved(prev=>({...prev,[approvalKey]:checked}));}}/> I have checked this complete question, its mark scheme and mapped parts against the source. Keep all parts together.</label>{auditedBundle&&<div><p className="hint">The corrected bundle has passed source-PDF comparisons, image hash and dimension checks, and mark and mapping checks. You can approve the audited groups together using your existing owner session.</p><button type="button" className="secondary" disabled={busy||approvedCount===result.groups} onClick={()=>{if(!window.confirm("Approve all 66 complete question groups and their mapped parts in the corrected June 2025 bundle based on the completed QA evidence?"))return;setSaved(false);setApproved(Object.fromEntries(plan.flatMap(p=>p.items.map(item=>[p.key+"/Q"+item.number,true]))));}}>Approve all 66 audited groups</button></div>}<div><button type="button" className="secondary" disabled={busy||saved||!stagedHash} onClick={()=>void saveReview()}>{approvedCount===result.groups&&issueCount===0?"Save complete owner review":"Save review progress"}</button></div><div><button type="button" className="secondary" disabled={busy||!saved||!stagedHash||issueCount>0||approvedCount!==result.groups} onClick={()=>void archiveImages()}>Prepare approved images for publication</button></div><p className="hint">This copies and verifies approved images in private storage only. It does not insert questions into the bank.</p><p className="hint">No automatic approval or publication. Review is tied to the staged archive and image hashes. Reopen the same ZIP to restore saved progress. Unsaved edits are lost on refresh.</p></section>}
-   {PILOT_PUBLICATION_ENABLED&&<div><button type="button" className="primary" disabled={busy||!saved||!archived||published||approvedCount!==66||issueCount>0} onClick={()=>void publish()}>{published?"Four pilot papers published":"Publish four approved pilot papers"}</button><p className="hint">Publication is one database transaction. A failed paper leaves no questions published.</p></div>}
+   {PILOT_PUBLICATION_ENABLED&&<div><button type="button" className="primary" disabled={busy||!saved||!archived||published||!canPublish} onClick={()=>void publish()}>{published?"Publication complete":isJune2024?"Publish approved June 2024 Statistics 1H":"Publish four approved pilot papers"}</button><p className="hint">Publication is one database transaction. A failed paper leaves no questions published.</p></div>}
    <table><thead><tr><th>Part</th><th>Topic</th><th>Skill</th><th>Marks</th></tr></thead><tbody>{q.parts.map(part=><tr key={part.source_id}><td>{part.question_number}</td><td>{part.requires_topic_review?`${part.topic||"Unclassified"} — review required`:part.topic}</td><td>{part.skill}</td><td>{part.marks}</td></tr>)}</tbody></table>
   </div>}
  </section>;
