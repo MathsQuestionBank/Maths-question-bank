@@ -1,6 +1,6 @@
 import {describe,expect,it} from "vitest";
 import type {PDFDocumentProxy} from "pdfjs-dist";
-import {pdfWordsForSlice,readNumberingLayout,type NumberingPdfTextItem,type NumberingPdfViewport} from "./pdfNumbering";
+import {pdfWordsForSlice,readNumberingLayout,readNumberingLayoutForSlices,type NumberingPdfTextItem,type NumberingPdfViewport} from "./pdfNumbering";
 
 const viewport:NumberingPdfViewport={width:840,height:1120,scale:1.4,transform:[1.4,0,0,-1.4,0,1120]};
 const styles={serif:{ascent:.8,descent:-.2}};
@@ -60,5 +60,14 @@ describe("source PDF numbering coordinates",()=>{
   expect(await readNumberingLayout(pdf(),{...slice,page:4},14,5,"question")).toBeUndefined();
   const unavailable={numPages:3,getPage:async()=>{throw new Error("PDF unavailable")}} as unknown as PDFDocumentProxy;
   expect(await readNumberingLayout(unavailable,slice,14,5,"question")).toBeUndefined();
+ });
+ it("keeps the number and final total aligned across ordered page segments",async()=>{
+  const split={numPages:3,getPage:async(page:number)=>({getViewport:()=>viewport,
+   getTextContent:async()=>({items:page===2?items.slice(0,2):items.slice(2),styles})})} as unknown as PDFDocumentProxy;
+  const layout=await readNumberingLayoutForSlices(split,[slice,{...slice,page:3}],14,5,"question");
+  expect(layout).toMatchObject({imageWidth:840,imageHeight:1120,originalNumber:14});
+  expect(layout?.numberRects).toHaveLength(1);
+  expect(layout?.totalRects).toHaveLength(1);
+  expect(layout!.totalRects[0].rect.top).toBeGreaterThan(.75);
  });
 });

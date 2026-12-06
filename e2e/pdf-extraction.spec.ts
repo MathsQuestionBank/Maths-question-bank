@@ -81,7 +81,7 @@ test("extracts question paper and mark scheme in the same review without invalid
  await expect(page.getByRole("status").filter({hasText:"Prepared 2 complete questions from 2 mapped parts"})).toBeVisible({timeout:18000});
  await expect(page.getByRole("heading",{name:/Q1 · 1 part/})).toBeVisible();
  await expect(page.getByLabel("First marking-table page")).toHaveValue("6");
- await expect(page.getByLabel("mark page")).toHaveValue("6");
+ await expect(page.getByLabel("mark segment 1 page")).toHaveValue("6");
  await expect(page.getByText(/Marking-table header detected on PDF page 6/)).toBeVisible();
  await expect(page.getByLabel("Question image")).toBeVisible();
  await expect(page.getByLabel("Mark-scheme image")).toBeVisible();

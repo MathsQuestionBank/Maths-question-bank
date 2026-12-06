@@ -8,7 +8,11 @@ export function splitSlice(s:Slice,pageCount:number):Slice[]{
  return Array.from({length:end-s.page+1},(_,i)=>({page:s.page+i,top:i===0?s.top:0,bottom:s.page+i===end?s.bottom:1}));
 }
 export function validSlice(s:Slice,pageCount:number){try{splitSlice(s,pageCount);return true}catch{return false}}
-export type QuestionDraft={number:number;parts:MappingRow[];question:Slice;mark:Slice;questionDetected:boolean;questionInferred:boolean;questionManuallyAdjusted?:boolean;markDetected:boolean;markManuallyAdjusted?:boolean;approved:boolean;notes:string};
+export type QuestionDraft={number:number;parts:MappingRow[];question:Slice;mark:Slice;questionSegments?:Slice[];markSegments?:Slice[];questionDetected:boolean;questionInferred:boolean;questionManuallyAdjusted?:boolean;markDetected:boolean;markManuallyAdjusted?:boolean;approved:boolean;notes:string};
+export const cropSegments=(draft:QuestionDraft,kind:"question"|"mark"):Slice[]=>draft[kind+"Segments" as "questionSegments"|"markSegments"]??[draft[kind]];
+export const validCropSegments=(segments:Slice[],pages:number)=>segments.length>0&&segments.length<=8&&segments.every((s,i)=>
+ validSlice(s,pages)&&(i===0||s.page>(segments[i-1].endPage??segments[i-1].page)||
+ (s.page===(segments[i-1].endPage??segments[i-1].page)&&s.top>=segments[i-1].bottom)));
 export const questionNumber=(row:Pick<MappingRow,"question"|"id">):number|null=>{
  const match=row.question.trim().match(/^Q?0*(\d{1,2})(?:[a-z(]|$)/i)||(!row.question.trim()?row.id.match(/Q0*(\d{1,2})(?:[a-z]|$)/i):null);
  return match?Number(match[1]):null;
@@ -90,7 +94,10 @@ export function makeReviewDrafts(rows:MappingRow[],questionLines:TextLine[],mark
  }
  const nums=[...groups.keys()].sort((a,b)=>a-b);
  const questionAnchors=findQuestionAnchors(questionLines,nums);
- const markAnchors=findQuestionAnchors(markSchemeStartPage===null?[]:markLines.filter(line=>line.page>=markSchemeStartPage),nums);
+ // Pearson mark-table question labels occupy the first column. A wider gutter
+ // also admits leading numerals in the answer column (for example 3 × 5 × 7),
+ // which can prematurely end the previous question's marking crop.
+ const markAnchors=findQuestionAnchors(markSchemeStartPage===null?[]:markLines.filter(line=>line.page>=markSchemeStartPage&&line.left<=.16),nums);
  return nums.map((number,index)=>{
   const q=questionAnchors.get(number),m=markAnchors.get(number);
   const nextQ=nums.slice(index+1).map(n=>questionAnchors.get(n)).find(Boolean);
@@ -117,7 +124,7 @@ export function makeReviewDrafts(rows:MappingRow[],questionLines:TextLine[],mark
  });
 }
 export const isReviewable=(d:QuestionDraft,questionPages:number,markPages:number)=>
- validSlice(d.question,questionPages)&&validSlice(d.mark,markPages)&&
+ validCropSegments(cropSegments(d,"question"),questionPages)&&validCropSegments(cropSegments(d,"mark"),markPages)&&
  (d.questionDetected||d.questionInferred||d.questionManuallyAdjusted===true)&&
  (d.markDetected||d.markManuallyAdjusted===true)&&
  d.parts.length>0&&d.parts.every(x=>x.marks>0&&/^AO[123](?:, AO[123])*$/.test(x.ao)&&x.topic.trim()&&x.id.trim());

@@ -46,7 +46,6 @@ async function drawSingleSlice(pdf:PDFDocumentProxy,selection:Slice,canvas:HTMLC
  output.fillStyle="#fff";output.fillRect(0,0,canvas.width,canvas.height);
  output.drawImage(source,0,start,source.width,Math.min(height,source.height-start),0,0,source.width,height);
 }
-
 export async function drawSlice(pdf:PDFDocumentProxy,selection:Slice,canvas:HTMLCanvasElement):Promise<void>{
  const slices=splitSlice(selection,pdf.numPages);
  if(slices.length===1)return drawSingleSlice(pdf,slices[0],canvas);
@@ -60,4 +59,21 @@ export async function drawSlice(pdf:PDFDocumentProxy,selection:Slice,canvas:HTML
   context.fillStyle="#fff";context.fillRect(0,0,width,height);
   let y=0;for(const image of images){context.drawImage(image,0,y);y+=image.height;}
  }finally{for(const image of images){image.width=0;image.height=0;}}
+}
+export async function drawSlices(pdf:PDFDocumentProxy,selections:Slice[],canvas:HTMLCanvasElement):Promise<void>{
+ if(!selections.length)throw Error("Crop has no page segments.");
+ if(selections.length===1)return drawSlice(pdf,selections[0],canvas);
+ const pieces:HTMLCanvasElement[]=[];
+ try{
+  for(const selection of selections){
+   const piece=document.createElement("canvas");pieces.push(piece);
+   await drawSlice(pdf,selection,piece);
+  }
+  const width=Math.max(...pieces.map(piece=>piece.width)),height=pieces.reduce((n,piece)=>n+piece.height,0);
+  if(height>30000||width*height>40000000)throw Error("Multi-page crop exceeds safe canvas size; reduce the page segments.");
+  canvas.width=width;canvas.height=height;
+  const output=canvas.getContext("2d");if(!output)throw Error("Canvas unavailable");
+  output.fillStyle="#fff";output.fillRect(0,0,width,height);
+  let top=0;for(const piece of pieces){output.drawImage(piece,0,top);top+=piece.height;}
+ }finally{for(const piece of pieces){piece.width=0;piece.height=0;}}
 }
