@@ -64,9 +64,11 @@ test('real Statistics and Further Maths images remain separate and print as comp
  await expect(pilotImporter.getByRole('button',{name:'Publish four approved pilot papers'})).toBeDisabled();
  await page.goto('/statistics');
  await expect(page.locator('.v62-result-card')).toHaveCount(chosen[0].group.parts.length);
+ await expect(page.locator('.v62-result-card').first().locator('.v62-pills')).toContainText('Higher');
  await page.locator('.v62-result-card').first().getByRole('button',{name:/Add/}).click();
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Further Maths'}).click();
  await expect(page.locator('.v62-result-card')).toHaveCount(chosen[1].group.parts.length);
+ await expect(page.locator('.v62-result-card').first().locator('.v62-pills')).toContainText('Untiered');
  await page.locator('.v62-result-card').first().getByRole('button',{name:/Add/}).click();
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'KS4 Assessment Builder'}).click();
  await expect(page.locator('.paper-question')).toHaveCount(2);
