@@ -1,5 +1,6 @@
 import {supabase} from "./supabase";
-import {digest,validateQualificationPilot} from "./qualificationPilotIntake";
+import {digest} from "./qualificationPilotIntake";
+import {validateQualificationForReview} from "./qualificationPublicationProfile";
 import {preflightApprovedPilot} from "./preflightApprovedPilot";
 
 /** Prepare immutable destination assets only. This does not insert question
@@ -7,7 +8,7 @@ import {preflightApprovedPilot} from "./preflightApprovedPilot";
  * Existing files are reused only after verifying their contents. */
 export async function archiveApprovedPilotAssets(file:File,onProgress:(message:string)=>void){
  const checked=await preflightApprovedPilot(file);
- const validated=await validateQualificationPilot(file);
+ const validated=await validateQualificationForReview(file);
  if(await digest(new Uint8Array(await file.arrayBuffer()))!==checked.bundle)throw Error("Archive changed during verification.");
  const {data:{user},error:authError}=await supabase.auth.getUser();
  const {data:owner,error:roleError}=await supabase.rpc("is_approved_owner");
