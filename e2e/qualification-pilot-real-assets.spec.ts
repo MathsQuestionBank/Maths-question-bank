@@ -31,6 +31,8 @@ test('real Statistics and Further Maths images remain separate and print as comp
   if(url.pathname==='/auth/v1/user')return reply(user);
   if(url.pathname.startsWith('/rest/v1/profiles'))return reply([{role:'owner',approved:true}]);
   if(url.pathname==='/rest/v1/rpc/is_approved_owner')return reply(true);
+  if(url.pathname.endsWith('/intake-manifest.json'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(manifest)});
+  if(url.pathname.endsWith('/review-progress.json'))return route.fulfill({status:404,body:'No saved review'});
   if(url.pathname.startsWith('/rest/v1/questions')){
    const selected=url.searchParams.get('exam_papers.qualification')?.replace(/^eq\./,'');
    return reply(selected?rows.filter(r=>r.exam_papers.qualification===selected):[]);
@@ -52,11 +54,21 @@ test('real Statistics and Further Maths images remain separate and print as comp
  await expect(pilotImporter).toBeVisible();
  await expect(pilotImporter.getByRole('button',{name:'Validate pilot ZIP'})).toBeVisible();
  await expect(page.getByRole('button',{name:'Validate pilot ZIP'})).toHaveCount(1);
+ await pilotImporter.locator('input[type="file"]').setInputFiles(archivePath!);
+ await pilotImporter.getByRole('button',{name:'Validate pilot ZIP'}).click();
+ await expect(pilotImporter.getByRole('button',{name:'Approve all 66 audited groups'})).toBeVisible();
+ await expect(pilotImporter.getByRole('button',{name:'Publish four approved pilot papers'})).toBeDisabled();
+ page.once('dialog',dialog=>dialog.accept());
+ await pilotImporter.getByRole('button',{name:'Approve all 66 audited groups'}).click();
+ await expect(pilotImporter).toContainText('66 of 66 complete question groups approved');
+ await expect(pilotImporter.getByRole('button',{name:'Publish four approved pilot papers'})).toBeDisabled();
  await page.goto('/statistics');
  await expect(page.locator('.v62-result-card')).toHaveCount(chosen[0].group.parts.length);
+ await expect(page.locator('.v62-result-card').first().locator('.v62-pills')).toContainText('Higher');
  await page.locator('.v62-result-card').first().getByRole('button',{name:/Add/}).click();
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Further Maths'}).click();
  await expect(page.locator('.v62-result-card')).toHaveCount(chosen[1].group.parts.length);
+ await expect(page.locator('.v62-result-card').first().locator('.v62-pills')).toContainText('Untiered');
  await page.locator('.v62-result-card').first().getByRole('button',{name:/Add/}).click();
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'KS4 Assessment Builder'}).click();
  await expect(page.locator('.paper-question')).toHaveCount(2);

@@ -26,5 +26,5 @@ export async function preparePilotPublicationTransaction(file:File,onProgress:(m
   args.push({p_board:paper.board,p_qualification:paper.qualification,p_series:paper.series,p_code:paper.code,p_tier:paper.tier,p_review_path:base+"owner-review-"+hash+".json",p_items:paper.items.map(({number,approved,question_path,mark_path,parts})=>({number,approved,question_path,mark_path,parts}))});
  }
  if(count!==checked.verifiedImages)throw Error("Incomplete final image verification.");
- return {args,count,marks:checked.marks,bundle:checked.bundle};
+ return {args,count,marks:checked.marks,bundle:checked.bundle,reviewRaw:checked.reviewRaw};
 }
