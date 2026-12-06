@@ -34,10 +34,16 @@ test('real Statistics and Further Maths images remain separate and print as comp
   if(url.pathname==='/rest/v1/rpc/is_approved_owner')return reply(true);
   if(url.pathname.endsWith('/intake-manifest.json'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(manifest)});
   if(url.pathname.endsWith('/review-progress.json'))return route.fulfill({status:404,body:'No saved review'});
+  if(url.pathname==='/rest/v1/exam_papers'){
+   const selected=url.searchParams.get('qualification')?.replace(/^eq\./,'');
+   return reply([...new Map(rows.filter(r=>r.exam_papers.qualification===selected).map(r=>[r.paper_id,{id:r.paper_id,...r.exam_papers}])).values()]);
+  }
   if(url.pathname.startsWith('/rest/v1/questions')){
    const selected=url.searchParams.get('exam_papers.qualification')?.replace(/^eq\./,'');
-   if(selected)qualificationReads.push(selected);
-   return reply(selected?rows.filter(r=>r.exam_papers.qualification===selected):[]);
+   const paperIds=url.searchParams.get('paper_id');
+   const matching=paperIds?.startsWith('in.(')?rows.filter(r=>paperIds.slice(4,-1).split(',').includes(r.paper_id)):selected?rows.filter(r=>r.exam_papers.qualification===selected):[];
+   if(selected)qualificationReads.push(selected);else if(matching.length)qualificationReads.push(matching[0].exam_papers.qualification);
+   return reply(matching);
   }
   if(url.pathname.includes('/storage/v1/object/sign/')){
    const {paths}=route.request().postDataJSON() as {paths:string[]};

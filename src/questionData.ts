@@ -26,12 +26,26 @@ export async function loadBankQuestions(onImageUrls?: (questions:BankQuestion[])
  const started=performance.now();
  const rows:Row[]=[];
  const fields="id,paper_id,question_number,shadow_paper_id,shadow_of_question_id,shadow_papers(shadow_set,status),topic,skill,assessment_objective,marks,metadata,question_storage_path,mark_scheme_storage_path,";
+ // For the smaller qualifications, resolve authorised paper IDs before querying questions.
+ // Both requests use the same authenticated client and existing row-level policies.
+ const scopedPapers=new Map<string,NonNullable<Row["exam_papers"]>>();
+ if(qualification!=="GCSE Mathematics"){
+  for(let offset=0;;offset+=1000){
+   const {data,error}=await supabase.from("exam_papers").select("id,exam_board,qualification,series,paper_code,tier").eq("qualification",qualification).order("id").range(offset,offset+999);
+   if(error)throw new Error("Could not load exam papers: "+error.message);
+   for(const paper of data||[])if(paper.qualification===qualification)scopedPapers.set(paper.id,paper);
+   if((data?.length??0)<1000)break;
+  }
+  console.info("[MQB startup]",qualification,"paper lookup",Math.round(performance.now()-started),"ms",scopedPapers.size,"papers");
+  if(!scopedPapers.size)return [];
+ }
  let supportsPublication=true;
  const fetchPage=async(offset:number,legacy=false)=>{
-  const columns=fields+(legacy?"exam_papers(exam_board,qualification,series,paper_code,tier)":"exam_papers!inner(exam_board,qualification,series,paper_code,tier)");
+  const direct=qualification!=="GCSE Mathematics";
+  const columns=direct?fields.slice(0,-1):fields+(legacy?"exam_papers(exam_board,qualification,series,paper_code,tier)":"exam_papers!inner(exam_board,qualification,series,paper_code,tier)");
   const query=(includePublication:boolean)=>{
    const selected=supabase.from("questions").select(columns+(includePublication?",shadow_publication_state":""));
-   const scoped=legacy?selected.is("paper_id",null):selected.eq("exam_papers.qualification",qualification);
+   const scoped=direct?selected.in("paper_id",[...scopedPapers.keys()]):legacy?selected.is("paper_id",null):selected.eq("exam_papers.qualification",qualification);
    return scoped.order("created_at",{ascending:false}).order("id",{ascending:true}).range(offset,offset+999);
   };
   let result=await query(supportsPublication);
@@ -41,7 +55,7 @@ export async function loadBankQuestions(onImageUrls?: (questions:BankQuestion[])
   }
   if(result.error)throw new Error(`Supabase question query failed: ${result.error.message} (${result.error.code})`);
   const page=(result.data||[]) as unknown as Row[];
-  return page.filter(r=>legacy?!r.paper_id:r.exam_papers?.qualification===qualification);
+  return direct?page.filter(r=>r.paper_id&&scopedPapers.has(r.paper_id)).map(r=>({...r,exam_papers:scopedPapers.get(r.paper_id!)})):page.filter(r=>legacy?!r.paper_id:r.exam_papers?.qualification===qualification);
  };
  const first=await fetchPage(0);
  rows.push(...first);
@@ -68,11 +82,12 @@ export async function loadBankQuestions(onImageUrls?: (questions:BankQuestion[])
   if(page.length<1000)break;
  }
  const questions=mapRows(rows,new Map());
- console.info("[MQB startup] Complete catalogue",questions.length,"records",Math.round(performance.now()-started),"ms");
+ console.info("[MQB startup] Complete catalogue",qualification,questions.length,"records",Math.round(performance.now()-started),"ms");
  if(onImageUrls&&rows.length){
   const paths=[...new Set(rows.flatMap(r=>[r.question_storage_path,r.mark_scheme_storage_path]
    .filter((p):p is string=>isDirectOriginalAsset(p,r.shadow_paper_id,r.shadow_publication_state))))];
   void (async()=>{
+   const signingStarted=performance.now();
    const signed=new Map<string,string>();
    for(let i=0;i<paths.length;i+=100){
     const {data:urls,error:signError}=await supabase.storage.from("exam-materials-private").createSignedUrls(paths.slice(i,i+100),imageUrlLifetimeSeconds);
@@ -86,6 +101,7 @@ export async function loadBankQuestions(onImageUrls?: (questions:BankQuestion[])
     if(error || !data){console.warn("Published shadow image links could not be refreshed");continue;}
     for(const asset of data.assets)signed.set(asset.path,asset.signedUrl);
    }
+   console.info("[MQB startup]",qualification,"asset signing",Math.round(performance.now()-signingStarted),"ms",signed.size,"links");
    // Reuse parsed metadata rather than rebuilding the entire catalogue after signing.
    onImageUrls(questions.map(q=>({...q,questionUrl:q.questionPath?signed.get(q.questionPath):undefined,markSchemeUrl:q.markSchemePath?signed.get(q.markSchemePath):undefined})));
   })().catch(err=>console.warn("Image URLs unavailable; question metadata remains visible",err));
