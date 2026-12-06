@@ -1,5 +1,5 @@
 export type OfficialFormat = "statistics" | "further";
-export type OfficialRow = {id:string;board:string;qualification:string;tier:string;series:string;paper:string;question:string;topic:string;strands:string;skills:string;review:string;excelRow:number;marks:number;ao:string;spec:string;gradePercent:Record<number,number|null>;meanPct:number|null;ungradedPct:number|null;calculator:boolean;sourceTopic:string};
+export type OfficialRow = {id:string;board:string;qualification:string;tier:string;series:string;paper:string;question:string;topic:string;strands:string;skills:string;review:string;excelRow:number;marks:number;ao:string;spec:string;gradePercent:Record<number,number|null>;meanPct:number|null;ungradedPct:number|null;calculator:boolean;sourceTopic:string;sourceSkill:string;sourceSubtopic:string;assessmentObjectiveMarks:Record<string,number>;correction?:string};
 const cell=(r:string[],i:number)=>(r[i]??"").trim();
 function pct(raw:string,scale=1):number|null {
  if(!raw)return null;
@@ -28,15 +28,29 @@ export function parseOfficialMapping(cells:string[][],format:OfficialFormat){
  if(seen.has(id))duplicates.push(id);seen.add(id);
  const categories=["Number","Algebra","Calculus","Geometry"].filter((_,j)=>cell(r,j+5));
  const sourceTopic=cell(r,4);
- const topic=stats?cell(r,12):categories[0]||"Unmapped";
- const skills=stats?cell(r,11):sourceTopic;
+ const sourceSubtopic=stats?cell(r,12):"";
+ const sourceSkill=stats?cell(r,11):sourceTopic;
+ let topic=stats?sourceSubtopic:categories[0]||"Unmapped";
+ let skills=sourceSkill;
+ let correction:string|undefined;
+ const interviewQuestion=stats&&series==="June 2024"&&paper==="1H"&&question==="5e";
+ const expectedSamplingSkill="Key features of a simple random sample and techniques to select random members from a population";
+ if(interviewQuestion&&sourceSubtopic==="Population and sampling"&&sourceSkill===expectedSamplingSkill){
+  topic="Collecting data";
+  skills="Advantages of face-to-face interviews";
+  correction="Pearson June 2024 1ST0/1H Q5(e): the question paper and mark scheme assess interviews, not simple random sampling.";
+ }
+ if(stats&&topic.toLowerCase()==="measures of dispresion")topic="Measures of dispersion";
  const spec=stats?cell(r,5):categories.map(c=>c+": "+cell(r,5+["Number","Algebra","Calculus","Geometry"].indexOf(c))).join("; ");
  const gradePercent=Object.fromEntries(Array.from({length:9},(_,j)=>{const g=j+1;return [g,g<(stats?3:4)?null:pct(cell(r,stats?19+2*(9-g):21+9-g),stats?100:1)]}));
- const ao=Array.from({length:stats?3:2},(_,j)=>j+1).filter(j=>Number(cell(r,(stats?5:8)+j))>0).map(j=>"AO"+j).join(", ");
+ const assessmentObjectiveMarks=Object.fromEntries(Array.from({length:stats?3:2},(_,j)=>["AO"+(j+1),Number(cell(r,(stats?6:9)+j))]));
+ const ao=Object.keys(assessmentObjectiveMarks).filter(a=>assessmentObjectiveMarks[a]>0).join(", ");
  const meanPct=pct(cell(r,stats?15:13));
- const review=!topic||!skills||!ao?"Review missing classification":"";
+ const badStatsAllocation=stats&&(Object.values(assessmentObjectiveMarks).some(n=>!Number.isInteger(n)||n<0)||Object.values(assessmentObjectiveMarks).reduce((a,b)=>a+b,0)!==marks);
+ const unexpectedInterviewLabel=interviewQuestion&&!correction&&!(topic==="Collecting data"&&skills==="Advantages of face-to-face interviews");
+ const review=!topic||!skills||!ao?"Review missing classification":badStatsAllocation?"Review assessment-objective allocation":unexpectedInterviewLabel?"Review unexpected source classification for June 2024 1H Q5(e)":"";
  if(review)issues.push(id+": "+review);
- rows.push({id,board,qualification,tier,series,paper,question,topic:topic||"Unmapped",strands:stats?sourceTopic:categories.join("; "),skills,review,excelRow:i+1,marks,ao,spec,gradePercent,meanPct,ungradedPct:pct(cell(r,stats?33:27),stats?100:1),calculator:stats||paper==="2",sourceTopic});
+ rows.push({id,board,qualification,tier,series,paper,question,topic:topic||"Unmapped",strands:stats?sourceTopic:categories.join("; "),skills,review,excelRow:i+1,marks,ao,spec,gradePercent,meanPct,ungradedPct:pct(cell(r,stats?33:27),stats?100:1),calculator:stats||paper==="2",sourceTopic,sourceSkill,sourceSubtopic,assessmentObjectiveMarks,correction});
  const key=series+" "+paper;totals.set(key,(totals.get(key)||0)+marks);
  }
  for(const [key,total] of totals)if(total!==80)issues.push(key+": "+total+" marks (expected 80)");
