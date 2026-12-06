@@ -1,0 +1,2654 @@
+{
+  "target": "November 2025",
+  "classification": "Stored skill labels, split on semicolons, trimmed and lowercased; no canonical aliases or source-review overlays. Evaluate using identical normalization.",
+  "source": "90 original Edexcel GCSE Mathematics papers through June 2025",
+  "models": [
+    "baseline",
+    "recent",
+    "seasonal",
+    "paper-specific",
+    "combined"
+  ],
+  "forecasts": [
+    {
+      "tier": "Foundation",
+      "paper": 1,
+      "model": "baseline",
+      "trainingPapers": 15,
+      "rankings": [
+        {
+          "key": "apply four operations",
+          "score": 0.9333333333333333
+        },
+        {
+          "key": "factors and multiples",
+          "score": 0.9333333333333333
+        },
+        {
+          "key": "units and compound measures",
+          "score": 0.9333333333333333
+        },
+        {
+          "key": "graphs and coordinates",
+          "score": 0.8666666666666667
+        },
+        {
+          "key": "solving equations",
+          "score": 0.8666666666666667
+        },
+        {
+          "key": "angles",
+          "score": 0.8
+        },
+        {
+          "key": "formulae and substitution",
+          "score": 0.8
+        },
+        {
+          "key": "fractions",
+          "score": 0.8
+        },
+        {
+          "key": "percentages",
+          "score": 0.8
+        },
+        {
+          "key": "ratio and sharing",
+          "score": 0.8
+        },
+        {
+          "key": "algebraic manipulation",
+          "score": 0.7333333333333333
+        },
+        {
+          "key": "approximation and estimation",
+          "score": 0.7333333333333333
+        },
+        {
+          "key": "probability",
+          "score": 0.7333333333333333
+        },
+        {
+          "key": "statistical diagrams",
+          "score": 0.6666666666666666
+        },
+        {
+          "key": "direct and inverse proportion",
+          "score": 0.6
+        },
+        {
+          "key": "order numbers",
+          "score": 0.6
+        },
+        {
+          "key": "sequences",
+          "score": 0.5333333333333333
+        },
+        {
+          "key": "transformations",
+          "score": 0.5333333333333333
+        },
+        {
+          "key": "decimals",
+          "score": 0.4666666666666667
+        },
+        {
+          "key": "index notation",
+          "score": 0.4666666666666667
+        }
+      ]
+    },
+    {
+      "tier": "Foundation",
+      "paper": 1,
+      "model": "recent",
+      "trainingPapers": 15,
+      "rankings": [
+        {
+          "key": "units and compound measures",
+          "score": 0.969222255289654
+        },
+        {
+          "key": "apply four operations",
+          "score": 0.9511433756695883
+        },
+        {
+          "key": "graphs and coordinates",
+          "score": 0.8943446098630281
+        },
+        {
+          "key": "solving equations",
+          "score": 0.8907855448131634
+        },
+        {
+          "key": "angles",
+          "score": 0.8883053559929807
+        },
+        {
+          "key": "factors and multiples",
+          "score": 0.8881883483669736
+        },
+        {
+          "key": "ratio and sharing",
+          "score": 0.8146525985799098
+        },
+        {
+          "key": "statistical diagrams",
+          "score": 0.7719738887027621
+        },
+        {
+          "key": "algebraic manipulation",
+          "score": 0.7590207639903899
+        },
+        {
+          "key": "fractions",
+          "score": 0.7165367501406652
+        },
+        {
+          "key": "formulae and substitution",
+          "score": 0.6984578705205994
+        },
+        {
+          "key": "percentages",
+          "score": 0.6697594379933003
+        },
+        {
+          "key": "approximation and estimation",
+          "score": 0.6345409746143097
+        },
+        {
+          "key": "probability",
+          "score": 0.613873606816625
+        },
+        {
+          "key": "transformations",
+          "score": 0.5954806951706731
+        },
+        {
+          "key": "sequences",
+          "score": 0.5511311915390552
+        },
+        {
+          "key": "direct and inverse proportion",
+          "score": 0.5465070632142541
+        },
+        {
+          "key": "probabilities of an exhaustive set of outcomes",
+          "score": 0.5449085280128516
+        },
+        {
+          "key": "order numbers",
+          "score": 0.49978309201719395
+        },
+        {
+          "key": "index notation",
+          "score": 0.4662494441183866
+        }
+      ]
+    },
+    {
+      "tier": "Foundation",
+      "paper": 1,
+      "model": "seasonal",
+      "trainingPapers": 15,
+      "rankings": [
+        {
+          "key": "factors and multiples",
+          "score": 0.9565217391304348
+        },
+        {
+          "key": "apply four operations",
+          "score": 0.9130434782608695
+        },
+        {
+          "key": "graphs and coordinates",
+          "score": 0.9130434782608695
+        },
+        {
+          "key": "units and compound measures",
+          "score": 0.9130434782608695
+        },
+        {
+          "key": "solving equations",
+          "score": 0.8695652173913043
+        },
+        {
+          "key": "angles",
+          "score": 0.8260869565217391
+        },
+        {
+          "key": "formulae and substitution",
+          "score": 0.8260869565217391
+        },
+        {
+          "key": "fractions",
+          "score": 0.8260869565217391
+        },
+        {
+          "key": "percentages",
+          "score": 0.8260869565217391
+        },
+        {
+          "key": "algebraic manipulation",
+          "score": 0.782608695652174
+        },
+        {
+          "key": "approximation and estimation",
+          "score": 0.782608695652174
+        },
+        {
+          "key": "ratio and sharing",
+          "score": 0.7391304347826086
+        },
+        {
+          "key": "probability",
+          "score": 0.6956521739130435
+        },
+        {
+          "key": "statistical diagrams",
+          "score": 0.6521739130434783
+        },
+        {
+          "key": "direct and inverse proportion",
+          "score": 0.6086956521739131
+        },
+        {
+          "key": "order numbers",
+          "score": 0.5652173913043478
+        },
+        {
+          "key": "transformations",
+          "score": 0.5652173913043478
+        },
+        {
+          "key": "decimals",
+          "score": 0.5217391304347826
+        },
+        {
+          "key": "sequences",
+          "score": 0.5217391304347826
+        },
+        {
+          "key": "index notation",
+          "score": 0.4782608695652174
+        }
+      ]
+    },
+    {
+      "tier": "Foundation",
+      "paper": 1,
+      "model": "paper-specific",
+      "trainingPapers": 15,
+      "rankings": [
+        {
+          "key": "apply four operations",
+          "score": 0.9333333333333333
+        },
+        {
+          "key": "factors and multiples",
+          "score": 0.9333333333333333
+        },
+        {
+          "key": "units and compound measures",
+          "score": 0.9333333333333333
+        },
+        {
+          "key": "graphs and coordinates",
+          "score": 0.8666666666666667
+        },
+        {
+          "key": "solving equations",
+          "score": 0.8666666666666667
+        },
+        {
+          "key": "angles",
+          "score": 0.8
+        },
+        {
+          "key": "formulae and substitution",
+          "score": 0.8
+        },
+        {
+          "key": "fractions",
+          "score": 0.8
+        },
+        {
+          "key": "percentages",
+          "score": 0.8
+        },
+        {
+          "key": "ratio and sharing",
+          "score": 0.8
+        },
+        {
+          "key": "algebraic manipulation",
+          "score": 0.7333333333333333
+        },
+        {
+          "key": "approximation and estimation",
+          "score": 0.7333333333333333
+        },
+        {
+          "key": "probability",
+          "score": 0.7333333333333333
+        },
+        {
+          "key": "statistical diagrams",
+          "score": 0.6666666666666666
+        },
+        {
+          "key": "direct and inverse proportion",
+          "score": 0.6
+        },
+        {
+          "key": "order numbers",
+          "score": 0.6
+        },
+        {
+          "key": "sequences",
+          "score": 0.5333333333333333
+        },
+        {
+          "key": "transformations",
+          "score": 0.5333333333333333
+        },
+        {
+          "key": "decimals",
+          "score": 0.4666666666666667
+        },
+        {
+          "key": "index notation",
+          "score": 0.4666666666666667
+        }
+      ]
+    },
+    {
+      "tier": "Foundation",
+      "paper": 1,
+      "model": "combined",
+      "trainingPapers": 15,
+      "rankings": [
+        {
+          "key": "units and compound measures",
+          "score": 0.9590387848480205
+        },
+        {
+          "key": "apply four operations",
+          "score": 0.9349781239778521
+        },
+        {
+          "key": "graphs and coordinates",
+          "score": 0.9296931401553917
+        },
+        {
+          "key": "factors and multiples",
+          "score": 0.9255965444813921
+        },
+        {
+          "key": "solving equations",
+          "score": 0.9015208629043426
+        },
+        {
+          "key": "angles",
+          "score": 0.8847131903713507
+        },
+        {
+          "key": "algebraic manipulation",
+          "score": 0.8191632255533552
+        },
+        {
+          "key": "fractions",
+          "score": 0.7908928495366017
+        },
+        {
+          "key": "statistical diagrams",
+          "score": 0.7790162890864423
+        },
+        {
+          "key": "formulae and substitution",
+          "score": 0.7668321886664332
+        },
+        {
+          "key": "ratio and sharing",
+          "score": 0.7533264747343045
+        },
+        {
+          "key": "percentages",
+          "score": 0.7286382702900777
+        },
+        {
+          "key": "approximation and estimation",
+          "score": 0.7052026503418749
+        },
+        {
+          "key": "transformations",
+          "score": 0.6477978135880604
+        },
+        {
+          "key": "direct and inverse proportion",
+          "score": 0.6236592916759539
+        },
+        {
+          "key": "probability",
+          "score": 0.5798579695439015
+        },
+        {
+          "key": "decimals",
+          "score": 0.5688338699471687
+        },
+        {
+          "key": "probabilities of an exhaustive set of outcomes",
+          "score": 0.5611537466881361
+        },
+        {
+          "key": "sequences",
+          "score": 0.5383923775853038
+        },
+        {
+          "key": "averages and spread",
+          "score": 0.531201985978325
+        }
+      ]
+    },
+    {
+      "tier": "Foundation",
+      "paper": 2,
+      "model": "baseline",
+      "trainingPapers": 30,
+      "rankings": [
+        {
+          "key": "units and compound measures",
+          "score": 0.9666666666666667
+        },
+        {
+          "key": "percentages",
+          "score": 0.9333333333333333
+        },
+        {
+          "key": "factors and multiples",
+          "score": 0.9
+        },
+        {
+          "key": "graphs and coordinates",
+          "score": 0.9
+        },
+        {
+          "key": "solving equations",
+          "score": 0.8666666666666667
+        },
+        {
+          "key": "fractions",
+          "score": 0.8
+        },
+        {
+          "key": "angles",
+          "score": 0.7333333333333333
+        },
+        {
+          "key": "probability",
+          "score": 0.7333333333333333
+        },
+        {
+          "key": "ratio and sharing",
+          "score": 0.7333333333333333
+        },
+        {
+          "key": "algebraic manipulation",
+          "score": 0.7
+        },
+        {
+          "key": "apply four operations",
+          "score": 0.6666666666666666
+        },
+        {
+          "key": "area and perimeter",
+          "score": 0.6333333333333333
+        },
+        {
+          "key": "averages and spread",
+          "score": 0.6333333333333333
+        },
+        {
+          "key": "direct and inverse proportion",
+          "score": 0.6
+        },
+        {
+          "key": "powers and roots",
+          "score": 0.6
+        },
+        {
+          "key": "order numbers",
+          "score": 0.5666666666666667
+        },
+        {
+          "key": "sequences",
+          "score": 0.5666666666666667
+        },
+        {
+          "key": "transformations",
+          "score": 0.5666666666666667
+        },
+        {
+          "key": "formulae and substitution",
+          "score": 0.5333333333333333
+        },
+        {
+          "key": "volume and surface area",
+          "score": 0.5
+        }
+      ]
+    },
+    {
+      "tier": "Foundation",
+      "paper": 2,
+      "model": "recent",
+      "trainingPapers": 30,
+      "rankings": [
+        {
+          "key": "factors and multiples",
+          "score": 0.9450898027813309
+        },
+        {
+          "key": "units and compound measures",
+          "score": 0.9440941741834867
+        },
+        {
+          "key": "graphs and coordinates",
+          "score": 0.934958148848911
+        },
+        {
+          "key": "percentages",
+          "score": 0.8881883483669736
+        },
+        {
+          "key": "solving equations",
+          "score": 0.8551902443223053
+        },
+        {
+          "key": "fractions",
+          "score": 0.8476160810406871
+        },
+        {
+          "key": "angles",
+          "score": 0.7242448505861121
+        },
+        {
+          "key": "ratio and sharing",
+          "score": 0.7226200057207455
+        },
+        {
+          "key": "algebraic manipulation",
+          "score": 0.718269065204782
+        },
+        {
+          "key": "probability",
+          "score": 0.6901430683164035
+        },
+        {
+          "key": "averages and spread",
+          "score": 0.6678352151477996
+        },
+        {
+          "key": "apply four operations",
+          "score": 0.6613108301427439
+        },
+        {
+          "key": "order numbers",
+          "score": 0.6411413519683644
+        },
+        {
+          "key": "area and perimeter",
+          "score": 0.610209222214038
+        },
+        {
+          "key": "powers and roots",
+          "score": 0.5748321769338584
+        },
+        {
+          "key": "direct and inverse proportion",
+          "score": 0.5619951724932044
+        },
+        {
+          "key": "formulae and substitution",
+          "score": 0.5132086205132977
+        },
+        {
+          "key": "volume and surface area",
+          "score": 0.5117560971198059
+        },
+        {
+          "key": "decimals",
+          "score": 0.4789597408753256
+        },
+        {
+          "key": "transformations",
+          "score": 0.4781900364547015
+        }
+      ]
+    },
+    {
+      "tier": "Foundation",
+      "paper": 2,
+      "model": "seasonal",
+      "trainingPapers": 30,
+      "rankings": [
+        {
+          "key": "units and compound measures",
+          "score": 0.9782608695652174
+        },
+        {
+          "key": "percentages",
+          "score": 0.9565217391304348
+        },
+        {
+          "key": "graphs and coordinates",
+          "score": 0.9130434782608695
+        },
+        {
+          "key": "factors and multiples",
+          "score": 0.8913043478260869
+        },
+        {
+          "key": "solving equations",
+          "score": 0.8913043478260869
+        },
+        {
+          "key": "fractions",
+          "score": 0.8043478260869565
+        },
+        {
+          "key": "probability",
+          "score": 0.782608695652174
+        },
+        {
+          "key": "angles",
+          "score": 0.7391304347826086
+        },
+        {
+          "key": "ratio and sharing",
+          "score": 0.7391304347826086
+        },
+        {
+          "key": "algebraic manipulation",
+          "score": 0.717391304347826
+        },
+        {
+          "key": "apply four operations",
+          "score": 0.6956521739130435
+        },
+        {
+          "key": "area and perimeter",
+          "score": 0.6739130434782609
+        },
+        {
+          "key": "averages and spread",
+          "score": 0.6521739130434783
+        },
+        {
+          "key": "direct and inverse proportion",
+          "score": 0.6304347826086957
+        },
+        {
+          "key": "powers and roots",
+          "score": 0.6304347826086957
+        },
+        {
+          "key": "transformations",
+          "score": 0.6304347826086957
+        },
+        {
+          "key": "sequences",
+          "score": 0.5869565217391305
+        },
+        {
+          "key": "formulae and substitution",
+          "score": 0.5652173913043478
+        },
+        {
+          "key": "order numbers",
+          "score": 0.5652173913043478
+        },
+        {
+          "key": "decimals",
+          "score": 0.4782608695652174
+        }
+      ]
+    },
+    {
+      "tier": "Foundation",
+      "paper": 2,
+      "model": "paper-specific",
+      "trainingPapers": 30,
+      "rankings": [
+        {
+          "key": "units and compound measures",
+          "score": 0.9777777777777777
+        },
+        {
+          "key": "percentages",
+          "score": 0.9333333333333333
+        },
+        {
+          "key": "factors and multiples",
+          "score": 0.9111111111111111
+        },
+        {
+          "key": "graphs and coordinates",
+          "score": 0.9111111111111111
+        },
+        {
+          "key": "solving equations",
+          "score": 0.8666666666666667
+        },
+        {
+          "key": "fractions",
+          "score": 0.8
+        },
+        {
+          "key": "ratio and sharing",
+          "score": 0.7777777777777778
+        },
+        {
+          "key": "angles",
+          "score": 0.7333333333333333
+        },
+        {
+          "key": "algebraic manipulation",
+          "score": 0.7111111111111111
+        },
+        {
+          "key": "probability",
+          "score": 0.7111111111111111
+        },
+        {
+          "key": "area and perimeter",
+          "score": 0.6444444444444445
+        },
+        {
+          "key": "apply four operations",
+          "score": 0.6222222222222222
+        },
+        {
+          "key": "direct and inverse proportion",
+          "score": 0.6222222222222222
+        },
+        {
+          "key": "powers and roots",
+          "score": 0.6222222222222222
+        },
+        {
+          "key": "transformations",
+          "score": 0.6222222222222222
+        },
+        {
+          "key": "order numbers",
+          "score": 0.6
+        },
+        {
+          "key": "averages and spread",
+          "score": 0.5777777777777777
+        },
+        {
+          "key": "formulae and substitution",
+          "score": 0.5555555555555556
+        },
+        {
+          "key": "volume and surface area",
+          "score": 0.5333333333333333
+        },
+        {
+          "key": "sequences",
+          "score": 0.5111111111111111
+        }
+      ]
+    },
+    {
+      "tier": "Foundation",
+      "paper": 2,
+      "model": "combined",
+      "trainingPapers": 30,
+      "rankings": [
+        {
+          "key": "units and compound measures",
+          "score": 0.975198848160464
+        },
+        {
+          "key": "graphs and coordinates",
+          "score": 0.954890421377748
+        },
+        {
+          "key": "factors and multiples",
+          "score": 0.9389996047114367
+        },
+        {
+          "key": "percentages",
+          "score": 0.9255965444813922
+        },
+        {
+          "key": "solving equations",
+          "score": 0.8963190594652638
+        },
+        {
+          "key": "fractions",
+          "score": 0.8759451637144382
+        },
+        {
+          "key": "ratio and sharing",
+          "score": 0.7829948872941354
+        },
+        {
+          "key": "algebraic manipulation",
+          "score": 0.7645296414160055
+        },
+        {
+          "key": "angles",
+          "score": 0.7365554174287927
+        },
+        {
+          "key": "probability",
+          "score": 0.7351607891442539
+        },
+        {
+          "key": "area and perimeter",
+          "score": 0.698524025424562
+        },
+        {
+          "key": "averages and spread",
+          "score": 0.6674536061077913
+        },
+        {
+          "key": "order numbers",
+          "score": 0.6666281107806727
+        },
+        {
+          "key": "powers and roots",
+          "score": 0.6524932394529627
+        },
+        {
+          "key": "apply four operations",
+          "score": 0.6339769385576127
+        },
+        {
+          "key": "formulae and substitution",
+          "score": 0.6271500579465059
+        },
+        {
+          "key": "direct and inverse proportion",
+          "score": 0.6238020626413626
+        },
+        {
+          "key": "transformations",
+          "score": 0.5932258791762237
+        },
+        {
+          "key": "volume and surface area",
+          "score": 0.571960441958823
+        },
+        {
+          "key": "bidmas and inverse operations",
+          "score": 0.5666559264925153
+        }
+      ]
+    },
+    {
+      "tier": "Foundation",
+      "paper": 3,
+      "model": "baseline",
+      "trainingPapers": 30,
+      "rankings": [
+        {
+          "key": "units and compound measures",
+          "score": 0.9666666666666667
+        },
+        {
+          "key": "percentages",
+          "score": 0.9333333333333333
+        },
+        {
+          "key": "factors and multiples",
+          "score": 0.9
+        },
+        {
+          "key": "graphs and coordinates",
+          "score": 0.9
+        },
+        {
+          "key": "solving equations",
+          "score": 0.8666666666666667
+        },
+        {
+          "key": "fractions",
+          "score": 0.8
+        },
+        {
+          "key": "angles",
+          "score": 0.7333333333333333
+        },
+        {
+          "key": "probability",
+          "score": 0.7333333333333333
+        },
+        {
+          "key": "ratio and sharing",
+          "score": 0.7333333333333333
+        },
+        {
+          "key": "algebraic manipulation",
+          "score": 0.7
+        },
+        {
+          "key": "apply four operations",
+          "score": 0.6666666666666666
+        },
+        {
+          "key": "area and perimeter",
+          "score": 0.6333333333333333
+        },
+        {
+          "key": "averages and spread",
+          "score": 0.6333333333333333
+        },
+        {
+          "key": "direct and inverse proportion",
+          "score": 0.6
+        },
+        {
+          "key": "powers and roots",
+          "score": 0.6
+        },
+        {
+          "key": "order numbers",
+          "score": 0.5666666666666667
+        },
+        {
+          "key": "sequences",
+          "score": 0.5666666666666667
+        },
+        {
+          "key": "transformations",
+          "score": 0.5666666666666667
+        },
+        {
+          "key": "formulae and substitution",
+          "score": 0.5333333333333333
+        },
+        {
+          "key": "volume and surface area",
+          "score": 0.5
+        }
+      ]
+    },
+    {
+      "tier": "Foundation",
+      "paper": 3,
+      "model": "recent",
+      "trainingPapers": 30,
+      "rankings": [
+        {
+          "key": "factors and multiples",
+          "score": 0.9450898027813309
+        },
+        {
+          "key": "units and compound measures",
+          "score": 0.9440941741834867
+        },
+        {
+          "key": "graphs and coordinates",
+          "score": 0.934958148848911
+        },
+        {
+          "key": "percentages",
+          "score": 0.8881883483669736
+        },
+        {
+          "key": "solving equations",
+          "score": 0.8551902443223053
+        },
+        {
+          "key": "fractions",
+          "score": 0.8476160810406871
+        },
+        {
+          "key": "angles",
+          "score": 0.7242448505861121
+        },
+        {
+          "key": "ratio and sharing",
+          "score": 0.7226200057207455
+        },
+        {
+          "key": "algebraic manipulation",
+          "score": 0.718269065204782
+        },
+        {
+          "key": "probability",
+          "score": 0.6901430683164035
+        },
+        {
+          "key": "averages and spread",
+          "score": 0.6678352151477996
+        },
+        {
+          "key": "apply four operations",
+          "score": 0.6613108301427439
+        },
+        {
+          "key": "order numbers",
+          "score": 0.6411413519683644
+        },
+        {
+          "key": "area and perimeter",
+          "score": 0.610209222214038
+        },
+        {
+          "key": "powers and roots",
+          "score": 0.5748321769338584
+        },
+        {
+          "key": "direct and inverse proportion",
+          "score": 0.5619951724932044
+        },
+        {
+          "key": "formulae and substitution",
+          "score": 0.5132086205132977
+        },
+        {
+          "key": "volume and surface area",
+          "score": 0.5117560971198059
+        },
+        {
+          "key": "decimals",
+          "score": 0.4789597408753256
+        },
+        {
+          "key": "transformations",
+          "score": 0.4781900364547015
+        }
+      ]
+    },
+    {
+      "tier": "Foundation",
+      "paper": 3,
+      "model": "seasonal",
+      "trainingPapers": 30,
+      "rankings": [
+        {
+          "key": "units and compound measures",
+          "score": 0.9782608695652174
+        },
+        {
+          "key": "percentages",
+          "score": 0.9565217391304348
+        },
+        {
+          "key": "graphs and coordinates",
+          "score": 0.9130434782608695
+        },
+        {
+          "key": "factors and multiples",
+          "score": 0.8913043478260869
+        },
+        {
+          "key": "solving equations",
+          "score": 0.8913043478260869
+        },
+        {
+          "key": "fractions",
+          "score": 0.8043478260869565
+        },
+        {
+          "key": "probability",
+          "score": 0.782608695652174
+        },
+        {
+          "key": "angles",
+          "score": 0.7391304347826086
+        },
+        {
+          "key": "ratio and sharing",
+          "score": 0.7391304347826086
+        },
+        {
+          "key": "algebraic manipulation",
+          "score": 0.717391304347826
+        },
+        {
+          "key": "apply four operations",
+          "score": 0.6956521739130435
+        },
+        {
+          "key": "area and perimeter",
+          "score": 0.6739130434782609
+        },
+        {
+          "key": "averages and spread",
+          "score": 0.6521739130434783
+        },
+        {
+          "key": "direct and inverse proportion",
+          "score": 0.6304347826086957
+        },
+        {
+          "key": "powers and roots",
+          "score": 0.6304347826086957
+        },
+        {
+          "key": "transformations",
+          "score": 0.6304347826086957
+        },
+        {
+          "key": "sequences",
+          "score": 0.5869565217391305
+        },
+        {
+          "key": "formulae and substitution",
+          "score": 0.5652173913043478
+        },
+        {
+          "key": "order numbers",
+          "score": 0.5652173913043478
+        },
+        {
+          "key": "decimals",
+          "score": 0.4782608695652174
+        }
+      ]
+    },
+    {
+      "tier": "Foundation",
+      "paper": 3,
+      "model": "paper-specific",
+      "trainingPapers": 30,
+      "rankings": [
+        {
+          "key": "units and compound measures",
+          "score": 0.9555555555555556
+        },
+        {
+          "key": "percentages",
+          "score": 0.9333333333333333
+        },
+        {
+          "key": "factors and multiples",
+          "score": 0.8888888888888888
+        },
+        {
+          "key": "graphs and coordinates",
+          "score": 0.8888888888888888
+        },
+        {
+          "key": "solving equations",
+          "score": 0.8666666666666667
+        },
+        {
+          "key": "fractions",
+          "score": 0.8
+        },
+        {
+          "key": "probability",
+          "score": 0.7555555555555555
+        },
+        {
+          "key": "angles",
+          "score": 0.7333333333333333
+        },
+        {
+          "key": "apply four operations",
+          "score": 0.7111111111111111
+        },
+        {
+          "key": "algebraic manipulation",
+          "score": 0.6888888888888889
+        },
+        {
+          "key": "averages and spread",
+          "score": 0.6888888888888889
+        },
+        {
+          "key": "ratio and sharing",
+          "score": 0.6888888888888889
+        },
+        {
+          "key": "area and perimeter",
+          "score": 0.6222222222222222
+        },
+        {
+          "key": "sequences",
+          "score": 0.6222222222222222
+        },
+        {
+          "key": "direct and inverse proportion",
+          "score": 0.5777777777777777
+        },
+        {
+          "key": "powers and roots",
+          "score": 0.5777777777777777
+        },
+        {
+          "key": "order numbers",
+          "score": 0.5333333333333333
+        },
+        {
+          "key": "formulae and substitution",
+          "score": 0.5111111111111111
+        },
+        {
+          "key": "transformations",
+          "score": 0.5111111111111111
+        },
+        {
+          "key": "decimals",
+          "score": 0.4666666666666667
+        }
+      ]
+    },
+    {
+      "tier": "Foundation",
+      "paper": 3,
+      "model": "combined",
+      "trainingPapers": 30,
+      "rankings": [
+        {
+          "key": "units and compound measures",
+          "score": 0.950397696320928
+        },
+        {
+          "key": "graphs and coordinates",
+          "score": 0.94229178076657
+        },
+        {
+          "key": "factors and multiples",
+          "score": 0.9296071066221252
+        },
+        {
+          "key": "percentages",
+          "score": 0.9255965444813922
+        },
+        {
+          "key": "solving equations",
+          "score": 0.8904771943973383
+        },
+        {
+          "key": "fractions",
+          "score": 0.8544862979222995
+        },
+        {
+          "key": "probability",
+          "score": 0.7750476873231202
+        },
+        {
+          "key": "apply four operations",
+          "score": 0.7523570578492778
+        },
+        {
+          "key": "averages and spread",
+          "score": 0.7477586682779808
+        },
+        {
+          "key": "algebraic manipulation",
+          "score": 0.7301193697142108
+        },
+        {
+          "key": "ratio and sharing",
+          "score": 0.688873420044209
+        },
+        {
+          "key": "angles",
+          "score": 0.677417174864097
+        },
+        {
+          "key": "order numbers",
+          "score": 0.6384877132986688
+        },
+        {
+          "key": "area and perimeter",
+          "score": 0.6230949182228832
+        },
+        {
+          "key": "powers and roots",
+          "score": 0.602493335842106
+        },
+        {
+          "key": "sequences",
+          "score": 0.5563021057398979
+        },
+        {
+          "key": "direct and inverse proportion",
+          "score": 0.551727758745015
+        },
+        {
+          "key": "formulae and substitution",
+          "score": 0.5292825836921743
+        },
+        {
+          "key": "standard form",
+          "score": 0.5254047682673348
+        },
+        {
+          "key": "decimals",
+          "score": 0.482109412717509
+        }
+      ]
+    },
+    {
+      "tier": "Higher",
+      "paper": 1,
+      "model": "baseline",
+      "trainingPapers": 15,
+      "rankings": [
+        {
+          "key": "index notation",
+          "score": 0.8
+        },
+        {
+          "key": "calculate exactly with surds",
+          "score": 0.7333333333333333
+        },
+        {
+          "key": "independent and dependent combined events",
+          "score": 0.6
+        },
+        {
+          "key": "solve problems involving direct and inverse proportion",
+          "score": 0.6
+        },
+        {
+          "key": "solve two simultaneous equations",
+          "score": 0.6
+        },
+        {
+          "key": "formal function notation",
+          "score": 0.5333333333333333
+        },
+        {
+          "key": "inverse and composite functions",
+          "score": 0.5333333333333333
+        },
+        {
+          "key": "percentages and problems involving percentage change",
+          "score": 0.5333333333333333
+        },
+        {
+          "key": "primes, factors, multiples",
+          "score": 0.5333333333333333
+        },
+        {
+          "key": "use compound units",
+          "score": 0.5333333333333333
+        },
+        {
+          "key": "apply four operations",
+          "score": 0.4666666666666667
+        },
+        {
+          "key": "approximation and estimation",
+          "score": 0.4666666666666667
+        },
+        {
+          "key": "graphs and equations of lines",
+          "score": 0.4666666666666667
+        },
+        {
+          "key": "mathematical arguments and proofs",
+          "score": 0.4666666666666667
+        },
+        {
+          "key": "measures of central tendency (median, mean, mode and modal class)",
+          "score": 0.4666666666666667
+        },
+        {
+          "key": "ratio in real context",
+          "score": 0.4666666666666667
+        },
+        {
+          "key": "recurring decimals and their corresponding fractions",
+          "score": 0.4
+        },
+        {
+          "key": "surface area and volume of spheres, pyramids, cones and composite solids",
+          "score": 0.4
+        },
+        {
+          "key": "translate situations or procedures into algebraic expressions, formulae or equations",
+          "score": 0.4
+        },
+        {
+          "key": "box plots",
+          "score": 0.3333333333333333
+        }
+      ]
+    },
+    {
+      "tier": "Higher",
+      "paper": 1,
+      "model": "recent",
+      "trainingPapers": 15,
+      "rankings": [
+        {
+          "key": "index notation",
+          "score": 0.7228861826858052
+        },
+        {
+          "key": "calculate exactly with surds",
+          "score": 0.7180101230732107
+        },
+        {
+          "key": "independent and dependent combined events",
+          "score": 0.6140786694299906
+        },
+        {
+          "key": "use compound units",
+          "score": 0.5728974302062597
+        },
+        {
+          "key": "formal function notation",
+          "score": 0.5679156493389248
+        },
+        {
+          "key": "inverse and composite functions",
+          "score": 0.5679156493389248
+        },
+        {
+          "key": "solve two simultaneous equations",
+          "score": 0.5499911752171494
+        },
+        {
+          "key": "ratio in real context",
+          "score": 0.5365942643271931
+        },
+        {
+          "key": "primes, factors, multiples",
+          "score": 0.5071896314436003
+        },
+        {
+          "key": "apply four operations",
+          "score": 0.5060844455499545
+        },
+        {
+          "key": "solve problems involving direct and inverse proportion",
+          "score": 0.4965941762572386
+        },
+        {
+          "key": "recurring decimals and their corresponding fractions",
+          "score": 0.447883761921723
+        },
+        {
+          "key": "exterior and interior angles",
+          "score": 0.42316672582761106
+        },
+        {
+          "key": "graphs and equations of lines",
+          "score": 0.4216939580880789
+        },
+        {
+          "key": "percentages and problems involving percentage change",
+          "score": 0.41300569179987473
+        },
+        {
+          "key": "approximation and estimation",
+          "score": 0.41261348257076547
+        },
+        {
+          "key": "mathematical arguments and proofs",
+          "score": 0.3986517672621784
+        },
+        {
+          "key": "surface area and volume of spheres, pyramids, cones and composite solids",
+          "score": 0.3614638160359147
+        },
+        {
+          "key": "measures of central tendency (median, mean, mode and modal class)",
+          "score": 0.35031621049061895
+        },
+        {
+          "key": "circle theorems",
+          "score": 0.3481416600299803
+        }
+      ]
+    },
+    {
+      "tier": "Higher",
+      "paper": 1,
+      "model": "seasonal",
+      "trainingPapers": 15,
+      "rankings": [
+        {
+          "key": "index notation",
+          "score": 0.8260869565217391
+        },
+        {
+          "key": "calculate exactly with surds",
+          "score": 0.782608695652174
+        },
+        {
+          "key": "solve two simultaneous equations",
+          "score": 0.6086956521739131
+        },
+        {
+          "key": "formal function notation",
+          "score": 0.5652173913043478
+        },
+        {
+          "key": "independent and dependent combined events",
+          "score": 0.5652173913043478
+        },
+        {
+          "key": "inverse and composite functions",
+          "score": 0.5652173913043478
+        },
+        {
+          "key": "solve problems involving direct and inverse proportion",
+          "score": 0.5652173913043478
+        },
+        {
+          "key": "percentages and problems involving percentage change",
+          "score": 0.5217391304347826
+        },
+        {
+          "key": "primes, factors, multiples",
+          "score": 0.5217391304347826
+        },
+        {
+          "key": "use compound units",
+          "score": 0.5217391304347826
+        },
+        {
+          "key": "apply four operations",
+          "score": 0.4782608695652174
+        },
+        {
+          "key": "measures of central tendency (median, mean, mode and modal class)",
+          "score": 0.4782608695652174
+        },
+        {
+          "key": "approximation and estimation",
+          "score": 0.43478260869565216
+        },
+        {
+          "key": "graphs and equations of lines",
+          "score": 0.43478260869565216
+        },
+        {
+          "key": "translate situations or procedures into algebraic expressions, formulae or equations",
+          "score": 0.43478260869565216
+        },
+        {
+          "key": "box plots",
+          "score": 0.391304347826087
+        },
+        {
+          "key": "cumulative frequency graphs",
+          "score": 0.391304347826087
+        },
+        {
+          "key": "factorise expressions",
+          "score": 0.391304347826087
+        },
+        {
+          "key": "mathematical arguments and proofs",
+          "score": 0.391304347826087
+        },
+        {
+          "key": "recurring decimals and their corresponding fractions",
+          "score": 0.391304347826087
+        }
+      ]
+    },
+    {
+      "tier": "Higher",
+      "paper": 1,
+      "model": "paper-specific",
+      "trainingPapers": 15,
+      "rankings": [
+        {
+          "key": "index notation",
+          "score": 0.8
+        },
+        {
+          "key": "calculate exactly with surds",
+          "score": 0.7333333333333333
+        },
+        {
+          "key": "independent and dependent combined events",
+          "score": 0.6
+        },
+        {
+          "key": "solve problems involving direct and inverse proportion",
+          "score": 0.6
+        },
+        {
+          "key": "solve two simultaneous equations",
+          "score": 0.6
+        },
+        {
+          "key": "formal function notation",
+          "score": 0.5333333333333333
+        },
+        {
+          "key": "inverse and composite functions",
+          "score": 0.5333333333333333
+        },
+        {
+          "key": "percentages and problems involving percentage change",
+          "score": 0.5333333333333333
+        },
+        {
+          "key": "primes, factors, multiples",
+          "score": 0.5333333333333333
+        },
+        {
+          "key": "use compound units",
+          "score": 0.5333333333333333
+        },
+        {
+          "key": "apply four operations",
+          "score": 0.4666666666666667
+        },
+        {
+          "key": "approximation and estimation",
+          "score": 0.4666666666666667
+        },
+        {
+          "key": "graphs and equations of lines",
+          "score": 0.4666666666666667
+        },
+        {
+          "key": "mathematical arguments and proofs",
+          "score": 0.4666666666666667
+        },
+        {
+          "key": "measures of central tendency (median, mean, mode and modal class)",
+          "score": 0.4666666666666667
+        },
+        {
+          "key": "ratio in real context",
+          "score": 0.4666666666666667
+        },
+        {
+          "key": "recurring decimals and their corresponding fractions",
+          "score": 0.4
+        },
+        {
+          "key": "surface area and volume of spheres, pyramids, cones and composite solids",
+          "score": 0.4
+        },
+        {
+          "key": "translate situations or procedures into algebraic expressions, formulae or equations",
+          "score": 0.4
+        },
+        {
+          "key": "box plots",
+          "score": 0.3333333333333333
+        }
+      ]
+    },
+    {
+      "tier": "Higher",
+      "paper": 1,
+      "model": "combined",
+      "trainingPapers": 15,
+      "rankings": [
+        {
+          "key": "index notation",
+          "score": 0.7993431266775071
+        },
+        {
+          "key": "calculate exactly with surds",
+          "score": 0.7607459947414447
+        },
+        {
+          "key": "independent and dependent combined events",
+          "score": 0.5987317453573142
+        },
+        {
+          "key": "formal function notation",
+          "score": 0.579590440806423
+        },
+        {
+          "key": "inverse and composite functions",
+          "score": 0.579590440806423
+        },
+        {
+          "key": "apply four operations",
+          "score": 0.5762800345280706
+        },
+        {
+          "key": "use compound units",
+          "score": 0.563523090114462
+        },
+        {
+          "key": "solve two simultaneous equations",
+          "score": 0.5603107826018141
+        },
+        {
+          "key": "primes, factors, multiples",
+          "score": 0.4961912367355824
+        },
+        {
+          "key": "solve problems involving direct and inverse proportion",
+          "score": 0.4513063644295624
+        },
+        {
+          "key": "percentages and problems involving percentage change",
+          "score": 0.43380333457542875
+        },
+        {
+          "key": "approximation and estimation",
+          "score": 0.41793196085535705
+        },
+        {
+          "key": "translate situations or procedures into algebraic expressions, formulae or equations",
+          "score": 0.41620658325578036
+        },
+        {
+          "key": "sine and cosine rule",
+          "score": 0.4118679224957554
+        },
+        {
+          "key": "cumulative frequency graphs",
+          "score": 0.40926830402968173
+        },
+        {
+          "key": "factorise expressions",
+          "score": 0.40505858888309665
+        },
+        {
+          "key": "ratio in real context",
+          "score": 0.3980301511197915
+        },
+        {
+          "key": "compare lengths, areas and volumes using ratio notation",
+          "score": 0.397104407050717
+        },
+        {
+          "key": "graphs and equations of lines",
+          "score": 0.3943984627009696
+        },
+        {
+          "key": "box plots",
+          "score": 0.3859616296949189
+        }
+      ]
+    },
+    {
+      "tier": "Higher",
+      "paper": 2,
+      "model": "baseline",
+      "trainingPapers": 30,
+      "rankings": [
+        {
+          "key": "independent and dependent combined events",
+          "score": 0.5
+        },
+        {
+          "key": "use compound units",
+          "score": 0.5
+        },
+        {
+          "key": "growth and decay, compound interest",
+          "score": 0.4666666666666667
+        },
+        {
+          "key": "simplify and manipulate algebraic expressions and fractions",
+          "score": 0.4666666666666667
+        },
+        {
+          "key": "trigonometry",
+          "score": 0.4666666666666667
+        },
+        {
+          "key": "bounds",
+          "score": 0.43333333333333335
+        },
+        {
+          "key": "enumerate sets and combinations of sets systematically",
+          "score": 0.43333333333333335
+        },
+        {
+          "key": "inequality notation to specify error interval",
+          "score": 0.43333333333333335
+        },
+        {
+          "key": "limits of accuracy",
+          "score": 0.43333333333333335
+        },
+        {
+          "key": "percentages and problems involving percentage change",
+          "score": 0.43333333333333335
+        },
+        {
+          "key": "ratio in real context",
+          "score": 0.43333333333333335
+        },
+        {
+          "key": "rounding",
+          "score": 0.43333333333333335
+        },
+        {
+          "key": "two-way tables, venn diagrams and tree diagrams",
+          "score": 0.43333333333333335
+        },
+        {
+          "key": "circle theorems",
+          "score": 0.4
+        },
+        {
+          "key": "solve problems involving direct and inverse proportion",
+          "score": 0.4
+        },
+        {
+          "key": "standard form",
+          "score": 0.4
+        },
+        {
+          "key": "pythagoras",
+          "score": 0.36666666666666664
+        },
+        {
+          "key": "vectors",
+          "score": 0.36666666666666664
+        },
+        {
+          "key": "histograms with equal and unequal class intervals",
+          "score": 0.3333333333333333
+        },
+        {
+          "key": "listing strategies/product rule for counting",
+          "score": 0.3333333333333333
+        }
+      ]
+    },
+    {
+      "tier": "Higher",
+      "paper": 2,
+      "model": "recent",
+      "trainingPapers": 30,
+      "rankings": [
+        {
+          "key": "independent and dependent combined events",
+          "score": 0.46054069727275887
+        },
+        {
+          "key": "trigonometry",
+          "score": 0.4139707299213348
+        },
+        {
+          "key": "solve problems involving direct and inverse proportion",
+          "score": 0.4131601759493666
+        },
+        {
+          "key": "use compound units",
+          "score": 0.4001392406197139
+        },
+        {
+          "key": "ratio in real context",
+          "score": 0.3997569176233274
+        },
+        {
+          "key": "enumerate sets and combinations of sets systematically",
+          "score": 0.38988589655180755
+        },
+        {
+          "key": "two-way tables, venn diagrams and tree diagrams",
+          "score": 0.38988589655180755
+        },
+        {
+          "key": "percentages and problems involving percentage change",
+          "score": 0.38794679568992335
+        },
+        {
+          "key": "inequality notation to specify error interval",
+          "score": 0.3758948389132348
+        },
+        {
+          "key": "rounding",
+          "score": 0.3758948389132348
+        },
+        {
+          "key": "simplify and manipulate algebraic expressions and fractions",
+          "score": 0.37396021705075616
+        },
+        {
+          "key": "bounds",
+          "score": 0.3736572474255054
+        },
+        {
+          "key": "limits of accuracy",
+          "score": 0.3736572474255054
+        },
+        {
+          "key": "growth and decay, compound interest",
+          "score": 0.3612764130375827
+        },
+        {
+          "key": "standard form",
+          "score": 0.3596216819703192
+        },
+        {
+          "key": "vectors",
+          "score": 0.35067961060427
+        },
+        {
+          "key": "circle theorems",
+          "score": 0.3121017580048137
+        },
+        {
+          "key": "pythagoras",
+          "score": 0.3036979401371055
+        },
+        {
+          "key": "transformations",
+          "score": 0.3020482932573017
+        },
+        {
+          "key": "translations and reflections of a function",
+          "score": 0.30159587748013816
+        }
+      ]
+    },
+    {
+      "tier": "Higher",
+      "paper": 2,
+      "model": "seasonal",
+      "trainingPapers": 30,
+      "rankings": [
+        {
+          "key": "use compound units",
+          "score": 0.5217391304347826
+        },
+        {
+          "key": "growth and decay, compound interest",
+          "score": 0.5
+        },
+        {
+          "key": "independent and dependent combined events",
+          "score": 0.5
+        },
+        {
+          "key": "simplify and manipulate algebraic expressions and fractions",
+          "score": 0.5
+        },
+        {
+          "key": "trigonometry",
+          "score": 0.5
+        },
+        {
+          "key": "inequality notation to specify error interval",
+          "score": 0.4782608695652174
+        },
+        {
+          "key": "percentages and problems involving percentage change",
+          "score": 0.4782608695652174
+        },
+        {
+          "key": "ratio in real context",
+          "score": 0.4782608695652174
+        },
+        {
+          "key": "rounding",
+          "score": 0.4782608695652174
+        },
+        {
+          "key": "bounds",
+          "score": 0.45652173913043476
+        },
+        {
+          "key": "enumerate sets and combinations of sets systematically",
+          "score": 0.45652173913043476
+        },
+        {
+          "key": "limits of accuracy",
+          "score": 0.45652173913043476
+        },
+        {
+          "key": "standard form",
+          "score": 0.45652173913043476
+        },
+        {
+          "key": "two-way tables, venn diagrams and tree diagrams",
+          "score": 0.45652173913043476
+        },
+        {
+          "key": "circle theorems",
+          "score": 0.41304347826086957
+        },
+        {
+          "key": "solve problems involving direct and inverse proportion",
+          "score": 0.41304347826086957
+        },
+        {
+          "key": "listing strategies/product rule for counting",
+          "score": 0.391304347826087
+        },
+        {
+          "key": "measures of central tendency (median, mean, mode and modal class)",
+          "score": 0.391304347826087
+        },
+        {
+          "key": "vectors",
+          "score": 0.3695652173913043
+        },
+        {
+          "key": "histograms with equal and unequal class intervals",
+          "score": 0.34782608695652173
+        }
+      ]
+    },
+    {
+      "tier": "Higher",
+      "paper": 2,
+      "model": "paper-specific",
+      "trainingPapers": 30,
+      "rankings": [
+        {
+          "key": "independent and dependent combined events",
+          "score": 0.5555555555555556
+        },
+        {
+          "key": "growth and decay, compound interest",
+          "score": 0.5333333333333333
+        },
+        {
+          "key": "trigonometry",
+          "score": 0.4888888888888889
+        },
+        {
+          "key": "ratio in real context",
+          "score": 0.4666666666666667
+        },
+        {
+          "key": "inequality notation to specify error interval",
+          "score": 0.4444444444444444
+        },
+        {
+          "key": "percentages and problems involving percentage change",
+          "score": 0.4444444444444444
+        },
+        {
+          "key": "rounding",
+          "score": 0.4444444444444444
+        },
+        {
+          "key": "simplify and manipulate algebraic expressions and fractions",
+          "score": 0.4444444444444444
+        },
+        {
+          "key": "use compound units",
+          "score": 0.4444444444444444
+        },
+        {
+          "key": "bounds",
+          "score": 0.4222222222222222
+        },
+        {
+          "key": "circle theorems",
+          "score": 0.4222222222222222
+        },
+        {
+          "key": "enumerate sets and combinations of sets systematically",
+          "score": 0.4222222222222222
+        },
+        {
+          "key": "limits of accuracy",
+          "score": 0.4222222222222222
+        },
+        {
+          "key": "two-way tables, venn diagrams and tree diagrams",
+          "score": 0.4222222222222222
+        },
+        {
+          "key": "histograms with equal and unequal class intervals",
+          "score": 0.4
+        },
+        {
+          "key": "pythagoras",
+          "score": 0.4
+        },
+        {
+          "key": "solve problems involving direct and inverse proportion",
+          "score": 0.4
+        },
+        {
+          "key": "vectors",
+          "score": 0.37777777777777777
+        },
+        {
+          "key": "conditional probability",
+          "score": 0.35555555555555557
+        },
+        {
+          "key": "listing strategies/product rule for counting",
+          "score": 0.35555555555555557
+        }
+      ]
+    },
+    {
+      "tier": "Higher",
+      "paper": 2,
+      "model": "combined",
+      "trainingPapers": 30,
+      "rankings": [
+        {
+          "key": "independent and dependent combined events",
+          "score": 0.5252445647882462
+        },
+        {
+          "key": "trigonometry",
+          "score": 0.5025296098834845
+        },
+        {
+          "key": "percentages and problems involving percentage change",
+          "score": 0.492589678613922
+        },
+        {
+          "key": "enumerate sets and combinations of sets systematically",
+          "score": 0.4602825182808707
+        },
+        {
+          "key": "two-way tables, venn diagrams and tree diagrams",
+          "score": 0.4602825182808707
+        },
+        {
+          "key": "ratio in real context",
+          "score": 0.45056156891335364
+        },
+        {
+          "key": "solve problems involving direct and inverse proportion",
+          "score": 0.4478786190713054
+        },
+        {
+          "key": "growth and decay, compound interest",
+          "score": 0.44070046951477293
+        },
+        {
+          "key": "bounds",
+          "score": 0.43669999095267276
+        },
+        {
+          "key": "limits of accuracy",
+          "score": 0.43669999095267276
+        },
+        {
+          "key": "simplify and manipulate algebraic expressions and fractions",
+          "score": 0.434279685159648
+        },
+        {
+          "key": "inequality notation to specify error interval",
+          "score": 0.4048992817305657
+        },
+        {
+          "key": "rounding",
+          "score": 0.4048992817305657
+        },
+        {
+          "key": "histograms with equal and unequal class intervals",
+          "score": 0.39771804483767825
+        },
+        {
+          "key": "use compound units",
+          "score": 0.3908734967555306
+        },
+        {
+          "key": "standard form",
+          "score": 0.38469073295587425
+        },
+        {
+          "key": "listing strategies/product rule for counting",
+          "score": 0.37945412012004964
+        },
+        {
+          "key": "vectors",
+          "score": 0.3564767933596872
+        },
+        {
+          "key": "the nth term of a sequence",
+          "score": 0.33735090987690725
+        },
+        {
+          "key": "pythagoras",
+          "score": 0.3292719111335313
+        }
+      ]
+    },
+    {
+      "tier": "Higher",
+      "paper": 3,
+      "model": "baseline",
+      "trainingPapers": 30,
+      "rankings": [
+        {
+          "key": "independent and dependent combined events",
+          "score": 0.5
+        },
+        {
+          "key": "use compound units",
+          "score": 0.5
+        },
+        {
+          "key": "growth and decay, compound interest",
+          "score": 0.4666666666666667
+        },
+        {
+          "key": "simplify and manipulate algebraic expressions and fractions",
+          "score": 0.4666666666666667
+        },
+        {
+          "key": "trigonometry",
+          "score": 0.4666666666666667
+        },
+        {
+          "key": "bounds",
+          "score": 0.43333333333333335
+        },
+        {
+          "key": "enumerate sets and combinations of sets systematically",
+          "score": 0.43333333333333335
+        },
+        {
+          "key": "inequality notation to specify error interval",
+          "score": 0.43333333333333335
+        },
+        {
+          "key": "limits of accuracy",
+          "score": 0.43333333333333335
+        },
+        {
+          "key": "percentages and problems involving percentage change",
+          "score": 0.43333333333333335
+        },
+        {
+          "key": "ratio in real context",
+          "score": 0.43333333333333335
+        },
+        {
+          "key": "rounding",
+          "score": 0.43333333333333335
+        },
+        {
+          "key": "two-way tables, venn diagrams and tree diagrams",
+          "score": 0.43333333333333335
+        },
+        {
+          "key": "circle theorems",
+          "score": 0.4
+        },
+        {
+          "key": "solve problems involving direct and inverse proportion",
+          "score": 0.4
+        },
+        {
+          "key": "standard form",
+          "score": 0.4
+        },
+        {
+          "key": "pythagoras",
+          "score": 0.36666666666666664
+        },
+        {
+          "key": "vectors",
+          "score": 0.36666666666666664
+        },
+        {
+          "key": "histograms with equal and unequal class intervals",
+          "score": 0.3333333333333333
+        },
+        {
+          "key": "listing strategies/product rule for counting",
+          "score": 0.3333333333333333
+        }
+      ]
+    },
+    {
+      "tier": "Higher",
+      "paper": 3,
+      "model": "recent",
+      "trainingPapers": 30,
+      "rankings": [
+        {
+          "key": "independent and dependent combined events",
+          "score": 0.46054069727275887
+        },
+        {
+          "key": "trigonometry",
+          "score": 0.4139707299213348
+        },
+        {
+          "key": "solve problems involving direct and inverse proportion",
+          "score": 0.4131601759493666
+        },
+        {
+          "key": "use compound units",
+          "score": 0.4001392406197139
+        },
+        {
+          "key": "ratio in real context",
+          "score": 0.3997569176233274
+        },
+        {
+          "key": "enumerate sets and combinations of sets systematically",
+          "score": 0.38988589655180755
+        },
+        {
+          "key": "two-way tables, venn diagrams and tree diagrams",
+          "score": 0.38988589655180755
+        },
+        {
+          "key": "percentages and problems involving percentage change",
+          "score": 0.38794679568992335
+        },
+        {
+          "key": "inequality notation to specify error interval",
+          "score": 0.3758948389132348
+        },
+        {
+          "key": "rounding",
+          "score": 0.3758948389132348
+        },
+        {
+          "key": "simplify and manipulate algebraic expressions and fractions",
+          "score": 0.37396021705075616
+        },
+        {
+          "key": "bounds",
+          "score": 0.3736572474255054
+        },
+        {
+          "key": "limits of accuracy",
+          "score": 0.3736572474255054
+        },
+        {
+          "key": "growth and decay, compound interest",
+          "score": 0.3612764130375827
+        },
+        {
+          "key": "standard form",
+          "score": 0.3596216819703192
+        },
+        {
+          "key": "vectors",
+          "score": 0.35067961060427
+        },
+        {
+          "key": "circle theorems",
+          "score": 0.3121017580048137
+        },
+        {
+          "key": "pythagoras",
+          "score": 0.3036979401371055
+        },
+        {
+          "key": "transformations",
+          "score": 0.3020482932573017
+        },
+        {
+          "key": "translations and reflections of a function",
+          "score": 0.30159587748013816
+        }
+      ]
+    },
+    {
+      "tier": "Higher",
+      "paper": 3,
+      "model": "seasonal",
+      "trainingPapers": 30,
+      "rankings": [
+        {
+          "key": "use compound units",
+          "score": 0.5217391304347826
+        },
+        {
+          "key": "growth and decay, compound interest",
+          "score": 0.5
+        },
+        {
+          "key": "independent and dependent combined events",
+          "score": 0.5
+        },
+        {
+          "key": "simplify and manipulate algebraic expressions and fractions",
+          "score": 0.5
+        },
+        {
+          "key": "trigonometry",
+          "score": 0.5
+        },
+        {
+          "key": "inequality notation to specify error interval",
+          "score": 0.4782608695652174
+        },
+        {
+          "key": "percentages and problems involving percentage change",
+          "score": 0.4782608695652174
+        },
+        {
+          "key": "ratio in real context",
+          "score": 0.4782608695652174
+        },
+        {
+          "key": "rounding",
+          "score": 0.4782608695652174
+        },
+        {
+          "key": "bounds",
+          "score": 0.45652173913043476
+        },
+        {
+          "key": "enumerate sets and combinations of sets systematically",
+          "score": 0.45652173913043476
+        },
+        {
+          "key": "limits of accuracy",
+          "score": 0.45652173913043476
+        },
+        {
+          "key": "standard form",
+          "score": 0.45652173913043476
+        },
+        {
+          "key": "two-way tables, venn diagrams and tree diagrams",
+          "score": 0.45652173913043476
+        },
+        {
+          "key": "circle theorems",
+          "score": 0.41304347826086957
+        },
+        {
+          "key": "solve problems involving direct and inverse proportion",
+          "score": 0.41304347826086957
+        },
+        {
+          "key": "listing strategies/product rule for counting",
+          "score": 0.391304347826087
+        },
+        {
+          "key": "measures of central tendency (median, mean, mode and modal class)",
+          "score": 0.391304347826087
+        },
+        {
+          "key": "vectors",
+          "score": 0.3695652173913043
+        },
+        {
+          "key": "histograms with equal and unequal class intervals",
+          "score": 0.34782608695652173
+        }
+      ]
+    },
+    {
+      "tier": "Higher",
+      "paper": 3,
+      "model": "paper-specific",
+      "trainingPapers": 30,
+      "rankings": [
+        {
+          "key": "use compound units",
+          "score": 0.5555555555555556
+        },
+        {
+          "key": "simplify and manipulate algebraic expressions and fractions",
+          "score": 0.4888888888888889
+        },
+        {
+          "key": "bounds",
+          "score": 0.4444444444444444
+        },
+        {
+          "key": "enumerate sets and combinations of sets systematically",
+          "score": 0.4444444444444444
+        },
+        {
+          "key": "independent and dependent combined events",
+          "score": 0.4444444444444444
+        },
+        {
+          "key": "limits of accuracy",
+          "score": 0.4444444444444444
+        },
+        {
+          "key": "standard form",
+          "score": 0.4444444444444444
+        },
+        {
+          "key": "trigonometry",
+          "score": 0.4444444444444444
+        },
+        {
+          "key": "two-way tables, venn diagrams and tree diagrams",
+          "score": 0.4444444444444444
+        },
+        {
+          "key": "inequality notation to specify error interval",
+          "score": 0.4222222222222222
+        },
+        {
+          "key": "percentages and problems involving percentage change",
+          "score": 0.4222222222222222
+        },
+        {
+          "key": "rounding",
+          "score": 0.4222222222222222
+        },
+        {
+          "key": "growth and decay, compound interest",
+          "score": 0.4
+        },
+        {
+          "key": "ratio in real context",
+          "score": 0.4
+        },
+        {
+          "key": "solve problems involving direct and inverse proportion",
+          "score": 0.4
+        },
+        {
+          "key": "circle theorems",
+          "score": 0.37777777777777777
+        },
+        {
+          "key": "measures of central tendency (median, mean, mode and modal class)",
+          "score": 0.37777777777777777
+        },
+        {
+          "key": "sine and cosine rule",
+          "score": 0.35555555555555557
+        },
+        {
+          "key": "vectors",
+          "score": 0.35555555555555557
+        },
+        {
+          "key": "pythagoras",
+          "score": 0.3333333333333333
+        }
+      ]
+    },
+    {
+      "tier": "Higher",
+      "paper": 3,
+      "model": "combined",
+      "trainingPapers": 30,
+      "rankings": [
+        {
+          "key": "standard form",
+          "score": 0.5157295727113378
+        },
+        {
+          "key": "use compound units",
+          "score": 0.4967052985300683
+        },
+        {
+          "key": "trigonometry",
+          "score": 0.4648989393962608
+        },
+        {
+          "key": "inequality notation to specify error interval",
+          "score": 0.4515115391367096
+        },
+        {
+          "key": "rounding",
+          "score": 0.4515115391367096
+        },
+        {
+          "key": "enumerate sets and combinations of sets systematically",
+          "score": 0.4503864728907923
+        },
+        {
+          "key": "two-way tables, venn diagrams and tree diagrams",
+          "score": 0.4503864728907923
+        },
+        {
+          "key": "ratio in real context",
+          "score": 0.44183174471702963
+        },
+        {
+          "key": "simplify and manipulate algebraic expressions and fractions",
+          "score": 0.4304885310997139
+        },
+        {
+          "key": "solve problems involving direct and inverse proportion",
+          "score": 0.4294821281846581
+        },
+        {
+          "key": "independent and dependent combined events",
+          "score": 0.42784897116742304
+        },
+        {
+          "key": "percentages and problems involving percentage change",
+          "score": 0.41549861899645074
+        },
+        {
+          "key": "bounds",
+          "score": 0.39515407373590833
+        },
+        {
+          "key": "limits of accuracy",
+          "score": 0.39515407373590833
+        },
+        {
+          "key": "growth and decay, compound interest",
+          "score": 0.3668711069413809
+        },
+        {
+          "key": "measures of central tendency (median, mean, mode and modal class)",
+          "score": 0.3659529094600349
+        },
+        {
+          "key": "translations and reflections of a function",
+          "score": 0.36464988733350173
+        },
+        {
+          "key": "rearrange formulae to change the subject",
+          "score": 0.3626257253211382
+        },
+        {
+          "key": "circle theorems",
+          "score": 0.3526185421122794
+        },
+        {
+          "key": "vectors",
+          "score": 0.34239395752631435
+        }
+      ]
+    }
+  ]
+}
