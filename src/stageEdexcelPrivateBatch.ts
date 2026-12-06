@@ -37,7 +37,9 @@ export async function stageEdexcelPrivateBatch(plan:PrivateStagePlan,files:Map<s
  if(!storedClaim)throw Error("Private claim was not verified; resume the same batch.");
  let parsed:{version?:number;slug?:string;fingerprint?:string;owner?:string};
  try{parsed=JSON.parse(decode.decode(storedClaim));}catch{throw Error("Conflicting private claim requires owner reconciliation.");}
- if(parsed.version!==1||parsed.slug!==plan.slug||parsed.fingerprint!==plan.fingerprint||parsed.owner!==owner)
+ // The claim records the original uploader. A later approved owner may resume
+ // the same immutable, content-addressed batch after checking every file hash.
+ if(parsed.version!==1||parsed.slug!==plan.slug||parsed.fingerprint!==plan.fingerprint||!uuid.test(parsed.owner??""))
   throw Error("Conflicting private claim; no files were overwritten.");
  for(let i=0;i<plan.files.length;i++){
   await authorise();

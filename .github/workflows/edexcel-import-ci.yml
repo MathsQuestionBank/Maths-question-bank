@@ -1,0 +1,24 @@
+name: Edexcel import CI
+
+on:
+  push:
+    branches:
+      - codex/edexcel-2025-2026-import
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  node22-linux:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

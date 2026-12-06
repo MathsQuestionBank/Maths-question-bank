@@ -20,6 +20,9 @@ describe("private Edexcel stage preparation",()=>{
   expect(f.putCount()).toBe(2);
   await stageEdexcelPrivateBatch(f.plan,f.files,f.port);
   expect(f.putCount()).toBe(2);
+ f.port.owner=async()=> "22222222-2222-2222-2222-222222222222";
+ await stageEdexcelPrivateBatch(f.plan,f.files,f.port);
+ expect(f.putCount()).toBe(2);
  });
  it("rejects a conflicting remote image and a changed local source",async()=>{
   const f=await fixture();
