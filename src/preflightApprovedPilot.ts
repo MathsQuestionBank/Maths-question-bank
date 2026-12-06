@@ -2,8 +2,8 @@ import {supabase} from "./supabase";
 import {digest,validateQualificationPilot} from "./qualificationPilotIntake";
 import {prepareApprovedPilotPublication} from "./prepareApprovedPilotPublication";
 
-/** Read-only database preflight. The live publication button remains disabled.
- * Never infer an approval from a ZIP or from an automated QA report. */
+/** Read-only publication preflight. Never infer an approval from a ZIP or
+ * from an automated QA report. */
 export async function preflightApprovedPilot(file:File){
  const {data:{user},error:authError}=await supabase.auth.getUser();
  const {data:owner,error:roleError}=await supabase.rpc("is_approved_owner");

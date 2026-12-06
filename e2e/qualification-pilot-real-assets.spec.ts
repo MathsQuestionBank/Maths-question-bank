@@ -57,9 +57,11 @@ test('real Statistics and Further Maths images remain separate and print as comp
  await pilotImporter.locator('input[type="file"]').setInputFiles(archivePath!);
  await pilotImporter.getByRole('button',{name:'Validate pilot ZIP'}).click();
  await expect(pilotImporter.getByRole('button',{name:'Approve all 66 audited groups'})).toBeVisible();
+ await expect(pilotImporter.getByRole('button',{name:'Publish four approved pilot papers'})).toBeDisabled();
  page.once('dialog',dialog=>dialog.accept());
  await pilotImporter.getByRole('button',{name:'Approve all 66 audited groups'}).click();
  await expect(pilotImporter).toContainText('66 of 66 complete question groups approved');
+ await expect(pilotImporter.getByRole('button',{name:'Publish four approved pilot papers'})).toBeDisabled();
  await page.goto('/statistics');
  await expect(page.locator('.v62-result-card')).toHaveCount(chosen[0].group.parts.length);
  await page.locator('.v62-result-card').first().getByRole('button',{name:/Add/}).click();
