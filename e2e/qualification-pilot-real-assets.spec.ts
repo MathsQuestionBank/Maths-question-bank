@@ -25,6 +25,7 @@ test('real Statistics and Further Maths images remain separate and print as comp
   metadata:{id:part.source_id,calculator:part.calculator,tags:part.tags,grade_performance:part.grade_performance,mean_pct:part.mean_pct,crop_review:{question:'approved',mark:'approved'}}
  })));
  await page.addInitScript(({user,token})=>localStorage.setItem('sb-ljisttslifnyrbuybfud-auth-token',JSON.stringify({user,access_token:token,refresh_token:'fixture',expires_at:4102444800,expires_in:999999999,token_type:'bearer'})),{user,token:token()});
+ const qualificationReads:string[]=[];
  await page.route('https://ljisttslifnyrbuybfud.supabase.co/**',async route=>{
   const url=new URL(route.request().url());
   const reply=(body:unknown)=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
@@ -35,6 +36,7 @@ test('real Statistics and Further Maths images remain separate and print as comp
   if(url.pathname.endsWith('/review-progress.json'))return route.fulfill({status:404,body:'No saved review'});
   if(url.pathname.startsWith('/rest/v1/questions')){
    const selected=url.searchParams.get('exam_papers.qualification')?.replace(/^eq\./,'');
+   if(selected)qualificationReads.push(selected);
    return reply(selected?rows.filter(r=>r.exam_papers.qualification===selected):[]);
   }
   if(url.pathname.includes('/storage/v1/object/sign/')){
@@ -72,6 +74,8 @@ test('real Statistics and Further Maths images remain separate and print as comp
  await page.locator('.v62-result-card').first().getByRole('button',{name:/Add/}).click();
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'KS4 Assessment Builder'}).click();
  await expect(page.locator('.paper-question')).toHaveCount(2);
+ expect(qualificationReads.filter(q=>q==='GCSE Statistics')).toHaveLength(1);
+ expect(qualificationReads.filter(q=>q==='Level 2 Further Mathematics')).toHaveLength(1);
  await expect(page.getByRole('heading',{name:'Assessment preview'})).toBeVisible();
  await expect(page.locator('#assessment-preview')).toContainText('Total marks: 18');
  await expect(page.locator('.paper-question').first()).toContainText('1ST0/June 2025/1H/8c');
