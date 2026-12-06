@@ -65,7 +65,7 @@ test("empty-basket comparison previews whole questions, pages beyond three and a
  await panel.getByRole("combobox",{name:"Similar questions target student grade",exact:true}).selectOption("6");
  await expect(panel).toContainText("Showing 3 of 7 ranked whole questions");
  const source=panel.getByRole("region",{name:"Original complete question",exact:true});await expect(source).toContainText("5 marks");await expect(source).toContainText("2 mapped parts");await expect(source).toContainText("72% average available marks");
- await source.getByText("Preview original question and mark scheme",{exact:true}).click();await expect(source.locator("img")).toHaveCount(1);
+ await expect(source.locator(".targeted-preview")).toHaveAttribute("open","");await expect(source.locator("img")).toHaveCount(1);
  await source.getByRole("button",{name:"Mark scheme image",exact:true}).click();await expect(source.locator("img")).toHaveCount(2);expect(decodeURIComponent(new URL((await source.locator("img").first().getAttribute("src"))!).searchParams.get("asset")!)).toBe("marks/oa.svg");expect(decodeURIComponent(new URL((await source.locator("img").last().getAttribute("src"))!).searchParams.get("asset")!)).toBe("marks/ob.svg");
  await source.getByRole("button",{name:"Enlarge preview",exact:true}).click();const enlarged=page.getByRole("dialog",{name:"Enlarged replacement preview",exact:true});await expect(enlarged.locator("img")).toHaveCount(2);await page.keyboard.press("Escape");await expect(enlarged).toBeHidden();await expect(panel).toBeVisible();
  await source.getByText("Preview original question and mark scheme",{exact:true}).click();
@@ -150,4 +150,32 @@ test("bank preview loads individual private images while bulk signing is pending
   await preview.getByRole("button",{name:"Mark scheme",exact:true}).click();
   await expect.poll(()=>state.requested.has("marks/oa.svg")).toBe(true);
  }finally{state.release()}
+});
+
+test("split comparison defaults to similar difficulty and shadow placeholder preserves source and basket",async({page})=>{
+ const state=await fixture(page);await open(page,state.original);const panel=dialog(page);
+ const level=panel.getByRole("combobox",{name:"Practice level",exact:true});
+ const source=panel.getByRole("region",{name:"Original complete question",exact:true});
+ await expect(level).toHaveValue("same");
+ await expect(source.locator(".targeted-preview")).toHaveAttribute("open","");
+ await panel.getByRole("combobox",{name:"Similar questions target student grade",exact:true}).selectOption("6");
+ await expect(panel.locator(".targeted-suggestion")).toHaveCount(3);
+ const original=await source.innerText();
+ await level.selectOption("shadow");
+ await expect(panel.getByRole("region",{name:"Shadow questions coming soon"})).toContainText("Official shadow papers are currently being added");
+ await expect(panel.locator(".targeted-suggestion")).toHaveCount(0);
+ await expect(source).toHaveText(original);
+ await expect(panel).toContainText("Worksheet basket: 0 questions");
+ await panel.getByRole("button",{name:"Browse similar difficulty instead"}).click();
+ await expect(level).toHaveValue("same");
+ await expect(panel.locator(".targeted-suggestion")).toHaveCount(3);
+ await page.setViewportSize({width:1280,height:900});
+ const left=await source.boundingBox(),right=await panel.locator(".similar-alternatives-pane").boundingBox();
+ expect(left!.x+left!.width).toBeLessThanOrEqual(right!.x);
+ expect(Math.abs(left!.y-right!.y)).toBeLessThan(5);
+ await page.setViewportSize({width:390,height:844});
+ const mobileLeft=await source.boundingBox(),mobileRight=await panel.locator(".similar-alternatives-pane").boundingBox();
+ expect(mobileLeft!.y+mobileLeft!.height).toBeLessThanOrEqual(mobileRight!.y);
+ expect(await panel.evaluate(node=>node.scrollWidth<=node.clientWidth)).toBe(true);
+ expect(state.writes).toEqual([]);
 });
