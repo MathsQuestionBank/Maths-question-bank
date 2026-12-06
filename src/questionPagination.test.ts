@@ -5,28 +5,32 @@ import {loadBankQuestions} from "./questionData";
 beforeEach(()=>{range.mockReset();query.select.mockReturnValue(query);query.eq.mockReturnValue(query);query.in.mockReturnValue(query);query.is.mockReturnValue(query);query.order.mockReturnValue(query);});
 it("loads older rows beyond the first thousand without altering review status",async()=>{
  const row=(id:number)=>({id:String(id),metadata:{image_status:"not_uploaded",crop_review:{mark:"approved"}},question_storage_path:"q",mark_scheme_storage_path:"m"});
- range.mockResolvedValueOnce({data:[]}).mockResolvedValueOnce({data:Array.from({length:1000},(_,i)=>row(i))}).mockResolvedValueOnce({data:[row(1000)]});
+ range.mockResolvedValueOnce({data:[]}).mockResolvedValueOnce({data:[]}).mockResolvedValueOnce({data:Array.from({length:1000},(_,i)=>row(i))}).mockResolvedValueOnce({data:[row(1000)]});
  const result=await loadBankQuestions();
  expect(query.eq).toHaveBeenCalledWith("exam_papers.qualification","GCSE Mathematics");
  expect(query.is).toHaveBeenCalledWith("paper_id",null);
- expect(range.mock.calls).toEqual([[0,999],[0,999],[1000,1999]]);
+ expect(range.mock.calls).toEqual([[0,999],[0,999],[0,999],[1000,1999]]);
  expect(result).toHaveLength(1001);expect(result[1000]).toMatchObject({id:"1000",imagePending:false,cropReview:{question:"unreviewed",mark:"approved"}});
 });
 
-it("publishes the first page before completing a 5001-record catalogue",async()=>{
- const row=(id:number)=>({id:String(id),paper_id:"p",exam_papers:{qualification:"GCSE Mathematics"},metadata:{},question_storage_path:"q",mark_scheme_storage_path:"m"});
+it("publishes a 100-record scoped maths page before completing a 5001-record catalogue",async()=>{
+ const paper={id:"p",qualification:"GCSE Mathematics",exam_board:"Edexcel",series:"June 2025",paper_code:"1H",tier:"Higher"};
+ const row=(id:number)=>({id:String(id),paper_id:"p",metadata:{},question_storage_path:"q",mark_scheme_storage_path:"m"});
  let release!:()=>void;
  const gate=new Promise<void>(resolve=>{release=resolve});
- range.mockImplementation(async(offset:number)=>{
+ range.mockResolvedValueOnce({data:[paper]}).mockImplementation(async(offset:number,end:number)=>{
   if(offset>0)await gate;
-  return {data:Array.from({length:Math.max(0,Math.min(1000,5001-offset))},(_,i)=>row(offset+i))};
+  // The final offset-zero request is the legacy null-paper query.
+  if(offset===0&&end===999)return {data:[]};
+  return {data:Array.from({length:Math.max(0,Math.min(end-offset+1,5001-offset))},(_,i)=>row(offset+i))};
  });
  const first=vi.fn();
  const pending=loadBankQuestions(undefined,900,first);
  try{
   await vi.waitFor(()=>expect(first).toHaveBeenCalledTimes(1));
-  expect(first.mock.calls[0][0]).toHaveLength(1000);
-  expect(range.mock.calls).toEqual([[0,999],[1000,1999],[2000,2999]]);
+  expect(first.mock.calls[0][0]).toHaveLength(100);
+  expect(range.mock.calls).toEqual([[0,999],[0,99],[100,1099],[1100,2099]]);
+  expect(query.in).toHaveBeenCalledWith("paper_id",["p"]);
  }finally{release()}
  const result=await pending;
  expect(result).toHaveLength(5001);
@@ -37,7 +41,7 @@ it("routes published shadow assets through the broker after progressive loading"
  range.mockReset();sign.mockReset();invoke.mockReset();
  const original={id:"11111111-1111-4111-8111-111111111111",metadata:{},question_storage_path:"questions/original.svg",mark_scheme_storage_path:"marks/original.svg"};
  const published={id:"22222222-2222-4222-8222-222222222222",metadata:{},shadow_paper_id:"33333333-3333-4333-8333-333333333333",shadow_publication_state:"published",question_storage_path:"shadow-paper-intake/question.svg",mark_scheme_storage_path:"shadow-paper-intake/mark.svg"};
- range.mockResolvedValue({data:[original,published]});
+ range.mockResolvedValueOnce({data:[]}).mockResolvedValue({data:[original,published]});
  sign.mockResolvedValue({data:[{path:"questions/original.svg",signedUrl:"original-question"},{path:"marks/original.svg",signedUrl:"original-mark"}]});
  invoke.mockResolvedValue({data:{assets:[{path:published.question_storage_path,signedUrl:"published-question"},{path:published.mark_scheme_storage_path,signedUrl:"published-mark"}]}});
  const callback=vi.fn();
