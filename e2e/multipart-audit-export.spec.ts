@@ -11,7 +11,7 @@ const token=()=>{const enc=(v:object)=>Buffer.from(JSON.stringify(v)).toString("
 function image(){const canvas=createCanvas(900,1100),c=canvas.getContext("2d");c.fillStyle="white";c.fillRect(0,0,900,1100);c.fillStyle="black";c.font="26px sans-serif";c.fillText("SYNTHETIC AUDIT EXPORT FIXTURE ONLY",30,70);c.fillText("(a) Example part   (b) Example part",30,130);return canvas.toBuffer("image/png")}
 function fixtureParts(){return [14,17,20].flatMap(n=>["a","b"].map((suffix,i)=>({id:`fixture-${n}${suffix}`,paper_id:paper.id,question_number:`Q${n}${suffix}`,marks:i?3:2,topic:"Algebra",skill:"Fixture only",assessment_objective:"AO1",question_storage_path:n===20&&i?null:`private-publisher/questions/${n}.png`,mark_scheme_storage_path:`private-publisher/marks/${n}${n===17?suffix:""}.png`,exam_papers:paper,metadata:{id:`FIXTURE-NOV2022-3H-Q${n}${suffix}`,image_crops:{question:{top:1,right:2,bottom:3,left:4}},crop_review:{question:"approved",mark:"unreviewed"},privateExtra:"NOT_FOR_MANIFEST",questionUrl:"https://expired.example/?token=NEVER_EXPORT"}})))}
 async function setup(page:Page,options:{owner?:boolean;approved?:boolean;signedIn?:boolean;failDownloads?:boolean;holdDownload?:boolean;rejectDownloadOwner?:boolean}={}){
- const rows=fixtureParts(),png=image();let owner=options.owner!==false,writes=0,downloads=0,paperReads=0,roleChecks=0,downloadsStarted=false;
+ const rows=fixtureParts(),png=image();let owner=options.owner!==false,writes=0,downloads=0,cataloguePaperReads=0,exportPaperReads=0,exportPartReads=0,roleChecks=0,downloadsStarted=false;
  const fetched:string[]=[];let release:()=>void=()=>{};const gate=new Promise<void>(resolve=>release=resolve);
  if(options.signedIn!==false)await page.addInitScript(({user,token})=>localStorage.setItem("sb-ljisttslifnyrbuybfud-auth-token",JSON.stringify({user,access_token:token,refresh_token:"fixture",expires_at:4102444800,expires_in:999999999,token_type:"bearer"})),{user,token:token()});
  await page.route(`${host}/**`,async route=>{
@@ -23,9 +23,21 @@ async function setup(page:Page,options:{owner?:boolean;approved?:boolean;signedI
   if(path==="/rest/v1/profiles")return reply([{role:options.owner===false?"member":"owner",approved:options.approved!==false}]);
   if(path==="/rest/v1/rpc/is_approved_owner"){roleChecks++;return reply(owner)}
   if(path==="/rest/v1/exam_papers"){
-   paperReads++;const filtered=[paper,foundation].filter(p=>!url.searchParams.get("id")||url.searchParams.get("id")===`eq.${p.id}`);return reply(req.headers().accept?.includes("object+json")?filtered[0]:filtered);
+   // The bank loads its own paper catalogue before the Account panel opens.
+   // Only exempt that exact request shape; count any other paper lookup as an export read.
+   const query=url.searchParams;
+   const catalogue=req.method()==="GET"
+    &&query.get("select")==="id,exam_board,qualification,series,paper_code,tier"
+    &&query.get("qualification")==="eq.GCSE Mathematics"&&query.get("order")==="id.asc"
+    &&[...query.keys()].every(key=>["select","qualification","order","offset","limit"].includes(key));
+   if(catalogue)cataloguePaperReads++;else exportPaperReads++;
+   const filtered=[paper,foundation].filter(p=>!url.searchParams.get("id")||url.searchParams.get("id")===`eq.${p.id}`);return reply(req.headers().accept?.includes("object+json")?filtered[0]:filtered);
   }
-  if(path==="/rest/v1/questions")return reply(url.searchParams.get("paper_id")==='eq.'+foundation.id?[]:rows);
+  if(path==="/rest/v1/questions"){
+   // Only the export asks for non-shadow parts of one selected paper.
+   if(url.searchParams.has("shadow_paper_id")||url.searchParams.has("shadow_of_question_id"))exportPartReads++;
+   return reply(url.searchParams.get("paper_id")==='eq.'+foundation.id?[]:rows);
+  }
   if(path.includes("/storage/v1/object/sign/"))return reply([]); // Expired/unavailable previews are irrelevant to export.
   if(path.startsWith("/storage/v1/object/exam-materials-private/")){
    downloads++;downloadsStarted=true;fetched.push(path);expect(req.headers().authorization).toContain("Bearer ");
@@ -38,11 +50,15 @@ async function setup(page:Page,options:{owner?:boolean;approved?:boolean;signedI
  });
  await page.goto("/");
  const open=async()=>{await expect(page.getByLabel("Search questions, topics or skills",{exact:true})).toBeVisible();await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"Account",exact:true}).click();await page.getByRole("button",{name:"Export multipart audit images",exact:true}).click();await expect(page.getByRole("combobox",{name:"Examination paper",exact:true})).toBeEnabled();await page.getByRole("combobox",{name:"Examination paper",exact:true}).selectOption(paper.id);await expect(page.locator('.multipart-audit-export[aria-busy="false"]')).toBeVisible()};
- return {rows,png,open,release,started:()=>downloadsStarted,revoke:()=>{owner=false},counts:()=>({writes,downloads,paperReads,roleChecks}),fetched};
+ return {rows,png,open,release,started:()=>downloadsStarted,revoke:()=>{owner=false},counts:()=>({writes,downloads,cataloguePaperReads,exportPaperReads,exportPartReads,roleChecks}),fetched};
 }
 
 test("owner exports a complete original-byte multipart ZIP with a correct private manifest",async({page},testInfo)=>{
- const state=await setup(page);await state.open();const panel=page.locator(".multipart-audit-export");expect(state.counts().downloads).toBe(0);
+ const state=await setup(page);await state.open();const panel=page.locator(".multipart-audit-export");
+ expect(state.counts().cataloguePaperReads).toBeGreaterThan(0);
+ expect(state.counts().exportPaperReads).toBeGreaterThan(0);
+ expect(state.counts().exportPartReads).toBeGreaterThan(0);
+ expect(state.counts().downloads).toBe(0);
  await expect(panel.getByRole("checkbox")).toHaveCount(3);await expect(panel.getByRole("checkbox").nth(2)).toBeDisabled();await panel.getByRole("checkbox").first().check();await panel.getByRole("checkbox").nth(1).check();await expect(panel).toContainText("2 / 10 questions selected · 10 marks · 4 parts");
  const screenshot=testInfo.outputPath(`${testInfo.project.name}-multipart-audit-selection.png`);await panel.screenshot({path:screenshot});await testInfo.attach("owner audit selection — synthetic records",{path:screenshot,contentType:"image/png"});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  const downloaded=page.waitForEvent("download");await panel.getByRole("button",{name:"Download audit ZIP",exact:true}).click();const file=await downloaded;
@@ -59,19 +75,19 @@ test("owner exports a complete original-byte multipart ZIP with a correct privat
 });
 
 test("approved teachers cannot open the owner export, even with forged owner user_metadata",async({page})=>{
- const state=await setup(page,{owner:false});await expect(page.getByLabel("Search questions, topics or skills",{exact:true})).toBeVisible();await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"Account",exact:true}).click();await expect(page.getByRole("button",{name:"Export multipart audit images",exact:true})).toHaveCount(0);await expect(page.locator(".multipart-audit-export")).toHaveCount(0);expect(state.counts().paperReads).toBe(0);expect(state.counts().downloads).toBe(0);
+ const state=await setup(page,{owner:false});await expect(page.getByLabel("Search questions, topics or skills",{exact:true})).toBeVisible();await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"Account",exact:true}).click();await expect(page.getByRole("button",{name:"Export multipart audit images",exact:true})).toHaveCount(0);await expect(page.locator(".multipart-audit-export")).toHaveCount(0);expect(state.counts()).toMatchObject({exportPaperReads:0,exportPartReads:0,downloads:0,writes:0});
 });
 
 test("signed-out accounts have no audit export controls",async({page})=>{
- const state=await setup(page,{signedIn:false});await expect(page.getByRole("heading",{name:"Welcome back",exact:true})).toBeVisible();await expect(page.locator(".multipart-audit-export")).toHaveCount(0);expect(state.counts().paperReads).toBe(0);expect(state.counts().downloads).toBe(0);
+ const state=await setup(page,{signedIn:false});await expect(page.getByRole("heading",{name:"Welcome back",exact:true})).toBeVisible();await expect(page.locator(".multipart-audit-export")).toHaveCount(0);expect(state.counts().cataloguePaperReads).toBe(0);expect(state.counts()).toMatchObject({exportPaperReads:0,exportPartReads:0,downloads:0,writes:0});
 });
 
 test("unapproved accounts have no audit controls",async({page})=>{
- const state=await setup(page,{approved:false});await expect(page.getByRole("heading",{name:"Account awaiting approval",exact:true})).toBeVisible();await expect(page.locator(".multipart-audit-export")).toHaveCount(0);expect(state.counts().paperReads).toBe(0);expect(state.counts().downloads).toBe(0);
+ const state=await setup(page,{approved:false});await expect(page.getByRole("heading",{name:"Account awaiting approval",exact:true})).toBeVisible();await expect(page.locator(".multipart-audit-export")).toHaveCount(0);expect(state.counts().cataloguePaperReads).toBe(0);expect(state.counts()).toMatchObject({exportPaperReads:0,exportPartReads:0,downloads:0,writes:0});
 });
 
 test("a stale owner UI cannot load export records when the live owner check fails",async({page})=>{
- const state=await setup(page);state.revoke();await expect(page.getByLabel("Search questions, topics or skills",{exact:true})).toBeVisible();await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"Account",exact:true}).click();await page.getByRole("button",{name:"Export multipart audit images",exact:true}).click();await expect(page.locator(".multipart-audit-export").getByRole("alert")).toContainText("approved owner session");expect(state.counts().paperReads).toBe(0);expect(state.counts().downloads).toBe(0);
+ const state=await setup(page);state.revoke();await expect(page.getByLabel("Search questions, topics or skills",{exact:true})).toBeVisible();await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"Account",exact:true}).click();await page.getByRole("button",{name:"Export multipart audit images",exact:true}).click();await expect(page.locator(".multipart-audit-export").getByRole("alert")).toContainText("approved owner session");expect(state.counts()).toMatchObject({exportPaperReads:0,exportPartReads:0,downloads:0,writes:0});
 });
 
 test("failed downloads are retried once and never produce a partial ZIP or expose raw errors",async({page})=>{

@@ -26,27 +26,29 @@ export async function loadBankQuestions(onImageUrls?: (questions:BankQuestion[])
  const started=performance.now();
  const rows:Row[]=[];
  const fields="id,paper_id,question_number,shadow_paper_id,shadow_of_question_id,shadow_papers(shadow_set,status),topic,skill,assessment_objective,marks,metadata,question_storage_path,mark_scheme_storage_path,";
- // For the smaller qualifications, resolve authorised paper IDs before querying questions.
- // Both requests use the same authenticated client and existing row-level policies.
+ // Resolve authorised paper IDs once, rather than joining exam_papers for every question.
+ // Keep the joined query as a bounded-URL fallback for large or unavailable maths paper lists.
  const scopedPapers=new Map<string,NonNullable<Row["exam_papers"]>>();
- if(qualification!=="GCSE Mathematics"){
-  for(let offset=0;;offset+=1000){
-   const {data,error}=await supabase.from("exam_papers").select("id,exam_board,qualification,series,paper_code,tier").eq("qualification",qualification).order("id").range(offset,offset+999);
-   if(error)throw new Error("Could not load exam papers: "+error.message);
-   for(const paper of data||[])if(paper.qualification===qualification)scopedPapers.set(paper.id,paper);
-   if((data?.length??0)<1000)break;
+ for(let offset=0;;offset+=1000){
+  const {data,error}=await supabase.from("exam_papers").select("id,exam_board,qualification,series,paper_code,tier").eq("qualification",qualification).order("id").range(offset,offset+999);
+  if(error){
+   if(qualification!=="GCSE Mathematics")throw new Error("Could not load exam papers: "+error.message);
+   scopedPapers.clear();break;
   }
-  console.info("[MQB startup]",qualification,"paper lookup",Math.round(performance.now()-started),"ms",scopedPapers.size,"papers");
-  if(!scopedPapers.size)return [];
+  for(const paper of data||[])if(paper.id&&paper.qualification===qualification)scopedPapers.set(paper.id,paper);
+  if((data?.length??0)<1000)break;
  }
+ console.info("[MQB startup]",qualification,"paper lookup",Math.round(performance.now()-started),"ms",scopedPapers.size,"papers");
+ if(!scopedPapers.size&&qualification!=="GCSE Mathematics")return [];
+ const usePaperScope=scopedPapers.size>0&&[...scopedPapers.keys()].map(encodeURIComponent).join(",").length<6000;
  let supportsPublication=true;
- const fetchPage=async(offset:number,legacy=false)=>{
-  const direct=qualification!=="GCSE Mathematics";
+ const fetchPage=async(offset:number,legacy=false,limit=1000)=>{
+  const direct=!legacy&&usePaperScope;
   const columns=direct?fields.slice(0,-1):fields+(legacy?"exam_papers(exam_board,qualification,series,paper_code,tier)":"exam_papers!inner(exam_board,qualification,series,paper_code,tier)");
   const query=(includePublication:boolean)=>{
    const selected=supabase.from("questions").select(columns+(includePublication?",shadow_publication_state":""));
    const scoped=direct?selected.in("paper_id",[...scopedPapers.keys()]):legacy?selected.is("paper_id",null):selected.eq("exam_papers.qualification",qualification);
-   return scoped.order("created_at",{ascending:false}).order("id",{ascending:true}).range(offset,offset+999);
+   return scoped.order("created_at",{ascending:false}).order("id",{ascending:true}).range(offset,offset+limit-1);
   };
   let result=await query(supportsPublication);
   if(result.error?.code==="42703"&&result.error.message.includes("shadow_publication_state")){
@@ -57,23 +59,25 @@ export async function loadBankQuestions(onImageUrls?: (questions:BankQuestion[])
   const page=(result.data||[]) as unknown as Row[];
   return direct?page.filter(r=>r.paper_id&&scopedPapers.has(r.paper_id)).map(r=>({...r,exam_papers:scopedPapers.get(r.paper_id!)})):page.filter(r=>legacy?!r.paper_id:r.exam_papers?.qualification===qualification);
  };
- const first=await fetchPage(0);
+ // A small initial maths page limits time to first preview, then larger pages fill the catalogue.
+ const firstSize=qualification==="GCSE Mathematics"&&usePaperScope&&onFirstPage?100:1000;
+ const first=await fetchPage(0,false,firstSize);
  rows.push(...first);
- if(first.length===1000&&onFirstPage){
+ if(first.length===firstSize&&onFirstPage){
   onFirstPage(mapRows(first,new Map()));
-  console.info("[MQB startup] First catalogue page",Math.round(performance.now()-started),"ms");
+  console.info("[MQB startup] First catalogue page",qualification,Math.round(performance.now()-started),"ms");
  }
- if(first.length===1000){
+ if(first.length===firstSize){
   if(onFirstPage){
    // Bounded concurrency, ordered assembly; do not infer completeness until a short page.
-   for(let offset=1000;;offset+=2000){
+   for(let offset=firstSize;;offset+=2000){
     const pages=await Promise.all([fetchPage(offset),fetchPage(offset+1000)]);
     let complete=false;
     for(const page of pages){rows.push(...page);if(page.length<1000){complete=true;break;}}
     if(complete)break;
    }
   }else{
-   for(let offset=1000;;offset+=1000){const page=await fetchPage(offset);rows.push(...page);if(page.length<1000)break;}
+   for(let offset=firstSize;;offset+=1000){const page=await fetchPage(offset);rows.push(...page);if(page.length<1000)break;}
   }
  }
  if(qualification==="GCSE Mathematics")for(let offset=0;;offset+=1000){
