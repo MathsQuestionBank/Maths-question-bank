@@ -81,3 +81,31 @@ describe("standalone similar-question browsing",()=>{
   expect(browse([q("1"),q("2",{skill:"Different enhanced skill"})]).browse("1","same",6)).toMatchObject({available:0,hasMore:false,reason:expect.stringContaining("No other question is mapped to the required enhanced skills")});
  });
 });
+
+describe("phase 2 skill and difficulty safeguards",()=>{
+ it.each(["Foundation","Higher"] as const)("rejects extra skills for accessible %s practice but explains them for harder practice",tier=>{
+  const all=[q("1",{tier,sourceTier:tier}),q("2",{tier,sourceTier:tier,skill:"Solving simultaneous equations; Expanding brackets",gradePerformance:{6:80}}),q("3",{tier,sourceTier:tier,gradePerformance:{6:80}}),q("4",{tier,sourceTier:tier,skill:"Solving simultaneous equations; Expanding brackets",gradePerformance:{6:60}})];
+  const m=browse(all);
+  expect(m.browse("1","easier",6).suggestions.map(s=>s.group.key)).toEqual(["3"]);
+  const harder=m.browse("1","harder",6).suggestions;
+  expect(harder.map(s=>s.group.key)).toEqual(["4"]);
+  expect(harder[0].warnings.join(" ")).toContain("additional mapped skills: expanding brackets");
+  expect(harder[0].reasons.join(" ")).toContain("-10 percentage points");
+  expect(harder[0].category).toBe("Possible match — teacher review recommended");
+ });
+ it("does not mistake placeholder skills for enhanced classifications",()=>{
+  const m=browse([q("1",{skill:"Standard"}),q("2",{skill:"Standard"})]);
+  expect(m.browse("1","same",6).available).toBe(0);
+ });
+ it("warns when identical whole-question skills are distributed differently across parts",()=>{
+  const all=[q("a",{questionNumber:"14a",sourceId:"2022_3H_Q14a",series:"June 2022",marks:2}),q("b",{questionNumber:"14b",sourceId:"2022_3H_Q14b",series:"June 2022",skill:"Expanding brackets",marks:2}),q("c",{questionNumber:"8a",sourceId:"2023_3H_Q8a",skill:"Solving simultaneous equations; Expanding brackets",marks:2}),q("d",{questionNumber:"8b",sourceId:"2023_3H_Q8b",marks:2})];
+  const m=browse(all,"a"),result=m.browse(m.originals[0].key,"same",6);
+  expect(result.suggestions).toHaveLength(1);
+  expect(result.suggestions[0].warnings.join(" ")).toContain("Skill distribution across mapped parts differs");
+  expect(result.suggestions[0].category).toBe("Possible match — teacher review recommended");
+ });
+ it("prefers fewer additional mapped skills among otherwise comparable alternatives",()=>{
+  const m=browse([q("1"),q("2",{skill:"Solving simultaneous equations; Expanding brackets; Factorising quadratics"}),q("3",{skill:"Solving simultaneous equations; Expanding brackets"})]);
+  expect(m.browse("1","same",6).suggestions.map(s=>s.group.key)).toEqual(["3","2"]);
+ });
+});
