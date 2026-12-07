@@ -84,10 +84,11 @@ describe("standalone similar-question browsing",()=>{
 
 describe("phase 2 skill and difficulty safeguards",()=>{
  it.each(["Foundation","Higher"] as const)("rejects extra skills for accessible %s practice but explains them for harder practice",tier=>{
-  const all=[q("1",{tier,sourceTier:tier}),q("2",{tier,sourceTier:tier,skill:"Solving simultaneous equations; Expanding brackets",gradePerformance:{6:80}}),q("3",{tier,sourceTier:tier,gradePerformance:{6:80}}),q("4",{tier,sourceTier:tier,skill:"Solving simultaneous equations; Expanding brackets",gradePerformance:{6:60}})];
+  const grade=tier==="Foundation"?4:6;
+  const all=[q("1",{tier,sourceTier:tier,gradePerformance:{[grade]:70}}),q("2",{tier,sourceTier:tier,skill:"Solving simultaneous equations; Expanding brackets",gradePerformance:{[grade]:80}}),q("3",{tier,sourceTier:tier,gradePerformance:{[grade]:80}}),q("4",{tier,sourceTier:tier,skill:"Solving simultaneous equations; Expanding brackets",gradePerformance:{[grade]:60}})];
   const m=browse(all);
-  expect(m.browse("1","easier",6).suggestions.map(s=>s.group.key)).toEqual(["3"]);
-  const harder=m.browse("1","harder",6).suggestions;
+  expect(m.browse("1","easier",grade).suggestions.map(s=>s.group.key)).toEqual(["3"]);
+  const harder=m.browse("1","harder",grade).suggestions;
   expect(harder.map(s=>s.group.key)).toEqual(["4"]);
   expect(harder[0].warnings.join(" ")).toContain("additional mapped skills: expanding brackets");
   expect(harder[0].reasons.join(" ")).toContain("-10 percentage points");
