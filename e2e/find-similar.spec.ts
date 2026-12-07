@@ -164,12 +164,14 @@ test("split comparison defaults to similar difficulty and shadow placeholder pre
  await level.selectOption("shadow");
  await expect(panel.getByRole("region",{name:"Shadow questions coming soon"})).toContainText("Official shadow papers are currently being added");
  await expect(panel.locator(".targeted-suggestion")).toHaveCount(0);
- await expect(source).toHaveText(original);
+ await expect(source).toHaveText(original,{useInnerText:true});
  await expect(panel).toContainText("Worksheet basket: 0 questions");
  await panel.getByRole("button",{name:"Browse similar difficulty instead"}).click();
  await expect(level).toHaveValue("same");
  await expect(panel.locator(".targeted-suggestion")).toHaveCount(3);
  await page.setViewportSize({width:1280,height:900});
+ // The mobile click can scroll the dialog; compare panel alignment before the original sticks.
+ await panel.evaluate(node=>node.scrollTo({top:0,behavior:"instant"}));
  const left=await source.boundingBox(),right=await panel.locator(".similar-alternatives-pane").boundingBox();
  expect(left!.x+left!.width).toBeLessThanOrEqual(right!.x);
  expect(Math.abs(left!.y-right!.y)).toBeLessThan(5);
