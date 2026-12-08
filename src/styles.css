@@ -1154,3 +1154,11 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
  .similar-dialog .similar-basket-strip{display:flex;flex-wrap:wrap;gap:6px}
  .similar-dialog .similar-basket-strip button{width:auto;margin:0}
 }
+
+.teacher-preapproval{margin:12px 0;padding:12px 14px;background:#f5f8fa;border:1px solid #dbe5ec;border-radius:6px}
+.teacher-preapproval summary{cursor:pointer;font-weight:650}
+.teacher-preapproval form{display:grid;gap:8px;max-width:34rem}
+.teacher-preapproval textarea{display:block;width:100%;margin-top:5px;border:1px solid #bbcbd8;border-radius:5px;padding:8px}
+.teacher-preapproval form button{justify-self:start}
+.teacher-preapproval ul{list-style:none;padding:0;margin-bottom:0}
+.teacher-preapproval li strong{overflow-wrap:anywhere}
