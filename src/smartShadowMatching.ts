@@ -89,19 +89,22 @@ export function createSmartShadowMatcher(all:BankQuestion[],assessmentIds:string
   const originalAos=aos(original),candidateAos=aos(candidate),aoMatch=originalAos.length>0&&same(originalAos,candidateAos);
   if(aoMatch)reasons.push("Same assessment objective coverage.");else warnings.push(candidateAos.length&&originalAos.length?"Assessment objective coverage differs.":"Assessment objective metadata is incomplete.");
   if(candidate.marks===original.marks)reasons.push("Same total marks.");else reasons.push(`${candidate.marks} marks instead of ${original.marks}; check the workload.`);
-  if(candidate.parts.length===original.parts.length){
+  const samePartCount=candidate.parts.length===original.parts.length;
+  let samePartSkills=false;
+  if(samePartCount){
    reasons.push("Same number of mapped parts.");
    const partSkills=(group:AssessmentGroup)=>group.parts.map(part=>JSON.stringify(part.skill.split(";").map(normal).filter(skill=>skill&&!broad.has(skill)).filter((skill,index,list)=>list.indexOf(skill)===index).sort())).sort();
-   if(!same(partSkills(original),partSkills(candidate)))warnings.push("Skill distribution across mapped parts differs; review the question structure.");
+   samePartSkills=same(partSkills(original),partSkills(candidate));
+   if(!samePartSkills)warnings.push("Skill distribution across mapped parts differs; review the question structure.");
   }else warnings.push("Question structure differs; review the complete question.");
   if(candidate.parts.some(part=>absent(part.examBoard)||absent(part.series)||absent(part.paperCode)))warnings.push("Some examination source metadata is unavailable.");
   if(candidate.parts.some(part=>part.imagePending))warnings.push("Some images are still loading.");
-  const strong=exactSkills&&delta!==null&&aoMatch&&candidate.marks===original.marks&&candidate.parts.length===original.parts.length&&warnings.length===0;
+  const strong=exactSkills&&delta!==null&&aoMatch&&candidate.marks===original.marks&&samePartSkills&&warnings.length===0;
   const suggestion:ShadowSuggestion={group:candidate,method:official?"official":"alternative",category:strong?"Strong metadata match":"Possible match — teacher review recommended",reasons,warnings};
   // Skill-first matching and official priority remain; performance comparisons
   // concern the teacher-selected result group, never a question's legacy grade.
   const distance=delta===null?100:difficulty==="same"?Math.abs(delta):Math.abs(Math.abs(delta)-10);
-  return {suggestion,rank:[official?0:1,exactSkills?0:1,extraSkills.length,delta===null?1:0,distance,aoMatch?0:1,Math.abs(candidate.marks-original.marks),Math.abs(candidate.parts.length-original.parts.length),warnings.length]};
+  return {suggestion,rank:[official?0:1,exactSkills?0:1,extraSkills.length,strong?0:1,delta===null?1:0,aoMatch?0:1,samePartSkills?0:1,Math.abs(candidate.marks-original.marks),Math.abs(candidate.parts.length-original.parts.length),distance,warnings.length]};
  }
  function ranked(key:string,difficulty:ShadowDifficulty,reserved:ReadonlySet<string>,studentGrade:number|null=targetStudentGrade){
   const original=originals.find(group=>group.key===key);if(!original)return [];

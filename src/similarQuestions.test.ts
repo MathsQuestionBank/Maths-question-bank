@@ -110,3 +110,26 @@ describe("phase 2 skill and difficulty safeguards",()=>{
   expect(m.browse("1","same",6).suggestions.map(s=>s.group.key)).toEqual(["3","2"]);
  });
 });
+
+describe("teacher-review ordering within a valid difficulty window",()=>{
+ it.each([["same",70,64],["easier",80,87],["harder",60,53]] as const)("puts the stronger same-skill match first in %s mode without losing the review alternative",(mode,reviewPct,strongPct)=>{
+  const all=[q("1"),q("2",{ao:"AO2",gradePerformance:{6:reviewPct}}),q("3",{gradePerformance:{6:strongPct}})];
+  expect(browse(all).browse("1",mode,6).suggestions.map(s=>[s.group.key,s.category])).toEqual([
+   ["3","Strong metadata match"],["2","Possible match — teacher review recommended"]
+  ]);
+ });
+ it("prefers matching mapped-part structure before a closer historical figure when both need review",()=>{
+  const all=[
+   q("a",{sourceId:"2022_3H_Q14a",questionNumber:"14a",series:"June 2022",marks:2}),
+   q("b",{sourceId:"2022_3H_Q14b",questionNumber:"14b",series:"June 2022",skill:"Expanding brackets",marks:2}),
+   q("c",{sourceId:"2023_3H_Q08a",questionNumber:"08a",skill:"Solving simultaneous equations; Expanding brackets",marks:2}),
+   q("d",{sourceId:"2023_3H_Q08b",questionNumber:"08b",marks:2}),
+   q("e",{sourceId:"2023_3H_Q10a",questionNumber:"10a",marks:3,gradePerformance:{6:65}}),
+   q("f",{sourceId:"2023_3H_Q10b",questionNumber:"10b",skill:"Expanding brackets",marks:2,gradePerformance:{6:65}})
+  ];
+  const m=browse(all,"a");
+  expect(m.browse(m.originals[0].key,"same",6).suggestions.map(s=>[s.group.key,s.category])).toEqual([
+   ["2023_3H_Q10","Possible match — teacher review recommended"],["2023_3H_Q08","Possible match — teacher review recommended"]
+  ]);
+ });
+});
