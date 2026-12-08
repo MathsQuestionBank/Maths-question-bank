@@ -17,3 +17,16 @@ export function formatQuestionTitle(q:QuestionDisplayInfo):string {
   const skill=q.skill.replace(/\b[a-z]/g,letter=>letter.toUpperCase());
   return skill?`${displayReference} - ${skill}`:displayReference;
 }
+
+// The result heading contains the original skill wording. Hide only exact
+// repetitions of its labels, not distinct canonical skills or parent skills.
+export function additionalQuestionSkillLabels(titleSkill:string,labels:readonly string[]):string[]{
+ const normalise=(label:string)=>label.normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
+ const seen=new Set([normalise(titleSkill),...titleSkill.split(";").map(normalise)]);
+ return labels.filter(label=>{
+  const key=normalise(label);
+  if(!key||seen.has(key))return false;
+  seen.add(key);
+  return true;
+ });
+}

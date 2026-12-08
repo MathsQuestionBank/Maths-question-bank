@@ -43,7 +43,8 @@ test("source-backed bracket filters agree between bank and Insights, without cha
  await page.getByRole("group",{name:"Tier",exact:true}).getByRole("button",{name:"Foundation",exact:true}).click();
  await openBankFilters(page);await page.getByRole('combobox',{name:'Skill',exact:true}).selectOption('Expand double brackets and simplify');await expect(cards).toHaveCount(5);
  await expect(cards.filter({hasText:'Algebraic manipulation'})).toHaveCount(1); // stored title preserved
- await expect(cards.first()).toContainText('bracket source content checked');
+ await expect(cards.first()).toContainText(/bracket source content checked/i);
+ await expect(cards.first().locator(".v62-canonical-skills")).toContainText("Expand double brackets and simplify");
  await cards.first().getByRole('button',{name:'+ Add',exact:true}).click();await expect(page.locator('.v62-basket .count')).toHaveText('1');
  await openBankFilters(page);await page.getByRole('combobox',{name:'Skill',exact:true}).selectOption('All');
  await page.getByLabel("Search questions, topics or skills",{exact:true}).fill('double brackets');await expect(cards).toHaveCount(5);
