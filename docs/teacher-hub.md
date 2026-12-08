@@ -2,7 +2,7 @@
 
 Use **Account** to open three areas:
 
-- **Department Resources**: an explicit share of a PDF, DOCX or PPTX (up to 20 MiB). Categories include predicted papers, assessments, worksheets and mark schemes. Notes can link a paper with its separately shared mark scheme by title. Nothing in personal assessments or KS3 worksheets is automatically shared.
+- **Department Resources**: an explicit share of a PDF, DOCX or PPTX (up to 20 MiB). Categories include predicted papers, assessments, worksheets and mark schemes. Notes can link a paper with its separately shared mark scheme by title. The same shared folder also opens from KS3 Worksheets and KS4 Assessments. Nothing in personal assessments or KS3 worksheets is automatically shared.
 - **Teacher Insights**: eligible past-paper entries by bank, with the latest question-record addition date, and Edexcel GCSE Maths historical frequencies. An inventory entry is not a full paper/image audit. The separate per-paper search and per-series question badge deliberately use their existing, different denominators.
 - **Quick-start Guide**: short, linked instructions for common teacher tasks.
 

@@ -7,14 +7,24 @@ import {loadBankQuestions,type BankQuestion} from "./questionData";
 import {edexcelFrequencyInputs,teacherPaperFrequency} from "./teacherHubInsights";
 import "./teacherHub.css";
 
-type Back={onBack:()=>void};
-function HubHeader({onBack,title,children}:Back&{title:string;children:ReactNode}){
- return <header className="panel teacher-hub-header"><button type="button" className="secondary small" onClick={onBack}>← Account</button><h1>{title}</h1><p>{children}</p></header>;
+type Back={onBack:()=>void;backLabel?:string};
+function HubHeader({onBack,backLabel="Account",title,children}:Back&{title:string;children:ReactNode}){
+ return <header className="panel teacher-hub-header"><button type="button" className="secondary small" onClick={onBack}>← {backLabel}</button><h1>{title}</h1><p>{children}</p></header>;
 }
 const dateFormat=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"Europe/London"});
 function dateLabel(value:string|null){return value?dateFormat.format(new Date(value)):"Date unavailable";}
 
-export function DepartmentResources({isOwner,onBack}:Back&{isOwner:boolean}){
+export function DepartmentFolder({onOpen}:{onOpen:()=>void}){
+ return <button type="button" className="department-folder" onClick={onOpen}>
+  <svg aria-hidden="true" viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+   <path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 10h18"/>
+  </svg>
+  <span><strong>Department Resources</strong><small>Shared with the department</small></span>
+  <span className="department-folder-arrow" aria-hidden="true">Open folder →</span>
+ </button>;
+}
+
+export function DepartmentResources({isOwner,onBack,backLabel}:Back&{isOwner:boolean}){
  const [list,setList]=useState<DepartmentResource[]>([]),[userId,setUserId]=useState("");
  const [error,setError]=useState(""),[notice,setNotice]=useState(""),[ready,setReady]=useState(false);
  const [retry,setRetry]=useState(0),[busy,setBusy]=useState(""),[pendingRemoval,setPendingRemoval]=useState("");
@@ -61,7 +71,7 @@ export function DepartmentResources({isOwner,onBack}:Back&{isOwner:boolean}){
   finally{setBusy("");}
  }
  return <div className="teacher-hub">
-  <HubHeader onBack={onBack} title="Department Resources">A shared space for approved department staff. Your own saved assessments and worksheets stay private unless you export and share a copy here.</HubHeader>
+  <HubHeader onBack={onBack} backLabel={backLabel} title="Department Resources">A shared space for approved department staff. Your own saved assessments and worksheets stay private unless you export and share a copy here.</HubHeader>
   {error&&<p className="panel" role="alert">{error} {!ready&&<button type="button" className="secondary small" onClick={()=>setRetry(n=>n+1)}>Retry loading</button>}</p>}
   {notice&&<p className="panel" role="status">{notice}</p>}
   {!ready&&!error&&<p className="panel" role="status">Loading shared resources…</p>}

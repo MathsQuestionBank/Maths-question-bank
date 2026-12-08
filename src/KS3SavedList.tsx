@@ -1,6 +1,7 @@
+import {DepartmentFolder} from "./TeacherHub";
 import { useCallback, useEffect, useState } from "react";
 import { deleteKS3Worksheet, listKS3Worksheets, renameKS3Worksheet, type SavedKS3Worksheet } from "./ks3SavedWorksheets";
-export default function KS3SavedList({onOpen}:{onOpen:(item:SavedKS3Worksheet)=>void}){
+export default function KS3SavedList({onOpen,onOpenDepartment}:{onOpen:(item:SavedKS3Worksheet)=>void;onOpenDepartment:()=>void}){
   const [rows,setRows]=useState<SavedKS3Worksheet[]>([]);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
@@ -26,6 +27,7 @@ export default function KS3SavedList({onOpen}:{onOpen:(item:SavedKS3Worksheet)=>
     catch(e){setError(e instanceof Error?e.message:String(e));setBusy(false)}
   };
   return <section className="panel saved-panel ks3-saved-list">
+    <DepartmentFolder onOpen={onOpenDepartment}/>
     <div className="row" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
       <div><p className="hint">Your saved KS3 questions and student scaffold settings. These are private to your account.</p></div>
       <button type="button" className="secondary small" disabled={busy} onClick={()=>void reload()}>{busy?"Refreshing…":"Refresh KS3 worksheets"}</button>
