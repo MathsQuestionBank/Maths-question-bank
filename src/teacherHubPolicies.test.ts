@@ -1,4 +1,5 @@
 import sql from "../supabase/migrations/20261208064414_department_teacher_hub.sql?raw";
+import folderSql from "../supabase/migrations/20261208174513_department_resource_folders.sql?raw";
 import {PGlite} from "@electric-sql/pglite";
 import {expect,it} from "vitest";
 import {resourceDownloadName,validateResourceFile} from "./departmentResources";
@@ -59,6 +60,36 @@ it("keeps files department-only and lists only staff-visible published paper ent
   const inventory=async()=> (await db.query("select qualification from public.teacher_paper_inventory() order by qualification")).rows;
   const publish=`insert into public.department_resources (id,title,category,stage,extension) values ('${id}','Early Higher 1H','Predicted paper','GCSE Maths','pdf')`;
   const upload=`insert into storage.objects values ('department-resources','${path}','{"mimetype":"application/pdf"}')`;
+ const folders=async()=> (await db.query<{id:string;name:string;parent_id:string|null}>("select id,name,parent_id from public.department_resource_folders order by name")).rows;
+ const folderName="Revision resources";
+ const createFolder=`insert into public.department_resource_folders (name) values ('${folderName}')`;
+ // Existing root resource predates the migration and must not move.
+ await as(a);
+ await db.exec(upload);await db.exec(publish);
+ await db.exec("reset role");await db.exec(folderSql);
+ await as(a);
+ expect((await db.query("select folder_id from public.department_resources")).rows).toEqual([{folder_id:null}]);
+ await expect(db.exec(createFolder)).rejects.toThrow();
+ await as(owner);
+ await db.exec(createFolder);
+ await expect(db.exec("insert into public.department_resource_folders (name) values ('REVISION RESOURCES')")).rejects.toThrow();
+ const seeded=await folders();
+ expect(seeded.filter(row=>row.parent_id===null).map(row=>row.name)).toEqual(["Predicted 2027 rough guesses",folderName,"Year 10","Year 11","Year 7","Year 8","Year 9"]);
+ const year7=seeded.find(row=>row.name==="Year 7")!.id,year8=seeded.find(row=>row.name==="Year 8")!.id;
+ const addChild=(name:string,parent:string)=>db.exec(`insert into public.department_resource_folders (name,parent_id) values ('${name}','${parent}')`);
+ await addChild("Revision",year7);
+ await addChild("Revision",year8);
+ await expect(addChild("REVISION",year7)).rejects.toThrow();
+ const folderId=(await folders()).find(row=>row.name==="Revision"&&row.parent_id===year7)!.id;
+ await expect(addChild("Too deep",folderId)).rejects.toThrow(/foreign key/);
+ await expect(addChild("Unknown parent",pending)).rejects.toThrow(/foreign key/);
+ const approvedFolders=await folders();
+ await expect(db.exec("delete from public.department_resource_folders")).rejects.toThrow();
+ await expect(db.exec("update public.department_resource_folders set name='Other name'")).rejects.toThrow();
+ await db.exec("delete from public.department_resources");
+ await db.exec("delete from storage.objects");
+ const publishInFolder=`insert into public.department_resources (id,title,category,stage,extension,folder_id) values ('${id}','Early Higher 1H','Predicted paper','GCSE Maths','pdf','${folderId}')`;
+
   await as(pending);
   await expect(db.exec(upload)).rejects.toThrow();
   expect(await list()).toEqual([]);

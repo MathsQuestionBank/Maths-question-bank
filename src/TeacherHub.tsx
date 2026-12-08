@@ -1,7 +1,7 @@
-import {shareDraftForFile,type ShareDraft} from "./ResourceFolderCards";
+import {FolderCard,shareDraftForFile,type ShareDraft} from "./ResourceFolderCards";
 import {useEffect,useMemo,useRef,useState,type FormEvent,type ReactNode} from "react";
 import {supabase} from "./supabase";
-import {downloadDepartmentResource,loadDepartmentResources,removeDepartmentResource,resourceCategories,resourceStages,shareDepartmentResource,type DepartmentResource} from "./departmentResources";
+import {createDepartmentResourceFolder,downloadDepartmentResource,loadDepartmentResourceFolders,loadDepartmentResources,removeDepartmentResource,resourceCategories,resourceStages,shareDepartmentResource,type DepartmentResource,type DepartmentResourceFolder} from "./departmentResources";
 import {buildHistoricalSkillFrequency} from "./historicalSkillFrequency";
 import {buildQuestionSkillIndex,displayedQuestionSkills} from "./questionSkillSearch";
 import {loadBankQuestions,type BankQuestion} from "./questionData";
@@ -23,22 +23,52 @@ export function DepartmentResources({isOwner,onBack,backLabel,draft,takeDraft}:B
  const formRef=useRef<HTMLFormElement>(null);
  useEffect(()=>{takeDraft?.()},[]); // Keep the draft inside this mounted page only.
  const [list,setList]=useState<DepartmentResource[]>([]),[userId,setUserId]=useState("");
+ const [folders,setFolders]=useState<DepartmentResourceFolder[]>([]);
+ const [foldersAvailable,setFoldersAvailable]=useState(false);
+ const [currentFolderId,setCurrentFolderId]=useState<string|null>(null);
+ const [uploadFolderId,setUploadFolderId]=useState("");
+ const currentFolder=folders.find(folder=>folder.id===currentFolderId);
+ const parentFolder=currentFolder?.parent_id?folders.find(folder=>folder.id===currentFolder.parent_id):undefined;
+ const childFolders=useMemo(()=>folders.filter(folder=>folder.parent_id===currentFolderId)
+  .sort((a,b)=>a.name.localeCompare(b.name,"en-GB",{numeric:true})),[folders,currentFolderId]);
+ const rootFolders=useMemo(()=>folders.filter(folder=>folder.parent_id===null)
+  .sort((a,b)=>a.name.localeCompare(b.name,"en-GB",{numeric:true})),[folders]);
+ const canCreateFolder=isOwner&&!currentFolder?.parent_id;
  const [error,setError]=useState(""),[notice,setNotice]=useState(""),[ready,setReady]=useState(false);
  const [retry,setRetry]=useState(0),[busy,setBusy]=useState(""),[pendingRemoval,setPendingRemoval]=useState("");
  const [category,setCategory]=useState("All"),[stage,setStage]=useState("All"),[search,setSearch]=useState(""),[page,setPage]=useState(0);
  useEffect(()=>{
   let active=true;
   setReady(false);setError(retry===0?(initialDraft?.error??""):"");
-  Promise.all([loadDepartmentResources(),supabase.auth.getUser()]).then(([rows,auth])=>{
+  Promise.all([loadDepartmentResources(),loadDepartmentResourceFolders().catch(()=>null),supabase.auth.getUser()]).then(([rows,dirs,auth])=>{
    if(!active)return;
    if(!auth.data.user)throw new Error("Please sign in again.");
-   setList(rows);setUserId(auth.data.user.id);setReady(true);
+   setList(rows);setFolders(dirs??[]);setFoldersAvailable(dirs!==null);
+   if(!dirs){setCurrentFolderId(null);setUploadFolderId("");}
+   setUserId(auth.data.user.id);setReady(true);
   }).catch(()=>{if(active)setError("Could not load department resources.");});
   return()=>{active=false};
  },[retry]);
- const matches=useMemo(()=>list.filter(row=>(category==="All"||row.category===category)&&(stage==="All"||row.stage===stage)
-   &&(row.title+" "+row.description).toLowerCase().includes(search.trim().toLowerCase())),[list,category,stage,search]);
+ const folderRows=useMemo(()=>list.filter(row=>(row.folder_id??null)===currentFolderId),[list,currentFolderId]);
+ const matches=useMemo(()=>folderRows.filter(row=>(category==="All"||row.category===category)&&(stage==="All"||row.stage===stage)
+   &&(row.title+" "+row.description).toLowerCase().includes(search.trim().toLowerCase())),[folderRows,category,stage,search]);
  const shownPage=Math.min(page,Math.max(0,Math.ceil(matches.length/12)-1));
+ function openFolder(id:string|null){
+  setCurrentFolderId(id);setUploadFolderId(id??"");
+  setSearch("");setCategory("All");setStage("All");setPage(0);setPendingRemoval("");
+ }
+ async function createFolder(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();if(!canCreateFolder||busy)return;
+  const form=event.currentTarget;
+  const name=String(new FormData(form).get("folderName")??"").trim();
+  setError("");setNotice("");setBusy("folder");
+  try{
+   const folder=await createDepartmentResourceFolder(name,currentFolderId);
+   setFolders(old=>[...old,folder]);
+   form.reset();setNotice("Department folder created.");
+  }catch(e){setError(e instanceof Error?e.message:"Could not create the folder.")}
+  finally{setBusy("");}
+ }
  async function share(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!userId||busy)return;
   const form=event.currentTarget, values=new FormData(form);
@@ -49,8 +79,8 @@ export function DepartmentResources({isOwner,onBack,backLabel,draft,takeDraft}:B
   if(values.get("permission")!=="on"){setError("Confirm that you have permission to share this copy.");return;}
   setError("");setNotice("");setBusy("share");
   try{
-   const row=await shareDepartmentResource(userId,file,{title,description,category,stage});
-   setList(old=>[row,...old.filter(item=>item.id!==row.id)]);setSearch("");setCategory("All");setStage("All");setPage(0);
+   const row=await shareDepartmentResource(userId,file,{title,description,category,stage,folder_id:uploadFolderId||null});
+   setList(old=>[row,...old.filter(item=>item.id!==row.id)]);openFolder(row.folder_id??null);
    form.reset();setInitialDraft(undefined);setFile(undefined);setShareOpen(false);setNotice("Resource shared with the department.");
   }catch(e){setError(e instanceof Error?e.message:"Could not share this resource.");}
   finally{setBusy("");}
@@ -74,6 +104,19 @@ export function DepartmentResources({isOwner,onBack,backLabel,draft,takeDraft}:B
   {notice&&<p className="panel" role="status">{notice}</p>}
   {!ready&&!error&&<p className="panel" role="status">Loading shared resources…</p>}
   {ready&&<>
+   {!foldersAvailable&&<p className="panel hint" role="status">Department folders are temporarily unavailable. You can still use the main folder. <button className="secondary small" type="button" onClick={()=>setRetry(n=>n+1)}>Retry folders</button></p>}
+   {foldersAvailable&&currentFolder&&<nav className="panel department-folder-breadcrumb" aria-label="Department resource folder">
+    <button type="button" className="secondary small" disabled={!!busy} onClick={()=>openFolder(parentFolder?.id??null)}>← {parentFolder?.name??"Department Resources"}</button>
+    <span>{currentFolder.name}</span>
+   </nav>}
+   {foldersAvailable&&(childFolders.length>0||canCreateFolder)&&<section className="panel teacher-hub-panel department-subfolders" aria-label={currentFolder?"Subfolders":"Department folders"}>
+    <h2>{currentFolder?"Subfolders":"Department folders"}</h2>
+    {childFolders.length>0&&<div className="department-subfolders-grid">{childFolders.map(folder=><FolderCard key={folder.id} title={folder.name} description="Shared with the department" action="Open folder →" disabled={!!busy} onClick={()=>openFolder(folder.id)}/>)}</div>}
+    {canCreateFolder&&<details key={currentFolderId??"root"} className="teacher-hub-details department-create-folder"><summary>Create a folder</summary><form onSubmit={createFolder} aria-label="Create a department folder">
+     <label>Folder name<input type="text" name="folderName" maxLength={120} required placeholder="e.g. Revision resources" disabled={!!busy}/></label>
+     <button type="submit" className="secondary" disabled={!!busy}>{busy==="folder"?"Creating…":"Create folder"}</button>
+    </form></details>}
+   </section>}
    <details className="panel teacher-hub-details" open={shareOpen} onToggle={event=>setShareOpen(event.currentTarget.open)}>
     <summary>Share a resource</summary>
     <form ref={formRef} onSubmit={share}>
@@ -81,6 +124,11 @@ export function DepartmentResources({isOwner,onBack,backLabel,draft,takeDraft}:B
       <label>Title<input name="title" defaultValue={initialDraft?.title.slice(0,120)} placeholder="e.g. June 2027 Higher Paper 1 – Early practice" maxLength={120} required/></label>
       <label>Resource type<select name="category" required defaultValue={initialDraft?.category??""}><option value="" disabled>Choose a type</option>{resourceCategories.map(value=><option key={value}>{value}</option>)}</select></label>
       <label>Course or stage<select name="stage" required defaultValue={initialDraft?.stage??""}><option value="" disabled>Choose a course</option>{resourceStages.map(value=><option key={value}>{value}</option>)}</select></label>
+      {folders.length>0&&<label>Share in<select name="folder" value={uploadFolderId} onChange={e=>setUploadFolderId(e.target.value)}>
+       <option value="">Department Resources (main folder)</option>{rootFolders.map(folder=><optgroup key={folder.id} label={folder.name}>
+        <option value={folder.id}>{folder.name}</option>{folders.filter(child=>child.parent_id===folder.id).map(child=><option key={child.id} value={child.id}>{folder.name} / {child.name}</option>)}
+       </optgroup>)}
+      </select></label>}
       {initialDraft?.savedCopy&&<p className="hint hub-wide">Your original stays private. Export this saved resource as a PDF, then attach the copy you want the department to see.</p>}
       <div className={`resource-file-drop hub-wide${fileDrag?" folder-drop-active":""}`}
        onDragOver={event=>{if(!busy&&Array.from(event.dataTransfer.types).includes("Files")){event.preventDefault();event.dataTransfer.dropEffect="copy";setFileDrag(true)}}}
@@ -107,13 +155,13 @@ export function DepartmentResources({isOwner,onBack,backLabel,draft,takeDraft}:B
     </form>
    </details>
    <section className="panel teacher-hub-panel">
-    <h2>Shared resources</h2>
+    <h2>{currentFolder?.name??"Shared resources"}</h2>
     <div className="teacher-hub-filters">
      <label>Find a shared file<input type="search" value={search} onChange={e=>{setSearch(e.target.value);setPage(0)}}/></label>
      <label>Resource type<select value={category} onChange={e=>{setCategory(e.target.value);setPage(0)}}><option value="All">All types</option>{resourceCategories.map(value=><option key={value}>{value}</option>)}</select></label>
      <label>Course or stage<select value={stage} onChange={e=>{setStage(e.target.value);setPage(0)}}><option value="All">All courses</option>{resourceStages.map(value=><option key={value}>{value}</option>)}</select></label>
     </div>
-    {!matches.length&&<p>{list.length?"No resources match those filters.":"Nothing shared yet. Add an original practice paper, assessment or worksheet to get started."}</p>}
+    {!matches.length&&<p>{folderRows.length?"No resources match those filters.":currentFolder?"Nothing shared in this folder yet.":"Nothing shared yet. Add an original practice paper, assessment or worksheet to get started."}</p>}
     <ul className="teacher-hub-list">{matches.slice(shownPage*12,shownPage*12+12).map(row=><li key={row.id}>
      <div><h3>{row.title}</h3><p className="hint">{row.category} · {row.stage} · {row.extension.toUpperCase()} · {dateLabel(row.created_at)}{row.owner_id===userId?" · Shared by you":""}</p>{row.description&&<p>{row.description}</p>}</div>
      <div className="teacher-hub-actions"><button type="button" className="secondary small" disabled={!!busy} aria-label={"Download "+row.title} onClick={()=>void resourceAction(row,"download")}>{busy==="download"+row.id?"Downloading…":"Download"}</button>
