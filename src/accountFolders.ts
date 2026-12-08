@@ -6,12 +6,13 @@ export async function loadAccountFolders():Promise<string[]>{
  if(error)throw new Error(error.message);return (data||[]).map(x=>x.name as string);
 }
 export async function createAccountFolder(name:string):Promise<void>{
- const cleaned=name.trim();if(!cleaned||cleaned.length>100||["all","unfiled"].includes(cleaned.toLowerCase()))throw new Error("Choose a valid folder name.");
+ const cleaned=name.trim();if(!cleaned||cleaned.length>100||["all","unfiled","department resources"].includes(cleaned.toLowerCase()))throw new Error("Choose a valid folder name.");
  const owner=await accountId();
  const {error}=await supabase.from("assessment_folders").insert({owner_id:owner,name:cleaned});
  if(error)throw new Error(error.message);
 }
 export async function changeAccountFolder(oldName:string,newName:string):Promise<number>{
+ if(["all","department resources"].includes(newName.toLowerCase()))throw new Error("Choose a personal folder name.");
  await accountId();
  const {data,error}=await supabase.rpc("change_owned_assessment_folder",{p_old_name:oldName,p_new_name:newName});
  if(error)throw new Error(error.message);

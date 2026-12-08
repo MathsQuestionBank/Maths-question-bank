@@ -49,6 +49,7 @@ export type SavedKS3Worksheet = {
   include_scaffolds:boolean;
   created_at:string;
   updated_at:string;
+  folder_id?:string|null;
 };
 async function signedInUser(){
   const {data:{user},error}=await supabase.auth.getUser();
@@ -61,7 +62,7 @@ export function validateKS3QuestionIds(ids:string[]){
 }
 export async function listKS3Worksheets():Promise<SavedKS3Worksheet[]>{
   const userId=await signedInUser();
-  const {data,error}=await supabase.from("ks3_saved_worksheets").select("id,title,year_group,question_ids,include_scaffolds,created_at,updated_at")
+  const {data,error}=await supabase.from("ks3_saved_worksheets").select("id,title,year_group,question_ids,include_scaffolds,created_at,updated_at,folder_id")
     .eq("created_by",userId).order("updated_at",{ascending:false});
   if(error)throw new Error("Could not load KS3 worksheets: "+error.message);
   return (data||[]) as SavedKS3Worksheet[];
@@ -95,4 +96,38 @@ export async function renameKS3Worksheet(id:string,title:string){
     .eq("id",id).eq("created_by",userId)
     .select("id").single();
   if(error||!data)throw new Error("Could not rename KS3 worksheet: "+(error?.message||"Not found"));
+}
+
+export type KS3WorksheetFolder={id:string;name:string};
+
+export async function listKS3Folders():Promise<KS3WorksheetFolder[]>{
+  const owner=await signedInUser();
+  const {data,error}=await supabase.from("ks3_worksheet_folders").select("id,name").eq("owner_id",owner).order("name");
+  if(error)throw new Error("Could not load KS3 folders: "+error.message);
+  return data as KS3WorksheetFolder[];
+}
+
+export async function writeKS3Folder(name:string,id?:string):Promise<KS3WorksheetFolder>{
+  const owner=await signedInUser(),cleaned=name.trim();
+  if(!cleaned||cleaned.length>100||["all","unfiled","department resources"].includes(cleaned.toLowerCase()))
+    throw new Error("Choose a private folder name up to 100 characters.");
+  const query=id
+    ?supabase.from("ks3_worksheet_folders").update({name:cleaned}).eq("id",id).eq("owner_id",owner)
+    :supabase.from("ks3_worksheet_folders").insert({name:cleaned,owner_id:owner});
+  const {data,error}=await query.select("id,name").single();
+  if(error||!data)throw new Error(error?.code==="23505"?"A folder already has that name.":"Could not save the folder.");
+  return data as KS3WorksheetFolder;
+}
+
+export async function deleteKS3Folder(id:string){
+  const owner=await signedInUser();
+  const {data,error}=await supabase.from("ks3_worksheet_folders").delete().eq("id",id).eq("owner_id",owner).select("id").single();
+  if(error||!data)throw new Error("Could not remove the folder.");
+}
+
+export async function moveKS3Worksheet(id:string,folderId:string|null){
+  const owner=await signedInUser();
+  const {data,error}=await supabase.from("ks3_saved_worksheets")
+    .update({folder_id:folderId,updated_at:new Date().toISOString()}).eq("id",id).eq("created_by",owner).select("id").single();
+  if(error||!data)throw new Error("Could not move the worksheet. Refresh the list and try again.");
 }

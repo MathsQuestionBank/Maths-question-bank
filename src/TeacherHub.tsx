@@ -1,4 +1,5 @@
-import {useEffect,useMemo,useState,type FormEvent,type ReactNode} from "react";
+import {shareDraftForFile,type ShareDraft} from "./ResourceFolderCards";
+import {useEffect,useMemo,useRef,useState,type FormEvent,type ReactNode} from "react";
 import {supabase} from "./supabase";
 import {downloadDepartmentResource,loadDepartmentResources,removeDepartmentResource,resourceCategories,resourceStages,shareDepartmentResource,type DepartmentResource} from "./departmentResources";
 import {buildHistoricalSkillFrequency} from "./historicalSkillFrequency";
@@ -14,24 +15,20 @@ function HubHeader({onBack,backLabel="Account",title,children}:Back&{title:strin
 const dateFormat=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"Europe/London"});
 function dateLabel(value:string|null){return value?dateFormat.format(new Date(value)):"Date unavailable";}
 
-export function DepartmentFolder({onOpen}:{onOpen:()=>void}){
- return <button type="button" className="department-folder" onClick={onOpen}>
-  <svg aria-hidden="true" viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-   <path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 10h18"/>
-  </svg>
-  <span><strong>Department Resources</strong><small>Shared with the department</small></span>
-  <span className="department-folder-arrow" aria-hidden="true">Open folder →</span>
- </button>;
-}
-
-export function DepartmentResources({isOwner,onBack,backLabel}:Back&{isOwner:boolean}){
+export function DepartmentResources({isOwner,onBack,backLabel,draft,takeDraft}:Back&{isOwner:boolean;draft?:ShareDraft;takeDraft?:()=>void}){
+ const [initialDraft,setInitialDraft]=useState(draft);
+ const [file,setFile]=useState<File|undefined>(draft?.file);
+ const [shareOpen,setShareOpen]=useState(!!draft);
+ const [fileDrag,setFileDrag]=useState(false);
+ const formRef=useRef<HTMLFormElement>(null);
+ useEffect(()=>{takeDraft?.()},[]); // Keep the draft inside this mounted page only.
  const [list,setList]=useState<DepartmentResource[]>([]),[userId,setUserId]=useState("");
  const [error,setError]=useState(""),[notice,setNotice]=useState(""),[ready,setReady]=useState(false);
  const [retry,setRetry]=useState(0),[busy,setBusy]=useState(""),[pendingRemoval,setPendingRemoval]=useState("");
  const [category,setCategory]=useState("All"),[stage,setStage]=useState("All"),[search,setSearch]=useState(""),[page,setPage]=useState(0);
  useEffect(()=>{
   let active=true;
-  setReady(false);setError("");
+  setReady(false);setError(retry===0?(initialDraft?.error??""):"");
   Promise.all([loadDepartmentResources(),supabase.auth.getUser()]).then(([rows,auth])=>{
    if(!active)return;
    if(!auth.data.user)throw new Error("Please sign in again.");
@@ -44,16 +41,17 @@ export function DepartmentResources({isOwner,onBack,backLabel}:Back&{isOwner:boo
  const shownPage=Math.min(page,Math.max(0,Math.ceil(matches.length/12)-1));
  async function share(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!userId||busy)return;
-  const form=event.currentTarget, values=new FormData(form), file=values.get("file");
+  const form=event.currentTarget, values=new FormData(form);
   const title=String(values.get("title")??"").trim(),description=String(values.get("description")??"").trim();
   const category=resourceCategories.find(value=>value===values.get("category"));
   const stage=resourceStages.find(value=>value===values.get("stage"));
   if(!title||!category||!stage||!(file instanceof File)){setError("Add a title, resource type, course and file.");return;}
+  if(values.get("permission")!=="on"){setError("Confirm that you have permission to share this copy.");return;}
   setError("");setNotice("");setBusy("share");
   try{
    const row=await shareDepartmentResource(userId,file,{title,description,category,stage});
    setList(old=>[row,...old.filter(item=>item.id!==row.id)]);setSearch("");setCategory("All");setStage("All");setPage(0);
-   form.reset();setNotice("Resource shared with the department.");
+   form.reset();setInitialDraft(undefined);setFile(undefined);setShareOpen(false);setNotice("Resource shared with the department.");
   }catch(e){setError(e instanceof Error?e.message:"Could not share this resource.");}
   finally{setBusy("");}
  }
@@ -76,16 +74,34 @@ export function DepartmentResources({isOwner,onBack,backLabel}:Back&{isOwner:boo
   {notice&&<p className="panel" role="status">{notice}</p>}
   {!ready&&!error&&<p className="panel" role="status">Loading shared resources…</p>}
   {ready&&<>
-   <details className="panel teacher-hub-details">
+   <details className="panel teacher-hub-details" open={shareOpen} onToggle={event=>setShareOpen(event.currentTarget.open)}>
     <summary>Share a resource</summary>
-    <form onSubmit={share}>
+    <form ref={formRef} onSubmit={share}>
      <fieldset disabled={!!busy} className="teacher-hub-form">
-      <label>Title<input name="title" placeholder="e.g. June 2027 Higher Paper 1 – Early practice" maxLength={120} required/></label>
-      <label>Resource type<select name="category" required defaultValue=""><option value="" disabled>Choose a type</option>{resourceCategories.map(value=><option key={value}>{value}</option>)}</select></label>
-      <label>Course or stage<select name="stage" required defaultValue=""><option value="" disabled>Choose a course</option>{resourceStages.map(value=><option key={value}>{value}</option>)}</select></label>
-      <label>File (PDF, DOCX or PPTX, up to 20 MB)<input name="file" type="file" accept=".pdf,.docx,.pptx" required/></label>
+      <label>Title<input name="title" defaultValue={initialDraft?.title.slice(0,120)} placeholder="e.g. June 2027 Higher Paper 1 – Early practice" maxLength={120} required/></label>
+      <label>Resource type<select name="category" required defaultValue={initialDraft?.category??""}><option value="" disabled>Choose a type</option>{resourceCategories.map(value=><option key={value}>{value}</option>)}</select></label>
+      <label>Course or stage<select name="stage" required defaultValue={initialDraft?.stage??""}><option value="" disabled>Choose a course</option>{resourceStages.map(value=><option key={value}>{value}</option>)}</select></label>
+      {initialDraft?.savedCopy&&<p className="hint hub-wide">Your original stays private. Export this saved resource as a PDF, then attach the copy you want the department to see.</p>}
+      <div className={`resource-file-drop hub-wide${fileDrag?" folder-drop-active":""}`}
+       onDragOver={event=>{if(!busy&&Array.from(event.dataTransfer.types).includes("Files")){event.preventDefault();event.dataTransfer.dropEffect="copy";setFileDrag(true)}}}
+       onDragLeave={event=>{if(!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)))setFileDrag(false)}}
+       onDrop={event=>{
+        if(!Array.from(event.dataTransfer.types).includes("Files"))return;
+        event.preventDefault();event.stopPropagation();setFileDrag(false);if(busy)return;
+        const incoming=event.dataTransfer.files;
+        if(incoming.length!==1){setError("Drop one file at a time.");return}
+        const next=shareDraftForFile(incoming[0]);
+        const title=formRef.current?.elements.namedItem("title") as HTMLInputElement|null;
+        if(title&&!title.value.trim())title.value=next.title;
+        const input=formRef.current?.elements.namedItem("file") as HTMLInputElement|null;
+        if(input)input.value="";
+        setFile(next.file);setError("");
+       }}>
+       <label>File (PDF, DOCX or PPTX, up to 20 MB)<input name="file" type="file" accept=".pdf,.docx,.pptx" required={!file} onChange={event=>setFile(event.currentTarget.files?.[0])}/></label>
+       <p className="hint">{file?`Selected: ${file.name}`:"Drop one file here, or choose it from your computer."}</p>
+      </div>
       <label className="hub-wide">Notes (optional)<textarea name="description" rows={2} maxLength={400} placeholder="For example: early practice, or pairs with a separate mark scheme."/></label>
-      <label className="hub-check hub-wide"><input type="checkbox" required/> I have permission to share this file with the department. It contains no pupil names, marks or other personal information.</label>
+      <label className="hub-check hub-wide"><input type="checkbox" name="permission" required/> I have permission to share this file with the department. It contains no pupil names, marks or other personal information.</label>
       <div><button type="submit" className="primary">{busy==="share"?"Sharing…":"Share with department"}</button></div>
      </fieldset>
     </form>
