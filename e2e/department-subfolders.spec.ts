@@ -47,7 +47,10 @@ const fixture=(oldSchema=false)=>{
    if(path.includes("/storage/v1/object/")&&path.includes("department-resources")){
     const key=path.split("department-resources/")[1];
     expect(id).not.toBe(pending);
-    if(req.method()==="POST"){paths.add(key);return json({Key:key});}
+    if(req.method()==="POST"){
+     if(req.postData()?.includes("synthetic-failed-upload"))return route.fulfill({status:503,json:{message:"Fixture upload unavailable"}});
+     paths.add(key);return json({Key:key});
+    }
     expect(paths.has(key)).toBe(true);
     expect(url.searchParams.get("cacheNonce")).toMatch(/^[0-9a-f-]{36}$/);
     return route.fulfill({body:file.buffer,contentType:"application/pdf"});
@@ -132,4 +135,74 @@ test("the main library remains usable while the folders migration is unavailable
  await share.getByRole("checkbox").check();
  await share.getByRole("button",{name:"Share with department"}).click();
  await expect(page.getByRole("heading",{name:"New main-folder upload"})).toBeVisible();
+});
+
+test("dropping directly on a folder lets approved staff share several files with one confirmation",async({page})=>{
+ await fixture()(page,teacher);
+ await page.goto("/account/resources");
+ const folder=page.getByRole("button",{name:new RegExp("^"+folderName)});
+ await expect(folder).toBeVisible();
+ const posted:string[]=[];
+ page.on("request",r=>{if(new URL(r.url()).pathname==="/rest/v1/department_resources"&&r.method()==="POST")posted.push(r.url())});
+ const transfer=await page.evaluateHandle(()=>{
+  const dt=new DataTransfer();
+  dt.items.add(new File(["%PDF synthetic"],"Foundation 1F.pdf",{type:"application/pdf"}));
+  dt.items.add(new File(["%PDF synthetic"],"Foundation 1F worked mark scheme.pdf",{type:"application/pdf"}));
+  dt.items.add(new File(["Synthetic"],"ineligible.txt",{type:"text/plain"}));
+  return dt;
+ });
+ try{
+  await folder.dispatchEvent("dragover",{dataTransfer:transfer});
+  await folder.dispatchEvent("drop",{dataTransfer:transfer});
+ }finally{await transfer.dispose()}
+ const review=page.getByRole("region",{name:"Review files to share"});
+ await expect(review.getByRole("heading",{name:"Share to "+folderName})).toBeVisible();
+ await expect(review.getByText(/Predicted paper · GCSE Maths/)).toBeVisible();
+ await expect(review.getByText(/Mark scheme · GCSE Maths/)).toBeVisible();
+ await expect(review.getByText(/ineligible.txt:/)).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Foundation 1F",exact:true})).toHaveCount(0);
+ expect(posted).toEqual([]);
+ await review.getByRole("button",{name:"Share 2 files"}).click();
+ await expect(page.getByText("2 of 2 files shared with the department.")).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Foundation 1F",exact:true})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Foundation 1F worked mark scheme",exact:true})).toBeVisible();
+ await expect(page.getByRole("heading",{name:rootFile.title})).toHaveCount(0);
+});
+
+test("the multi-file picker allows cancel, then reports a partial failure without retrying successful uploads",async({page})=>{
+ await fixture()(page,teacher);
+ const posts:string[]=[];
+ page.on("request",r=>{if(r.method()==="POST"&&new URL(r.url()).pathname==="/rest/v1/department_resources")posts.push(r.postDataJSON().title)});
+ await page.goto("/account/resources");
+ await page.getByRole("button",{name:new RegExp("^"+folderName)}).click();
+ const picker=page.getByLabel("Choose files to share",{exact:true});
+ const chosen=[{...file,name:"Good worksheet.pdf"},{...file,name:"Failed worksheet.pdf",buffer:Buffer.from("%PDF synthetic-failed-upload")}];
+ const review=page.getByRole("region",{name:"Review files to share"});
+ await picker.setInputFiles(chosen);
+ await review.getByRole("button",{name:"Cancel batch"}).click();
+ expect(posts).toEqual([]);
+ await picker.setInputFiles(chosen);
+ await review.getByRole("button",{name:"Share 2 files"}).click();
+ await expect(page.getByText("1 of 2 files shared with the department.")).toBeVisible();
+ await expect(page.getByRole("alert")).toContainText("Failed worksheet.pdf");
+ await expect(page.getByRole("heading",{name:"Good worksheet",exact:true})).toBeVisible();
+ expect(posts).toEqual(["Good worksheet"]);
+});
+
+test("one picker and one confirmation upload a full six-paper pack and six schemes",async({page})=>{
+ await fixture()(page,teacher);
+ const received:Record<string,unknown>[]=[];
+ page.on("request",r=>{if(r.method()==="POST"&&new URL(r.url()).pathname==="/rest/v1/department_resources")received.push(r.postDataJSON())});
+ await page.goto("/account/resources");
+ await page.getByRole("button",{name:new RegExp("^"+folderName)}).click();
+ const files=["1F","2F","3F","1H","2H","3H"].flatMap(code=>[
+  {...file,name:`${code} early practice.pdf`},{...file,name:`${code} worked mark scheme.pdf`}
+ ]);
+ await page.getByLabel("Choose files to share",{exact:true}).setInputFiles(files);
+ expect(received).toHaveLength(0);
+ await page.getByRole("region",{name:"Review files to share"}).getByRole("button",{name:"Share 12 files"}).click();
+ await expect(page.getByText("12 of 12 files shared with the department.")).toBeVisible();
+ expect(received).toHaveLength(12);
+ expect(received.filter(row=>row.category==="Mark scheme")).toHaveLength(6);
+ expect(received.every(row=>row.folder_id===folderId)).toBe(true);
 });

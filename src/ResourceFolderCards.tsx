@@ -1,7 +1,7 @@
 import {useRef,useState,type DragEvent,type ReactNode} from "react";
 import type {resourceCategories,resourceStages} from "./departmentResources";
 
-export type ShareDraft={title:string;file?:File;category?:typeof resourceCategories[number];stage?:typeof resourceStages[number];savedCopy?:true;error?:string};
+export type ShareDraft={title:string;file?:File;files?:File[];category?:typeof resourceCategories[number];stage?:typeof resourceStages[number];savedCopy?:true;error?:string};
 export function shareDraftForFile(file:File):ShareDraft{
  return {title:file.name.replace(/\.[^.]+$/,"").slice(0,120),file};
 }
@@ -39,7 +39,7 @@ export function DepartmentFolder({onOpen,onShare,onShareSaved,acceptsSavedDrop}:
    if(hasFiles(event)&&onShare){
     const files=event.dataTransfer.files;
     if(files.length===1)onShare(shareDraftForFile(files[0]));
-    else if(files.length>1)onShare({title:"",error:"Drop one file at a time."});
+    else if(files.length>1)onShare({title:"",files:Array.from(files)});
    }else onShareSaved?.(event);
   }}/>;
 }
