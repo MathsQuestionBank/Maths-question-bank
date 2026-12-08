@@ -41,3 +41,13 @@ it("rejects incorrect AO allocations and unmatched references",async()=>{
  const unmatched=cells();unmatched[3][3]="9";
  await expect(enrichFurtherIntakeFromRows(file,unmatched)).rejects.toThrow("workbook question not found");
 });
+
+it("keeps multiple AQA strands visible and flags the primary topic for review",async()=>{
+ const realShape=cells();
+ realShape[3][5]="1.1000000000000001";
+ const result=await enrichFurtherIntakeFromRows(await fixture(),realShape);
+ expect(result.issues).toEqual(["synthetic/1: topic review required"]);
+ expect((await validateQualificationSeries(result.file)).manifest.papers[0].questions[0].parts[0]).toMatchObject({
+  specification_refs:"Number: 1.1; Algebra: 2.2",requires_topic_review:true
+ });
+});

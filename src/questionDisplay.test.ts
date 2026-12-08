@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {formatQuestionTitle} from "./questionDisplay";
+import {additionalQuestionSkillLabels,formatQuestionTitle} from "./questionDisplay";
 
 describe("question-card titles",()=>{
  it("displays historic Higher questions using their existing readable reference",()=>{
@@ -22,5 +22,14 @@ describe("question-card titles",()=>{
   expect(formatQuestionTitle({
    series:"June 2021",sourceId:"unknown-ref",skill:"Ratio"
   })).toBe("June 2021 - unknown-ref - Ratio");
+ });
+});
+
+describe("additional result-card skills",()=>{
+ it("does not repeat a case or spacing variation of the title skill",()=>{
+  expect(additionalQuestionSkillLabels("Pictograms",[" pictograms ","PICTOGRAMS"])).toEqual([]);
+ });
+ it("keeps distinct classifications and removes repeated labels within the list",()=>{
+  expect(additionalQuestionSkillLabels("Pictograms; Interpreting  charts",["Pictograms","interpreting charts","Drawing pictograms","Drawing Pictograms"])).toEqual(["Drawing pictograms"]);
  });
 });

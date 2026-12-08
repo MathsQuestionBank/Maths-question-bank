@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {buildHistoricalSkillFrequency,historicalSkillFrequenciesFor} from "./historicalSkillFrequency";
+import {buildHistoricalSkillFrequency,historicalSkillFrequenciesFor,historicalTopicFrequencyFor} from "./historicalSkillFrequency";
 import type {BankQuestion} from "./questionData";
 
 function q(id:string,series:string,tier:"Higher"|"Foundation",number:number,change:Partial<BankQuestion>={}):BankQuestion{
@@ -55,4 +55,20 @@ describe("historical skill badge",()=>{
    .toEqual([[simultaneous.id,50],[expand.id,50]]);
   expect(historicalSkillFrequenciesFor(first[0],result,[broad,disputed])).toEqual([]);
  });
+});
+
+it("provides a separate primary-topic baseline without treating it as a skill",()=>{
+ const algebra=papers("June 2024","Foundation",["Algebra","Algebra","Algebra"]);
+ const number=papers("June 2025","Foundation",["Number","Number","Number"]);
+ const higher=papers("June 2025","Higher",["Algebra","Algebra","Algebra"]);
+ const newer=papers("June 2026","Foundation",["Algebra","Algebra","Algebra"])[0];
+ const results=buildHistoricalSkillFrequency([...algebra,...number,...higher,newer],()=>[]);
+ expect(historicalSkillFrequenciesFor(newer,results,[simultaneous])).toEqual([]);
+ expect(historicalTopicFrequencyFor(newer,results)).toMatchObject({
+  label:"Algebra",frequency:{tier:"Foundation",percentage:50,appeared:1,paperHits:[1,1,1],series:["June 2024","June 2025"]}
+ });
+ expect(historicalTopicFrequencyFor(higher[0],results)?.frequency.percentage).toBe(100);
+ expect(historicalTopicFrequencyFor({...newer,examBoard:"AQA"},results)).toBeUndefined();
+ expect(historicalTopicFrequencyFor({...newer,topic:"Unmapped"},results)).toBeUndefined();
+ expect(historicalTopicFrequencyFor({...newer,originalContent:true},results)).toBeUndefined();
 });

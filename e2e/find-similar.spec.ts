@@ -61,16 +61,15 @@ test("empty-basket comparison previews whole questions, pages beyond three and a
  test.setTimeout(60000);const state=await fixture(page),basket=page.locator(".v62-basket");
  await expect(basket.locator(".count")).toHaveText("0");await open(page,state.original);
  const panel=dialog(page);await expect(panel.getByRole("button",{name:"Close similar questions",exact:true})).toBeFocused();
- await expect(panel).toContainText("Choose a target student grade");
+ await expect(panel.getByRole("combobox",{name:"Similar questions target student grade",exact:true})).toHaveValue("");
  await panel.getByRole("combobox",{name:"Similar questions target student grade",exact:true}).selectOption("6");
- await expect(panel).toContainText("Showing 3 of 7 ranked whole questions");
- const source=panel.getByRole("region",{name:"Original complete question",exact:true});await expect(source).toContainText("5 marks");await expect(source).toContainText("2 mapped parts");await expect(source).toContainText("72% average available marks");
+ const source=panel.getByRole("region",{name:"Original complete question",exact:true});await expect(source).toContainText("5 marks");await expect(source).toContainText("2 parts");await expect(source).toContainText("72% average available marks");
  await expect(source.locator(".targeted-preview")).toHaveAttribute("open","");await expect(source.locator("img")).toHaveCount(1);
  await source.getByRole("button",{name:"Mark scheme image",exact:true}).click();await expect(source.locator("img")).toHaveCount(2);expect(decodeURIComponent(new URL((await source.locator("img").first().getAttribute("src"))!).searchParams.get("asset")!)).toBe("marks/oa.svg");expect(decodeURIComponent(new URL((await source.locator("img").last().getAttribute("src"))!).searchParams.get("asset")!)).toBe("marks/ob.svg");
  await source.getByRole("button",{name:"Enlarge preview",exact:true}).click();const enlarged=page.getByRole("dialog",{name:"Enlarged replacement preview",exact:true});await expect(enlarged.locator("img")).toHaveCount(2);await page.keyboard.press("Escape");await expect(enlarged).toBeHidden();await expect(panel).toBeVisible();
  await source.getByText("Preview original question and mark scheme",{exact:true}).click();
  const cards=panel.locator(".targeted-suggestion"),first=cards.first();await expect(cards).toHaveCount(3);await expect(first.locator("img")).toHaveCount(2);await expect(first.locator(".targeted-history dd")).toHaveText(["72%","71%"]);
- await expect(first).toContainText("Original Q8");await expect(first.locator(".targeted-reasons")).not.toHaveAttribute("open","");await first.getByText("Why this question?",{exact:true}).click();await expect(first).toContainText("Same enhanced skill coverage.");await first.getByText("Why this question?",{exact:true}).click();
+ await expect(first).toContainText("Original Q8");await expect(first.locator(".targeted-reasons")).not.toHaveAttribute("open","");await first.locator(".similar-metadata>summary").click();await first.getByText("Why this question?",{exact:true}).click();await expect(first).toContainText("Same enhanced skill coverage.");await first.getByText("Why this question?",{exact:true}).click();
  await first.getByRole("button",{name:"Mark scheme image",exact:true}).click();await expect(first.locator("img")).toHaveCount(2);expect(decodeURIComponent(new URL((await first.locator("img").first().getAttribute("src"))!).searchParams.get("asset")!)).toBe("marks/r1a.svg");expect(decodeURIComponent(new URL((await first.locator("img").last().getAttribute("src"))!).searchParams.get("asset")!)).toBe("marks/r1b.svg");
  await first.getByRole("button",{name:"Question image",exact:true}).click();
  expect([...state.requested].some(path=>/r[456]/.test(path))).toBe(false); // no images for unrevealed matches
@@ -81,8 +80,8 @@ test("empty-basket comparison previews whole questions, pages beyond three and a
  const mobile=info.project.name==="mobile-chromium";
  if(mobile){await expect(cards.filter({visible:true})).toHaveCount(1);await panel.getByRole("button",{name:"Next alternative",exact:true}).click();await expect(first).toBeHidden();await expect(cards.nth(1).locator("img")).toHaveCount(1)}
  await cards.nth(1).getByRole("button",{name:"+ Add to worksheet",exact:true}).click();await expect(panel).toContainText("Worksheet basket: 2 questions · 10 marks");
- await panel.getByRole("button",{name:"Show more similar questions",exact:true}).click();await expect(cards).toHaveCount(6);await expect(panel).toContainText("Showing 6 of 7");
- await panel.getByRole("button",{name:"Show more similar questions",exact:true}).click();await expect(cards).toHaveCount(7);await expect(panel.getByText("No further matches available for these settings.",{exact:true})).toBeVisible();
+ await panel.getByRole("button",{name:"Show more similar questions",exact:true}).click();await expect(cards).toHaveCount(6);
+ await panel.getByRole("button",{name:"Show more similar questions",exact:true}).click();await expect(cards).toHaveCount(7);await expect(panel.getByRole("button",{name:"Show more similar questions",exact:true})).toHaveCount(0);
  expect(await cards.locator(".targeted-source").allTextContents()).toHaveLength(7);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await panel.getByRole("button",{name:"Return to Question Bank",exact:true}).click();await expect(panel).toHaveCount(0);await expect(state.original.getByRole("button",{name:"Find Similar",exact:true})).toBeFocused();await expect(basket.locator(".count")).toHaveText("2");await expect(state.original.getByRole("button",{name:"+ Add",exact:true})).toBeVisible();
@@ -96,7 +95,7 @@ test("target student grade and practice level refresh recommendations and expose
  await level.selectOption("harder");await expect(panel.locator(".targeted-suggestion")).toHaveCount(1);await expect(panel.locator(".targeted-history dd")).toHaveText(["72%","62%"]);
  await grade.selectOption("1");await expect(panel.locator(".targeted-suggestion")).toHaveCount(0);await expect(panel).toContainText("Complete historical performance is missing");
  await level.selectOption("same");await expect(panel.locator(".targeted-suggestion")).toHaveCount(3);await expect(panel.locator(".targeted-suggestion").first().locator(".targeted-warnings")).toContainText("skill-led");await expect(panel.locator(".targeted-suggestion").first().locator(".targeted-history dd")).toHaveText(["No data","No data"]);
- await grade.selectOption("4");await level.selectOption("easier");await expect(panel.locator(".targeted-suggestion")).toHaveCount(1);await expect(panel.locator(".targeted-history dd")).toHaveText(["32%","42%"]);await expect(panel).toContainText("not definitive difficulty or mathematical equivalence");
+ await grade.selectOption("4");await level.selectOption("easier");await expect(panel.locator(".targeted-suggestion")).toHaveCount(1);await expect(panel.locator(".targeted-history dd")).toHaveText(["32%","42%"]);await expect(panel).toContainText("Historical performance is not proof that a question is easier or harder.");
  await page.keyboard.press("Escape");await expect(panel).toHaveCount(0);await expect(state.original.getByRole("button",{name:"Find Similar",exact:true})).toBeFocused();expect(state.writes).toEqual([]);
 });
 
@@ -180,4 +179,26 @@ test("split comparison defaults to similar difficulty and shadow placeholder pre
  expect(mobileLeft!.y+mobileLeft!.height).toBeLessThanOrEqual(mobileRight!.y);
  expect(await panel.evaluate(node=>node.scrollWidth<=node.clientWidth)).toBe(true);
  expect(state.writes).toEqual([]);
+});
+
+test("both previews start in view and comparison facts fit on one desktop row",async({page,isMobile})=>{
+ if(!isMobile)await page.setViewportSize({width:1461,height:884});
+ const state=await fixture(page,{long:true});
+ await page.getByRole("combobox",{name:"Target grade",exact:true}).selectOption("6");
+ await open(page,state.original);
+ const panel=dialog(page),first=panel.locator(".targeted-suggestion").first();
+ await expect(panel.getByText(/ranked whole questions|Historical data shows average/)).toHaveCount(0);
+ await expect(first.locator(".similar-metadata")).not.toHaveAttribute("open","");
+ const original=panel.getByRole("region",{name:"Original complete question",exact:true});
+ await expect(original.locator("img").first()).toBeInViewport();
+ await expect(first.locator("img").first()).toBeInViewport();
+ const facts=first.locator(".similar-quick-facts > span");
+ await expect(facts).toHaveText(["5 marks","AO1","2 parts"]);
+ if(!isMobile){
+  const positions=await facts.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().top));
+  expect(Math.max(...positions)-Math.min(...positions)).toBeLessThan(2);
+ }
+ await first.locator(".similar-metadata>summary").click();
+ await expect(first.getByText("Historical performance",{exact:true})).toBeVisible();
+ await expect(first.locator(".targeted-history dd")).toHaveText(["72%","71%"]);
 });

@@ -53,8 +53,18 @@ test("a member can inspect tier-specific historical skill data without blocking 
  const higher=page.getByRole("button",{name:"Higher",exact:true});
  await higher.click();
  const card=(source:string)=>page.getByRole("article").filter({hasText:source});
- const badge=card("June 2024 2H - fixture-0-1").getByLabel(/Historical skill frequency: 50% for .*simultaneous/i);
+ const single=card("June 2024 2H - fixture-0-1");
+ const badge=single.getByLabel(/Historical skill frequency: 50% for .*simultaneous/i);
  await expect(badge).toBeVisible();
+ await expect(single.getByRole("heading")).toContainText(/solving simultaneous equations/i);
+ await expect(single.locator(".v62-canonical-skills")).toHaveCount(0);
+ const pills=single.locator(".v62-pills");
+ await expect(pills.getByText("Higher",{exact:true})).toBeVisible();
+ const board=pills.getByText("Edexcel",{exact:true});
+ await expect(board).toBeVisible();
+ const [boardBounds,badgeBounds]=await Promise.all([board.boundingBox(),badge.boundingBox()]);
+ expect(badgeBounds!.x).toBeGreaterThan(boardBounds!.x);
+ expect(Math.abs(badgeBounds!.y-boardBounds!.y)).toBeLessThan(3);
  await expect(badge).toHaveAttribute("title",/1 of 2 complete series.*Edexcel GCSE Maths · Higher/);
  if(info.project.name==="chromium"){
   await badge.focus();await page.keyboard.press("Enter");
@@ -66,7 +76,11 @@ test("a member can inspect tier-specific historical skill data without blocking 
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await badge.click();
  await expect(details.locator(".historical-skill-frequency-details")).toBeHidden();
- await expect(card("June 2024 1H - fixture-0-0").locator(".historical-skill-frequency")).toHaveCount(0);
+ const fallback=card("June 2024 1H - fixture-0-0").getByLabel("Historical topic frequency: 50% for Geometry");
+ await expect(fallback).toBeVisible();
+ await fallback.click();
+ await expect(fallback.locator("..")).toContainText("whole topic, not the individual skill");
+ await expect(single.getByLabel(/Historical topic frequency/)).toHaveCount(0);
  const multiple=card("June 2024 3H - fixture-0-2").getByLabel("Historical frequencies for 2 skills");
  await multiple.click();
  await expect(multiple.locator("..").getByText(/simultaneous.*50%/i)).toBeVisible();

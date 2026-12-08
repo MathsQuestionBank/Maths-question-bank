@@ -1,5 +1,5 @@
-.historical-skill-frequency{margin:6px 0;max-width:100%;color:#33475c;font-size:12px}
-.historical-skill-frequency summary{display:list-item;width:fit-content;max-width:100%;cursor:pointer;padding:5px 9px;border:1px solid #b9ceda;border-radius:15px;background:#eef6fa;color:#243f53;line-height:1.4}
+.historical-skill-frequency{margin:0;max-width:100%;min-width:0;align-self:flex-start;color:#33475c;font-size:12px}
+.historical-skill-frequency summary{display:list-item;width:fit-content;max-width:100%;cursor:pointer;padding:2px 7px;border:1px solid #b9ceda;border-radius:15px;background:#eef6fa;color:#243f53;line-height:1.4}
 .historical-skill-frequency summary:hover{background:#dceef6}
 .historical-skill-frequency summary:focus-visible{outline:2px solid #215e83;outline-offset:2px}
 .historical-skill-frequency-details{margin-top:6px;padding:8px 10px;border-left:3px solid #b9ceda;background:#f5f8fa;overflow-wrap:anywhere;line-height:1.5}
@@ -7,3 +7,6 @@
 .historical-skill-frequency-details p:last-child{margin-bottom:0}
 .historical-skill-frequency-details ul{margin:0 0 7px;padding-left:17px}
 .historical-skill-frequency-details li+li{margin-top:6px}
+
+.v62-pills:has(>.historical-skill-frequency){align-items:flex-start}
+.v62-pills>.historical-skill-frequency[open]{flex:1 1 min(260px,100%)}
