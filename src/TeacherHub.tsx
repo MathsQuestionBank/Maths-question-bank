@@ -1,5 +1,6 @@
+import {prepareDepartmentBatch,departmentBatchMaxFiles,type BatchFile} from "./departmentBatch";
 import {FolderCard,shareDraftForFile,type ShareDraft} from "./ResourceFolderCards";
-import {useEffect,useMemo,useRef,useState,type FormEvent,type ReactNode} from "react";
+import {useEffect,useMemo,useRef,useState,type DragEvent,type FormEvent,type ReactNode} from "react";
 import {supabase} from "./supabase";
 import {createDepartmentResourceFolder,downloadDepartmentResource,loadDepartmentResourceFolders,loadDepartmentResources,removeDepartmentResource,resourceCategories,resourceStages,shareDepartmentResource,type DepartmentResource,type DepartmentResourceFolder} from "./departmentResources";
 import {buildHistoricalSkillFrequency} from "./historicalSkillFrequency";
@@ -18,9 +19,17 @@ function dateLabel(value:string|null){return value?dateFormat.format(new Date(va
 export function DepartmentResources({isOwner,onBack,backLabel,draft,takeDraft}:Back&{isOwner:boolean;draft?:ShareDraft;takeDraft?:()=>void}){
  const [initialDraft,setInitialDraft]=useState(draft);
  const [file,setFile]=useState<File|undefined>(draft?.file);
- const [shareOpen,setShareOpen]=useState(!!draft);
+ const [shareOpen,setShareOpen]=useState(!!draft&&!draft.files);
  const [fileDrag,setFileDrag]=useState(false);
  const formRef=useRef<HTMLFormElement>(null);
+ const batchRef=useRef<HTMLElement>(null);
+ const activeBatch=useRef(false);
+ const [quickOver,setQuickOver]=useState(false);
+ const [progress,setProgress]=useState("");
+ type Review={destination:string;id:string|null;accepted:BatchFile[];rejected:string[]};
+ const reviewFiles=(files:File[],id:string|null,destination:string):Review=>({id,destination,...prepareDepartmentBatch(files,id,destination)});
+ const rootName="Department Resources";
+ const [batch,setBatch]=useState<Review|null>(()=>draft?.files?.length?reviewFiles(draft.files,null,rootName):null);
  useEffect(()=>{takeDraft?.()},[]); // Keep the draft inside this mounted page only.
  const [list,setList]=useState<DepartmentResource[]>([]),[userId,setUserId]=useState("");
  const [folders,setFolders]=useState<DepartmentResourceFolder[]>([]);
@@ -56,6 +65,41 @@ export function DepartmentResources({isOwner,onBack,backLabel,draft,takeDraft}:B
  function openFolder(id:string|null){
   setCurrentFolderId(id);setUploadFolderId(id??"");
   setSearch("");setCategory("All");setStage("All");setPage(0);setPendingRemoval("");
+ }
+ function destinationFor(id:string|null){
+  const folder=folders.find(f=>f.id===id);
+  if(!folder)return rootName;
+  const parent=folders.find(f=>f.id===folder.parent_id);
+  return parent?parent.name+" / "+folder.name:folder.name;
+ }
+ function queueBatch(files:File[],id:string|null){
+  if(busy||batch||!files.length)return;
+  setError("");setNotice("");
+  setBatch(reviewFiles(files,id,destinationFor(id)));
+ }
+ useEffect(()=>{if(batch)batchRef.current?.focus()},[batch]);
+ const fileDrop=(event:DragEvent)=>Array.from(event.dataTransfer.types).includes("Files");
+ async function shareBatch(){
+  if(!batch||!batch.accepted.length||busy||activeBatch.current||!userId)return;
+  activeBatch.current=true;setBusy("batch");setNotice("");setError("");
+  const failures:string[]=[];
+  const shared:DepartmentResource[]=[];
+  try{
+   for(const [index,item] of batch.accepted.entries()){
+    setProgress(`Sharing file ${index+1} of ${batch.accepted.length}…`);
+    try{
+     shared.push(await shareDepartmentResource(userId,item.file,item.details));
+    }catch(e){
+     failures.push(item.file.name+": "+(e instanceof Error?e.message:"Could not confirm this upload."));
+    }
+   }
+   const ids=new Set(shared.map(row=>row.id));
+   setList(old=>[...shared,...old.filter(row=>!ids.has(row.id))]);
+   openFolder(batch.id);
+   setNotice(`${shared.length} of ${batch.accepted.length} files shared with the department.`);
+   if(failures.length)setError(failures.join(" ")+" Refresh the folder before selecting any failed files again.");
+   setBatch(null);
+  }finally{activeBatch.current=false;setBusy("");setProgress("")}
  }
  async function createFolder(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!canCreateFolder||busy)return;
@@ -98,8 +142,8 @@ export function DepartmentResources({isOwner,onBack,backLabel,draft,takeDraft}:B
   }catch(e){setError(e instanceof Error?e.message:"The resource action did not complete.");}
   finally{setBusy("");}
  }
- return <div className="teacher-hub">
-  <HubHeader onBack={onBack} backLabel={backLabel} title="Department Resources">A shared space for approved department staff. Your own saved assessments and worksheets stay private unless you export and share a copy here.</HubHeader>
+ return <div className="teacher-hub" onDragOver={event=>{if(fileDrop(event))event.preventDefault()}} onDrop={event=>{if(fileDrop(event))event.preventDefault()}}>
+  <HubHeader onBack={()=>{if(!busy)onBack()}} backLabel={backLabel} title="Department Resources">A shared space for approved department staff. Your own saved assessments and worksheets stay private unless you export and share a copy here.</HubHeader>
   {error&&<p className="panel" role="alert">{error} {!ready&&<button type="button" className="secondary small" onClick={()=>setRetry(n=>n+1)}>Retry loading</button>}</p>}
   {notice&&<p className="panel" role="status">{notice}</p>}
   {!ready&&!error&&<p className="panel" role="status">Loading shared resources…</p>}
@@ -111,11 +155,33 @@ export function DepartmentResources({isOwner,onBack,backLabel,draft,takeDraft}:B
    </nav>}
    {foldersAvailable&&(childFolders.length>0||canCreateFolder)&&<section className="panel teacher-hub-panel department-subfolders" aria-label={currentFolder?"Subfolders":"Department folders"}>
     <h2>{currentFolder?"Subfolders":"Department folders"}</h2>
-    {childFolders.length>0&&<div className="department-subfolders-grid">{childFolders.map(folder=><FolderCard key={folder.id} title={folder.name} description="Shared with the department" action="Open folder →" disabled={!!busy} onClick={()=>openFolder(folder.id)}/>)}</div>}
+    {childFolders.length>0&&<div className="department-subfolders-grid">{childFolders.map(folder=><FolderCard key={folder.id} title={folder.name} description="Shared with the department" action="Open folder →" disabled={!!busy} onClick={()=>openFolder(folder.id)}
+     acceptsDrop={event=>!batch&&!busy&&fileDrop(event)?"copy":false}
+     onDrop={event=>queueBatch(Array.from(event.dataTransfer.files),folder.id)}/>)}</div>}
     {canCreateFolder&&<details key={currentFolderId??"root"} className="teacher-hub-details department-create-folder"><summary>Create a folder</summary><form onSubmit={createFolder} aria-label="Create a department folder">
      <label>Folder name<input type="text" name="folderName" maxLength={120} required placeholder="e.g. Revision resources" disabled={!!busy}/></label>
      <button type="submit" className="secondary" disabled={!!busy}>{busy==="folder"?"Creating…":"Create folder"}</button>
     </form></details>}
+   </section>}
+   <section className={`panel teacher-hub-panel quick-department-share${quickOver?" folder-drop-active":""}`} aria-label="Quick share files"
+    onDragOver={event=>{if(!busy&&!batch&&fileDrop(event)){event.preventDefault();event.dataTransfer.dropEffect="copy";setQuickOver(true)}}}
+    onDragLeave={event=>{if(!(event.relatedTarget instanceof Node&&event.currentTarget.contains(event.relatedTarget)))setQuickOver(false)}}
+    onDrop={event=>{if(fileDrop(event)){event.preventDefault();event.stopPropagation();setQuickOver(false);queueBatch(Array.from(event.dataTransfer.files),currentFolderId)}}}>
+    <h2>Quick share files</h2>
+    <p className="hint">Drop files here or onto a folder card. On a phone, choose the files together. PDFs, Word and PowerPoint; up to {departmentBatchMaxFiles} files, 20 MB each.</p>
+    <label className="department-batch-picker">Choose files to share
+     <input aria-label="Choose files to share" type="file" multiple accept=".pdf,.docx,.pptx" disabled={!!busy||!!batch}
+      onChange={event=>{const files=Array.from(event.currentTarget.files??[]);event.currentTarget.value="";queueBatch(files,currentFolderId)}}/>
+    </label>
+   </section>
+   {batch&&<section className="panel teacher-hub-panel department-batch-review" aria-label="Review files to share" tabIndex={-1} ref={batchRef}>
+    <h2>Share to {batch.destination}</h2>
+    <ul>{batch.accepted.map(({file,details},index)=><li key={index}><strong>{details.title}</strong><span className="hint"> {details.category} · {details.stage}</span><span className="hint batch-source-name"> {file.name}</span></li>)}</ul>
+    {batch.rejected.length>0&&<div role="alert"><strong>Not included</strong><ul>{batch.rejected.map((message,i)=><li key={i}>{message}</li>)}</ul></div>}
+    {batch.accepted.length>0&&<p>Approved department staff will be able to download these files. By sharing, you confirm that you have permission and the files contain no pupil names, marks or other personal information.</p>}
+    {progress&&<p role="status">{progress} Keep this page open until sharing finishes.</p>}
+    <div className="teacher-hub-actions"><button type="button" className="secondary" disabled={!!busy} onClick={()=>setBatch(null)}>Cancel batch</button>
+    {batch.accepted.length>0&&<button type="button" className="primary" disabled={!!busy} onClick={()=>void shareBatch()}>Share {batch.accepted.length} {batch.accepted.length===1?"file":"files"}</button>}</div>
    </section>}
    <details className="panel teacher-hub-details" open={shareOpen} onToggle={event=>setShareOpen(event.currentTarget.open)}>
     <summary>Share a resource</summary>
@@ -137,7 +203,7 @@ export function DepartmentResources({isOwner,onBack,backLabel,draft,takeDraft}:B
         if(!Array.from(event.dataTransfer.types).includes("Files"))return;
         event.preventDefault();event.stopPropagation();setFileDrag(false);if(busy)return;
         const incoming=event.dataTransfer.files;
-        if(incoming.length!==1){setError("Drop one file at a time.");return}
+        if(incoming.length!==1){queueBatch(Array.from(incoming),uploadFolderId||null);return}
         const next=shareDraftForFile(incoming[0]);
         const title=formRef.current?.elements.namedItem("title") as HTMLInputElement|null;
         if(title&&!title.value.trim())title.value=next.title;
