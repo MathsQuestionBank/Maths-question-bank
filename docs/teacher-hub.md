@@ -17,3 +17,21 @@ Share only materials licensed for this audience, with no pupil information. Use 
 1. Apply only the teacher-hub migration to MathsQuestionBank-Test first. The local SQL tests cover RLS and database behavior, and the Playwright tests use synthetic API fixtures; neither is a hosted Storage test.
 2. In Test, share a synthetic PDF as an approved teacher, download as a second approved teacher, check that a pending or revoked account cannot browse or download, then remove it as the uploader and verify it is gone. Check owner moderation separately. Compare library and inventory counts with the Test data; verify that no private assessments or draft imports appear.
 3. With release approval, apply the reviewed migration before deploying the frontend to Production. Check with an approved non-owner account first. Do not seed the early June 2027 paper until it is explicitly approved for staff sharing. No existing publication or personal-work policies are altered by the migration.
+
+### Organising your own resources
+
+Open **KS4 Assessments** or **KS3 Worksheets**. Personal folder cards show how many
+private items they contain. Open a card to see its contents, or use **All
+assessments/worksheets** to see everything. Drag an item by its grip to another
+folder, or use that item's Folder menu on a phone or with a keyboard. Deleting a
+KS3 folder returns its worksheets to Unfiled; it does not delete the worksheets.
+
+Drop a PDF, DOCX or PPTX onto **Department Resources**, or into its sharing
+form, to fill in a draft. If you drag a saved worksheet or assessment instead,
+the sharing form fills in its details; attach an exported copy. Nothing is
+posted until you confirm you have permission and choose **Share with department**.
+Moving a saved resource between personal folders never posts it to the department.
+
+Deployment: apply `20261208090000_private_ks3_worksheet_folders.sql` before deploying
+the new client. It adds a nullable worksheet folder reference and leaves existing
+worksheets intact and Unfiled.
