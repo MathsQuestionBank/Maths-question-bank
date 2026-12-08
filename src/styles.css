@@ -1126,3 +1126,31 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
 .similar-shadow-coming-soon h3{margin-top:0}
 @media(max-width:1100px){.similar-alternatives-pane>.targeted-controls{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:719px){.similar-comparison-layout{grid-template-columns:minmax(0,1fr);gap:16px}.similar-comparison-layout>.similar-original{position:static;max-height:none;overflow:visible}.similar-alternatives-pane .targeted-controls{margin-top:0}}
+
+/* Keep the question images, not the matching methodology, above the fold. */
+.similar-dialog .targeted-heading{display:flex;align-items:center;flex-wrap:nowrap;gap:8px}
+.similar-dialog .targeted-heading h2{margin:0;font-size:clamp(1rem,2.5vw,1.4rem)}
+.similar-dialog .targeted-heading>button{width:auto;flex:none}
+.similar-dialog .similar-controls{grid-template-columns:repeat(2,minmax(0,1fr));max-width:640px;gap:10px;margin:12px 0}
+.similar-controls label,.similar-controls select{min-width:0}
+.similar-dialog .similar-comparison-layout{margin-top:0}
+.similar-dialog .similar-results{margin-top:0}
+.similar-dialog .similar-original h3,.similar-dialog .targeted-suggestion-heading h4{margin:0;font-size:1rem}
+.similar-dialog .targeted-source{margin:5px 0}
+.similar-dialog .similar-quick-facts{display:flex;flex-wrap:wrap;gap:3px 9px;align-items:baseline;font-size:12px;margin:5px 0 0}
+.similar-quick-facts>span+span::before{content:"·";margin-inline-end:9px;color:#536574}
+.similar-marks-difference{color:#784719;font-weight:700}
+.similar-quick-facts small{font-size:inherit;font-weight:500}
+.similar-dialog .targeted-preview{margin:8px 0;padding-top:6px}
+.similar-dialog .targeted-preview-tabs,.similar-dialog .targeted-preview .mqb-cropped-image{margin-block:5px}
+.similar-metadata{margin:8px 0 12px;font-size:13px}
+.similar-metadata>summary{cursor:pointer;font-weight:650;color:#315c6c}
+.similar-dialog .similar-basket-strip{margin-top:12px;padding:8px 0}
+@media(max-width:719px){
+ .similar-dialog .targeted-heading>button{font-size:11px;padding-inline:7px}
+ .similar-dialog .similar-comparison-layout{gap:8px}
+ .similar-dialog .similar-comparison-layout>.similar-original{max-height:32dvh;overflow:auto}
+ .similar-dialog .targeted-alternative-nav{margin-block:0 6px;padding-block:3px}
+ .similar-dialog .similar-basket-strip{display:flex;flex-wrap:wrap;gap:6px}
+ .similar-dialog .similar-basket-strip button{width:auto;margin:0}
+}

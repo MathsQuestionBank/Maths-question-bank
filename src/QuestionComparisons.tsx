@@ -6,6 +6,17 @@ import {CroppedImage} from "./CropEditor";
 import ShadowSuggestionSummary from "./ShadowSuggestionSummary";
 import type {ShadowSuggestion} from "./smartShadowMatching";
 
+function wholeQuestionObjectives(group:AssessmentGroup){
+ return [...new Set(group.parts.flatMap(part=>part.ao.toUpperCase().match(/AO[123]/g)||[]))].sort().join(" / ");
+}
+export function CompactQuestionFacts({group,original}:{group:AssessmentGroup;original?:AssessmentGroup}){
+ const objectives=wholeQuestionObjectives(group);
+ return <p className="similar-quick-facts">
+  <span className={original&&original.marks!==group.marks?"similar-marks-difference":undefined}>{group.marks} {group.marks===1?"mark":"marks"}{original&&original.marks!==group.marks&&<small> (original {original.marks})</small>}</span>
+  <span>{objectives||"AO unavailable"}</span><span>{group.parts.length} {group.parts.length===1?"part":"parts"}</span>
+ </p>;
+}
+
 export function QuestionSkills({group}:{group:AssessmentGroup}){return <>{[...new Set(group.parts.map(part=>part.skill))].join("; ")}</>}
 export function QuestionPreview({group,initialOpen=true,summaryLabel="Preview question and mark scheme",deferUntilOpen=false}:{group:AssessmentGroup;initialOpen?:boolean;summaryLabel?:string;deferUntilOpen?:boolean}){
  const [open,setOpen]=useState(initialOpen);
@@ -20,7 +31,7 @@ export function QuestionPreview({group,initialOpen=true,summaryLabel="Preview qu
  </details>;
 }
 
-export function QuestionAlternatives({targetStudentGrade,original,suggestions,questions,chosenKey,onChoose,renderAction,deferInactivePreviews=false}:{targetStudentGrade:number|null;original:AssessmentGroup;suggestions:ShadowSuggestion[];questions:BankQuestion[];chosenKey?:string|null;onChoose?:(key:string)=>void;renderAction?:(suggestion:ShadowSuggestion)=>ReactNode;deferInactivePreviews?:boolean}){
+export function QuestionAlternatives({targetStudentGrade,original,suggestions,questions,chosenKey,onChoose,renderAction,deferInactivePreviews=false,previewFirst=false}:{targetStudentGrade:number|null;original:AssessmentGroup;suggestions:ShadowSuggestion[];questions:BankQuestion[];chosenKey?:string|null;onChoose?:(key:string)=>void;renderAction?:(suggestion:ShadowSuggestion)=>ReactNode;deferInactivePreviews?:boolean;previewFirst?:boolean}){
  const [activeKey,setActiveKey]=useState<string>();
  const [compact,setCompact]=useState(()=>typeof matchMedia!=="undefined"&&matchMedia("(max-width:719px)").matches);
  useEffect(()=>{const media=matchMedia("(max-width:719px)"),update=()=>setCompact(media.matches);media.addEventListener("change",update);return ()=>media.removeEventListener("change",update)},[]);
@@ -31,19 +42,29 @@ export function QuestionAlternatives({targetStudentGrade,original,suggestions,qu
  if(!suggestions.length)return null;
  return <>
   {suggestions.length>1&&<div className="targeted-alternative-nav" role="group" aria-label="Browse alternatives"><button type="button" className="secondary small" disabled={activeIndex===0} onClick={()=>browse(suggestions[activeIndex-1].group.key)}>Previous alternative</button><span aria-live="polite">Alternative {activeIndex+1} of {suggestions.length}</span><button type="button" className="secondary small" disabled={activeIndex===suggestions.length-1} onClick={()=>browse(suggestions[activeIndex+1].group.key)}>Next alternative</button></div>}
-  <div className="targeted-suggestions" ref={list}>{suggestions.map((suggestion,index)=><Suggestion targetStudentGrade={targetStudentGrade} key={suggestion.group.key} original={original} suggestion={suggestion} questions={questions} index={index} active={index===activeIndex} onActivate={()=>setActiveKey(suggestion.group.key)} selected={chosenKey===suggestion.group.key} renderAction={renderAction} renderPreview={!deferInactivePreviews||!compact||index===activeIndex} onChoose={()=>onChoose?.(suggestion.group.key)}/>)}</div>
+  <div className="targeted-suggestions" ref={list}>{suggestions.map((suggestion,index)=><Suggestion targetStudentGrade={targetStudentGrade} key={suggestion.group.key} original={original} suggestion={suggestion} questions={questions} index={index} active={index===activeIndex} onActivate={()=>setActiveKey(suggestion.group.key)} selected={chosenKey===suggestion.group.key} renderAction={renderAction} previewFirst={previewFirst} renderPreview={!deferInactivePreviews||!compact||index===activeIndex} onChoose={()=>onChoose?.(suggestion.group.key)}/>)}</div>
   {chosenIndex>=0&&<p className="targeted-mobile-choice">Chosen: alternative {chosenIndex+1}.<button type="button" className="text-button" onClick={()=>browse(chosenKey!)}>View chosen replacement</button></p>}
  </>;
 }
-function Suggestion({targetStudentGrade,original,suggestion,questions,index,active,onActivate,selected,onChoose,renderAction,renderPreview}:{targetStudentGrade:number|null;original:AssessmentGroup;suggestion:ShadowSuggestion;questions:BankQuestion[];index:number;active:boolean;onActivate:()=>void;selected:boolean;onChoose:()=>void;renderAction?:(suggestion:ShadowSuggestion)=>ReactNode;renderPreview:boolean}){
+function Suggestion({targetStudentGrade,original,suggestion,questions,index,active,onActivate,selected,onChoose,renderAction,renderPreview,previewFirst}:{targetStudentGrade:number|null;original:AssessmentGroup;suggestion:ShadowSuggestion;questions:BankQuestion[];index:number;active:boolean;onActivate:()=>void;selected:boolean;onChoose:()=>void;renderAction?:(suggestion:ShadowSuggestion)=>ReactNode;renderPreview:boolean;previewFirst:boolean}){
  const group=suggestion.group;
+ const source=<p className="targeted-source">{suggestion.method==="official"?<>Replacement source: {formatQuestionSource(group.question)}<br/>{formatAssessmentSource(group,questions)}</>:formatAssessmentSource(group,questions)}</p>;
+ const preview=renderPreview&&<QuestionPreview group={group}/>;
+ const warnings=suggestion.warnings.length>0&&<div className="targeted-warnings" aria-label="Recommendation warnings"><strong>Check before choosing</strong><ul>{suggestion.warnings.map(warning=><li key={warning}>{warning}</li>)}</ul></div>;
+ const reasons=<details className="targeted-reasons"><summary>Why this question?</summary><ul>{suggestion.reasons.map(reason=><li key={reason}>{reason}</li>)}</ul></details>;
+ const action=renderAction?renderAction(suggestion):<button type="button" className={selected?"primary small":"secondary small"} aria-pressed={selected} onClick={onChoose}>{selected?"Replacement chosen":"Choose this replacement"}</button>;
+ const stats=<ShadowSuggestionSummary targetStudentGrade={targetStudentGrade} original={original} replacement={group} hideFacts={previewFirst}/>;
  return <div className={`targeted-suggestion${selected?" is-selected":""}`} data-active={active} onFocusCapture={onActivate}>
-  <div className="targeted-suggestion-heading"><h4>Alternative {index+1}</h4><span className="targeted-match-label">{suggestion.method==="official"?"Official shadow":"Smart alternative"}</span></div><strong className="targeted-match-category">{suggestion.category}</strong>
-  <p className="targeted-source">{suggestion.method==="official"?<>Replacement source: {formatQuestionSource(group.question)}<br/>{formatAssessmentSource(group,questions)}</>:formatAssessmentSource(group,questions)}</p><p><QuestionSkills group={group}/></p><p className="targeted-compatibility">{group.question.tier} · {group.question.calculator?"Calculator":"Non-calculator"}</p>
-  <ShadowSuggestionSummary targetStudentGrade={targetStudentGrade} original={original} replacement={group}/>
-  {suggestion.warnings.length>0&&<div className="targeted-warnings" aria-label="Recommendation warnings"><strong>Check before choosing</strong><ul>{suggestion.warnings.map(warning=><li key={warning}>{warning}</li>)}</ul></div>}
-  <details className="targeted-reasons"><summary>Why this question?</summary><ul>{suggestion.reasons.map(reason=><li key={reason}>{reason}</li>)}</ul></details>
-  {renderPreview&&<QuestionPreview group={group}/>}
-  {renderAction?renderAction(suggestion):<button type="button" className={selected?"primary small":"secondary small"} aria-pressed={selected} onClick={onChoose}>{selected?"Replacement chosen":"Choose this replacement"}</button>}
+  <div className="targeted-suggestion-heading"><h4>Alternative {index+1}</h4>{!previewFirst&&<span className="targeted-match-label">{suggestion.method==="official"?"Official shadow":"Smart alternative"}</span>}</div>
+  {previewFirst?<>{source}<CompactQuestionFacts group={group} original={original}/>{preview}
+    <details className="similar-metadata"><summary>{suggestion.category==="Possible match — teacher review recommended"?"Match details (review recommended)":"Match details"}</summary>
+     <strong className="targeted-match-category">{suggestion.category}</strong><p><QuestionSkills group={group}/></p>
+     <p className="targeted-compatibility">{group.question.tier} · {group.question.calculator?"Calculator":"Non-calculator"}</p>
+     {stats}{warnings}{reasons}
+    </details>{action}</>:<>
+    <strong className="targeted-match-category">{suggestion.category}</strong>{source}
+    <p><QuestionSkills group={group}/></p><p className="targeted-compatibility">{group.question.tier} · {group.question.calculator?"Calculator":"Non-calculator"}</p>
+    {stats}{warnings}{reasons}{preview}{action}
+   </>}
  </div>;
 }
