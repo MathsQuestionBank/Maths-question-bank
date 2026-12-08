@@ -76,11 +76,11 @@ test("teacher sees paper and frequency counts and can follow the quick-start gui
  await page.getByRole("button",{name:/^Teacher Insights/}).click();
  await expect(page.getByText("3 papers across the three banks")).toBeVisible();
  await expect(page.getByRole("button",{name:/KS4 Question Bank 3 papers/})).toBeVisible();
- await page.getByLabel("Tier",{exact:true}).selectOption("Higher");
+ await page.getByRole("combobox",{name:"Tier",exact:true}).selectOption("Higher");
  await expect(page.getByRole("row",{name:/Algebra.*3\/3 papers/})).toBeVisible();
- await page.getByLabel("Paper type").selectOption("non-calculator");
+ await page.getByRole("combobox",{name:"Paper type",exact:true}).selectOption("non-calculator");
  await expect(page.getByRole("row",{name:/Algebra.*1\/1 papers/})).toBeVisible();
- await page.getByLabel("Count by").selectOption("series");
+ await page.getByRole("combobox",{name:"Count by",exact:true}).selectOption("series");
  await expect(page.getByRole("row",{name:/Solving linear equations.*1\/1 series/})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.getByRole("button",{name:"← Account"}).click();
