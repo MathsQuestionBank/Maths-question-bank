@@ -1,6 +1,8 @@
+import {DepartmentResources, TeacherInsights, TeacherQuickStart} from "./TeacherHub";
+import {edexcelFrequencyInputs} from "./teacherHubInsights";
 import {calculateExamCrossover} from "./examCrossover";
 import {insightSkillRowKey} from "./insightsSkills";
-import {calculateExamFrequency,type ExamPaper,type ExamQuestion} from "./examFrequency";
+import {calculateExamFrequency} from "./examFrequency";
 import {buildHistoricalSkillFrequency,historicalSkillFrequenciesFor} from "./historicalSkillFrequency";
 import HistoricalSkillFrequencyBadge from "./HistoricalSkillFrequencyBadge";
 import { BoundaryWorkbookExport } from "./BoundaryWorkbookExport";
@@ -46,8 +48,8 @@ import { reconcileAssessments } from "./assessmentReconciliation";
 import { saveVersionedAssessment, deleteVersionedAssessment } from "./versionedAssessments";
 import { loadAccountFolders, createAccountFolder, changeAccountFolder } from "./accountFolders";
 
-type Page = "ks3" | "ks3saved" | "home" | "bank" | "builder" | "saved" | "qualifications" | "further" | "statistics" | "account" | "import" | "insights" | "review" | "audit-export" | "targetedshadow";
-const pagePaths: Record<Page,string> = {ks3:"/ks3resources",ks3saved:"/ks3worksheets",home:"/home",bank:"/",builder:"/assessmentbuilder",targetedshadow:"/targetedshadowassessment",saved:"/ks4assessments",qualifications:"/qualifications",further:"/furthermaths",statistics:"/statistics",account:"/account",import:"/import",insights:"/insights",review:"/review","audit-export":"/audit-export"};
+type Page = "ks3" | "ks3saved" | "home" | "bank" | "builder" | "saved" | "qualifications" | "further" | "statistics" | "account" | "import" | "insights" | "review" | "audit-export" | "targetedshadow" | "department" | "teacher-insights" | "teacher-guide";
+const pagePaths: Record<Page,string> = {ks3:"/ks3resources",ks3saved:"/ks3worksheets",home:"/home",bank:"/",builder:"/assessmentbuilder",targetedshadow:"/targetedshadowassessment",department:"/account/resources","teacher-insights":"/account/insights","teacher-guide":"/account/guide",saved:"/ks4assessments",qualifications:"/qualifications",further:"/furthermaths",statistics:"/statistics",account:"/account",import:"/import",insights:"/insights",review:"/review","audit-export":"/audit-export"};
 function pageFromPath(path:string,isOwner:boolean):Page {
  const normalized=path.replace(/\/+$/,"")||"/";
  if(normalized==="/ks3")return "ks3";
@@ -359,15 +361,9 @@ const skillFrequencies=useMemo(()=>page==="bank"&&!loadingQuestions&&!questionEr
 const frequencyRanks=useMemo(()=>{
  const ranks=new Map<string,{frequency:number;marks:number;paperCount:number;totalPapers:number;sharedFrequency?:number;otherFrequency?:number}>();
  if(!natural.values.frequency&&!natural.values.crossover)return ranks;
- const papers=new Map<string,ExamPaper>();
- const rows:ExamQuestion[]=[];
- for(const q of questions){
-  if(q.examBoard!=="Edexcel"||q.qualification!=="GCSE Mathematics"||!q.paperId||!q.paperCode||! /^[123][FH]$/i.test(q.paperCode)||q.shadowPaperId||q.shadowOfQuestionId)continue;
-  papers.set(q.paperId,{id:q.paperId,exam_board:"Edexcel",qualification:"GCSE Mathematics",tier:q.tier,series:q.series,paper_code:q.paperCode});
-  rows.push({id:q.id,paper_id:q.paperId,question_number:q.questionNumber??q.id,topic:q.topic,skill:q.skill,skillMemberships:displayedQuestionSkills(q,questionSkillIndex).map(s=>({key:insightSkillRowKey(s,q.topic,q.tier),label:s.label})),marks:q.marks,shadow_paper_id:null,shadow_of_question_id:null});
- }
+ const {papers,rows}=edexcelFrequencyInputs(questions,questionSkillIndex);
  if(natural.values.crossover){
-  const result=calculateExamCrossover([...papers.values()],rows,{examBoard:"Edexcel",qualification:"GCSE Mathematics",calculator:effectiveCalc==="Calculator"?"calculator":effectiveCalc==="Non-calculator"?"non-calculator":undefined});
+  const result=calculateExamCrossover(papers,rows,{examBoard:"Edexcel",qualification:"GCSE Mathematics",calculator:effectiveCalc==="Calculator"?"calculator":effectiveCalc==="Non-calculator"?"non-calculator":undefined});
   for(const rank of result.rankings)for(const t of ["Foundation","Higher"]){
    const own=t==="Foundation"?rank.foundation:rank.higher,other=t==="Foundation"?rank.higher:rank.foundation;
    ranks.set(t+":"+rank.key,{frequency:own.paperFrequency,marks:own.averageMarksPerPaper,paperCount:own.paperCount,totalPapers:t==="Foundation"?result.foundationPaperCount:result.higherPaperCount,sharedFrequency:rank.sharedFrequency,otherFrequency:other.paperFrequency});
@@ -376,7 +372,7 @@ const frequencyRanks=useMemo(()=>{
  }
  for(const t of ["Foundation","Higher"]){
   if(effectiveTier!=="All"&&effectiveTier!==t)continue;
-  const result=calculateExamFrequency([...papers.values()],rows,{examBoard:"Edexcel",qualification:"GCSE Mathematics",tier:t,calculator:effectiveCalc==="Calculator"?"calculator":effectiveCalc==="Non-calculator"?"non-calculator":undefined});
+  const result=calculateExamFrequency(papers,rows,{examBoard:"Edexcel",qualification:"GCSE Mathematics",tier:t,calculator:effectiveCalc==="Calculator"?"calculator":effectiveCalc==="Non-calculator"?"non-calculator":undefined});
   for(const rank of result.rankings)ranks.set(t+":"+rank.key,{frequency:rank.paperFrequency,marks:rank.averageMarksPerPaper,paperCount:rank.paperCount,totalPapers:result.paperCount});
  }
  return ranks;
@@ -610,10 +606,10 @@ return <div className="site">
 </svg>
 <div className="header-inner"><button type="button" className="brand brand-button" onClick={()=>navigate("bank")} aria-label="Maths Question Bank — Question Bank"><span>Maths <em>Question Bank</em></span><small>Made for mathematics teachers</small></button><span className="header-note">Find questions. Build better assessments.</span></div>
 </header>
-<nav className="site-nav" aria-label="Main navigation">{navigation.map(item=><button type="button" key={item.page} aria-current={page===item.page||(["import","review","insights","audit-export"].includes(page)&&item.page==="account")?"page":undefined} onClick={()=>navigate(item.page)}>{item.label}</button>)}</nav>
+<nav className="site-nav" aria-label="Main navigation">{navigation.map(item=><button type="button" key={item.page} aria-current={page===item.page||(["import","review","insights","audit-export","department","teacher-insights","teacher-guide"].includes(page)&&item.page==="account")?"page":undefined} onClick={()=>navigate(item.page)}>{item.label}</button>)}</nav>
 <main className="main">
 {page==="home"?<><section className="hero"><span className="eyebrow">MATHS QUESTION BANK</span><h1>Find questions. Build better assessments.</h1><p>Choose a tool to get started.</p></section><h2 className="dashboard-title">What would you like to do?</h2><div className="dashboard-grid">{tiles.map(t=><button className="dashboard-tile" key={t.page} onClick={()=>navigate(t.page)}><span className="tile-icon">{t.icon}</span><strong>{t.name}</strong><span>{t.desc}</span><span className="tile-arrow">Explore →</span></button>)}</div><div className="notice"><strong>Early preview:</strong> The mapped exam-question metadata is now in your private Supabase database. Use the owner-only Import Exam Papers tool to stage qualification pilot ZIPs or restore existing V6.2 images.</div><section className="owner-info"><h2>Owner tools</h2><div className="dashboard-grid"><button className="dashboard-tile" onClick={()=>navigate("import")}><span className="tile-icon">⇧</span><strong>Import Exam Papers</strong><span>Stage Further Maths and Statistics pilot ZIPs privately, or restore V6.2 images.</span><span className="tile-arrow">Open →</span></button><button className="dashboard-tile" onClick={()=>navigate("review")}><span className="tile-icon">✓</span><strong>Review image crops</strong><span>Check imported question images and mark schemes.</span><span className="tile-arrow">Open →</span></button><button className="dashboard-tile" onClick={()=>navigate("insights")}><span className="tile-icon">▥</span><strong>Question Bank Insights</strong><span>Review question, grade and enhanced skills coverage.</span><span className="tile-arrow">Open →</span></button></div></section></>:
-<>{!bankPage&&page!=="builder"&&<div className="page-top"><button className="back-link" onClick={()=>navigate("bank")}>← KS4 Question Bank</button><h1>{page==="saved"?"KS4 Assessments":page==="ks3saved"?"KS3 Worksheets":page==="ks3"?"KS3 Resources":page==="qualifications"?"More Qualifications":page==="account"?"Account":page==="import"?"Import Exam Papers":page==="review"?"Review image crops":page==="audit-export"?"Multipart audit export":"Question Bank Insights"}</h1></div>}
+<>{!bankPage&&!["builder","department","teacher-insights","teacher-guide"].includes(page)&&<div className="page-top"><button className="back-link" onClick={()=>navigate("bank")}>← KS4 Question Bank</button><h1>{page==="saved"?"KS4 Assessments":page==="ks3saved"?"KS3 Worksheets":page==="ks3"?"KS3 Resources":page==="qualifications"?"More Qualifications":page==="account"?"Account":page==="import"?"Import Exam Papers":page==="review"?"Review image crops":page==="audit-export"?"Multipart audit export":"Question Bank Insights"}</h1></div>}
 {bankPage&&<><div className="panel wide-filters compact-bank-filters" aria-label="Find questions">
 <div className="cb-search"><QuestionSearchInput value={query} suggestionQuery={natural.keyword} onChoose={label=>{setQuery(old=>replaceSearchKeyword(old,label));setSkill("All")}} onChange={value=>{setQuery(value);setSkill("All")}} index={questionSkillIndex}/><button type="button" className="cb-problem" aria-pressed={effectiveAo==="AO3"} onClick={()=>{setQuery(old=>removeSearchFilter(old,"ao"));setAo(effectiveAo==="AO3"?"All":"AO3")}}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M9 18h6m-5 3h4M8 15c0-2-3-3-3-7a7 7 0 0 1 14 0c0 4-3 5-3 7l-1 1H9z"/></svg>Problem solving</button></div>
 {natural.filters.length>0&&<div className="cb-natural-filters" aria-label="Recognised search filters"><span>From search:</span>{natural.filters.filter((f,i,all)=>all.findIndex(x=>x.key===f.key)===i).map(f=><button type="button" key={f.key} aria-label={"Remove search filter "+f.label} onClick={()=>{setQuery(old=>removeSearchFilter(old,f.key));if(f.key==="tier")setTier("All");if(f.key==="grade"){setGrade("Any");setChallenge("Any")}if(f.key==="calc")setCalc("All");if(f.key==="ao")setAo("All");if(f.key==="series")setSeries("All");if(f.key==="paper")setPaperNumber("All")}}>{f.label} ×</button>)}</div>}{natural.conflicts.length>0&&<p role="status" className="hint">Conflicting search filters. Use one value per filter.</p>}
@@ -711,8 +707,16 @@ return <div className="site">
 {isOwner&&page==="import"&&<ZipImporter onComplete={()=>{void reloadQuestions()}}/>}{isOwner&&page==="review"&&<CropReviewQueue questions={questions} onUpdate={(id,patch)=>setQuestions(old=>old.map(q=>q.id===id?{...q,...patch}:q))}/>}
 {isOwner&&page==="audit-export"&&<MultipartAuditExporter/>}
 {isOwner&&page==="insights"&&<><section className="panel saved-panel"><h2>Question bank overview</h2><p className="hint">Private owner statistics, including coverage and image completeness.</p><div className="v62-stats insights-stats"><div><strong>{questions.length}</strong><span>Mapped records</span></div><div><strong>{bankPapers}</strong><span>Exam papers</span></div><div><strong>{questions.length?Math.round(bankMapped/questions.length*100):0}%</strong><span>Mapping coverage</span></div><div><strong>{bankImages} / {questions.length}</strong><span>With both images</span></div></div>{loadingQuestions&&<p role="status" className="hint">Loading statistics…</p>}{questionError&&<p role="alert" className="hint">{questionError}</p>}</section><QuestionBankInsights questions={questions} loading={loadingQuestions} error={questionError}/></>}
+{page==="department"&&<DepartmentResources isOwner={isOwner} onBack={()=>navigate("account")}/>}
+{page==="teacher-insights"&&<TeacherInsights onBack={()=>navigate("account")} onBank={navigate}/>}
+{page==="teacher-guide"&&<TeacherQuickStart onBack={()=>navigate("account")} onOpen={navigate}/>}
 {page==="account"&&<section className="panel saved-panel">
 <p className="hint">{isOwner?"Manage your departmental pilot and private question bank.":"Your worksheets are saved to your individual account and are not visible to other teachers."}</p>
+<div className="teacher-hub-cards">
+ <button type="button" className="dashboard-tile" onClick={()=>navigate("department")}><strong>Department Resources</strong><span>Share and download predicted papers, assessments and worksheets.</span></button>
+ <button type="button" className="dashboard-tile" onClick={()=>navigate("teacher-insights")}><strong>Teacher Insights</strong><span>See papers added to each bank and historical topic and skill frequencies.</span></button>
+ <button type="button" className="dashboard-tile" onClick={()=>navigate("teacher-guide")}><strong>Quick-start Guide</strong><span>Find questions, build an assessment and get classroom-ready copies.</span></button>
+</div>
 <div className="account-actions">{isOwner&&<>
 <button className="secondary" onClick={()=>navigate("import")}>Import exam papers</button>
 <button className="secondary" onClick={()=>navigate("review")}>Review question images</button>

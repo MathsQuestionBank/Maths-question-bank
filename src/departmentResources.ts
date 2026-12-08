@@ -1,0 +1,71 @@
+import {supabase} from "./supabase";
+
+export const resourceCategories=["Predicted paper","Assessment","Worksheet","Mark scheme","Other"] as const;
+export const resourceStages=["KS3","GCSE Maths","Further Maths","GCSE Statistics","Other"] as const;
+export const resourceFileTypes={
+ pdf:"application/pdf",
+ docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+ pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",
+} as const;
+export const resourceMaxBytes=20*1024*1024;
+type Extension=keyof typeof resourceFileTypes;
+export type DepartmentResource={
+ id:string;owner_id:string;title:string;description:string;category:typeof resourceCategories[number];
+ stage:typeof resourceStages[number];extension:Extension;object_path:string;created_at:string;
+};
+const table="department_resources";
+const bucket=()=>supabase.storage.from("department-resources");
+const columns="id,owner_id,title,description,category,stage,extension,object_path,created_at";
+export function validateResourceFile(file:Pick<File,"name"|"size"|"type">){
+ const extension=file.name.slice(file.name.lastIndexOf(".")+1).toLowerCase();
+ if(!file.name.includes(".")||!(extension==="pdf"||extension==="docx"||extension==="pptx"))
+  throw new Error("Choose a PDF, Word (.docx) or PowerPoint (.pptx) file.");
+ if(!file.size||file.size>resourceMaxBytes)throw new Error("Choose a non-empty file up to 20 MB.");
+ if(file.type&&file.type!=="application/octet-stream"&&file.type!==resourceFileTypes[extension])
+  throw new Error("The file type does not match its extension.");
+ return {extension,contentType:resourceFileTypes[extension]};
+}
+export function resourceDownloadName(row:Pick<DepartmentResource,"title"|"extension">){
+ return (row.title.replace(/[<>:"/\\|?*\x00-\x1f]/g,"-").replace(/^[. ]+|[. ]+$/g,"")||"Resource")+"."+row.extension;
+}
+export async function loadDepartmentResources(){
+ const rows:DepartmentResource[]=[];
+ for(let start=0;;start+=100){
+  const {data,error}=await supabase.from(table).select(columns).order("created_at",{ascending:false}).order("id",{ascending:false}).range(start,start+99);
+  if(error)throw error;
+  rows.push(...data as DepartmentResource[]);
+  if(data.length<100)return rows;
+ }
+}
+export async function shareDepartmentResource(userId:string,file:File,details:Pick<DepartmentResource,"title"|"description"|"category"|"stage">){
+ const {extension,contentType}=validateResourceFile(file);
+ const id=crypto.randomUUID(),path=userId+"/"+id+"."+extension;
+ const uploaded=await bucket().upload(path,file,{upsert:false,contentType,cacheControl:"0"});
+ if(uploaded.error)throw new Error("The file could not be uploaded. Please try again.");
+ const result=await supabase.from(table).insert({...details,id,extension}).select(columns).single();
+ if(result.error){
+  // If the response was lost after the commit, preserve the file and recover the row.
+  const check=await supabase.from(table).select(columns).eq("id",id).maybeSingle();
+  if(check.data)return check.data as DepartmentResource;
+  if(!check.error)await bucket().remove([path]);
+  throw new Error("Sharing could not be confirmed. Refresh the list before trying again.");
+ }
+ return result.data as DepartmentResource;
+}
+export async function downloadDepartmentResource(row:DepartmentResource){
+ const {data,error}=await bucket().download(row.object_path);
+ if(error)throw new Error("This file could not be downloaded. Refresh the list and try again.");
+ const url=URL.createObjectURL(data);
+ const link=document.createElement("a");
+ link.href=url;link.download=resourceDownloadName(row);
+ document.body.append(link);link.click();link.remove();
+ window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+export async function removeDepartmentResource(row:DepartmentResource){
+ // Withdraw the catalogue entry before attempting object cleanup. Other staff
+ // immediately lose access to the file even if Storage is temporarily unavailable.
+ const deleted=await supabase.from(table).delete().eq("id",row.id).select("id");
+ if(deleted.error||!deleted.data.length)throw new Error("This resource could not be removed. Refresh the list and try again.");
+ const {error}=await bucket().remove([row.object_path]);
+ return !error;
+}
