@@ -98,9 +98,34 @@ async function fixtureAs(page:Page){await makeFixture()(page,alice);}
 
 test("direct links to the teacher hub do not bypass account approval",async({page})=>{
  await makeFixture()(page,alice,false);
- for(const route of ["/account/resources","/account/insights","/account/guide"]){
+ for(const route of ["/account/resources","/account/insights","/account/guide","/ks3worksheets/department","/ks4assessments/department"]){
   await page.goto(route);
   await expect(page.getByRole("heading",{name:"Account awaiting approval"})).toBeVisible();
   await expect(page.getByRole("navigation",{name:"Main navigation"})).toHaveCount(0);
+ }
+});
+
+test("teachers can open the shared folder from saved worksheets or assessments and return to the same list",async({page})=>{
+ await fixtureAs(page);
+ for(const [entry, parent, title] of [
+  ["/ks3worksheets","/ks3worksheets","KS3 Worksheets"],
+  ["/myworksheets","/ks4assessments","KS4 Assessments"],
+ ] as const){
+  await page.goto(entry);
+  const folder=page.getByRole("button",{name:/^Department Resources Shared with the department$/});
+  await expect(folder).toBeVisible();
+  if(title==="KS4 Assessments"){
+   const personalFolders=page.getByLabel("Filter account assessments by folder");
+   await expect(personalFolders.getByRole("option",{name:"Department Resources",exact:true})).toHaveCount(0);
+  }
+  await folder.click();
+  await expect(page).toHaveURL(new RegExp(parent+"/department$"));
+  await page.reload();
+  await expect(page.getByRole("heading",{name:"Department Resources",exact:true})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Shared resources",exact:true})).toBeVisible();
+  await expect(page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:title,exact:true})).toHaveAttribute("aria-current","page");
+  await page.getByRole("button",{name:"← "+title,exact:true}).click();
+  await expect(page).toHaveURL(new RegExp(parent+"$"));
+  await expect(folder).toBeVisible();
  }
 });
