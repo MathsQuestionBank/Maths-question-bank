@@ -1,3 +1,4 @@
+import TeacherEmailPreapprovals from "./TeacherEmailPreapprovals";
 import {SavedFolderLayout,type ShareDraft} from "./ResourceFolderCards";
 import {DepartmentResources, TeacherInsights, TeacherQuickStart} from "./TeacherHub";
 import {edexcelFrequencyInputs} from "./teacherHubInsights";
@@ -767,6 +768,7 @@ const historicalSkills=skillFrequencies?historicalSkillFrequenciesFor(q,skillFre
 <h2>Teacher access requests</h2>
 <p>Approve only verified current staff. Disabling access preserves their saved assessments.</p>
 </div><button className="secondary small" disabled={teacherAccountBusy} onClick={()=>void refreshTeachers()}>Refresh requests</button></div>
+<TeacherEmailPreapprovals/>
 {teacherAccountStatus&&<p className="hint" role="status">{teacherAccountStatus}</p>}
 {!teacherAccounts.length&&<p className="hint">No teacher registrations yet.</p>}
 {teacherAccounts.map(member=><div className="teacher-approval-row" key={member.user_id}>
