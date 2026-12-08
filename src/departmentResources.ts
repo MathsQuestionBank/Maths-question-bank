@@ -11,11 +11,16 @@ export const resourceMaxBytes=20*1024*1024;
 type Extension=keyof typeof resourceFileTypes;
 export type DepartmentResource={
  id:string;owner_id:string;title:string;description:string;category:typeof resourceCategories[number];
- stage:typeof resourceStages[number];extension:Extension;object_path:string;created_at:string;
+ stage:typeof resourceStages[number];extension:Extension;object_path:string;created_at:string;folder_id:string|null;
 };
+export type DepartmentResourceFolder={id:string;name:string;parent_id:string|null};
 const table="department_resources";
+const folderTable="department_resource_folders";
 const bucket=()=>supabase.storage.from("department-resources");
-const columns="id,owner_id,title,description,category,stage,extension,object_path,created_at";
+const rootColumns="id,owner_id,title,description,category,stage,extension,object_path,created_at";
+const columns=rootColumns+",folder_id";
+const isMissingFolderColumn=(error:{code:string;message:string}|null)=>
+ !!error&&["42703","PGRST204"].includes(error.code)&&error.message.includes("folder_id");
 export function validateResourceFile(file:Pick<File,"name"|"size"|"type">){
  const extension=file.name.slice(file.name.lastIndexOf(".")+1).toLowerCase();
  if(!file.name.includes(".")||!(extension==="pdf"||extension==="docx"||extension==="pptx"))
@@ -30,27 +35,52 @@ export function resourceDownloadName(row:Pick<DepartmentResource,"title"|"extens
 }
 export async function loadDepartmentResources(){
  const rows:DepartmentResource[]=[];
+ let selection=columns;
  for(let start=0;;start+=100){
-  const {data,error}=await supabase.from(table).select(columns).order("created_at",{ascending:false}).order("id",{ascending:false}).range(start,start+99);
-  if(error)throw error;
-  rows.push(...data as DepartmentResource[]);
-  if(data.length<100)return rows;
+  const get=()=>supabase.from(table).select(selection).order("created_at",{ascending:false}).order("id",{ascending:false}).range(start,start+99);
+  let result=await get();
+  if(start===0&&isMissingFolderColumn(result.error)){
+   selection=rootColumns; result=await get();
+  }
+  if(result.error)throw result.error;
+  rows.push(...(result.data as unknown as DepartmentResource[]).map(resource=>({...resource,folder_id:resource.folder_id??null})));
+  if(result.data.length<100)return rows;
  }
 }
-export async function shareDepartmentResource(userId:string,file:File,details:Pick<DepartmentResource,"title"|"description"|"category"|"stage">){
+export async function loadDepartmentResourceFolders(){
+ const folders:DepartmentResourceFolder[]=[];
+ for(let start=0;;start+=100){
+  const {data,error}=await supabase.from(folderTable).select("id,name,parent_id").order("name").order("id").range(start,start+99);
+  if(error)throw error;
+  folders.push(...data as DepartmentResourceFolder[]);
+  if(data.length<100)return folders;
+ }
+}
+export async function createDepartmentResourceFolder(value:string,parentId:string|null){
+ const name=value.trim();
+ if(!name||name.length>120)throw new Error("Enter a folder name of up to 120 characters.");
+ const {data,error}=await supabase.from(folderTable).insert({name,parent_id:parentId}).select("id,name,parent_id").single();
+ if(error?.code==="23505")throw new Error("A folder with that name already exists here.");
+ if(error||!data)throw new Error("Could not create the folder. Refresh the page before trying again.");
+ return data as DepartmentResourceFolder;
+}
+export async function shareDepartmentResource(userId:string,file:File,details:Pick<DepartmentResource,"title"|"description"|"category"|"stage"|"folder_id">){
  const {extension,contentType}=validateResourceFile(file);
  const id=crypto.randomUUID(),path=userId+"/"+id+"."+extension;
  const uploaded=await bucket().upload(path,file,{upsert:false,contentType,cacheControl:"0"});
  if(uploaded.error)throw new Error("The file could not be uploaded. Please try again.");
- const result=await supabase.from(table).insert({...details,id,extension}).select(columns).single();
+ const {folder_id,...rootDetails}=details;
+ const fields=folder_id?{...rootDetails,folder_id,id,extension}:{...rootDetails,id,extension};
+ const projection=folder_id?columns:rootColumns;
+ const result=await supabase.from(table).insert(fields).select(projection).single();
  if(result.error){
   // If the response was lost after the commit, preserve the file and recover the row.
-  const check=await supabase.from(table).select(columns).eq("id",id).maybeSingle();
-  if(check.data)return check.data as DepartmentResource;
+  const check=await supabase.from(table).select(projection).eq("id",id).maybeSingle();
+  if(check.data)return {...(check.data as unknown as Omit<DepartmentResource,"folder_id">),folder_id:folder_id??null};
   if(!check.error)await bucket().remove([path]);
   throw new Error("Sharing could not be confirmed. Refresh the list before trying again.");
  }
- return result.data as DepartmentResource;
+ return {...(result.data as unknown as Omit<DepartmentResource,"folder_id">),folder_id:folder_id??null};
 }
 export async function downloadDepartmentResource(row:DepartmentResource){
  // The private Storage CDN can serve a repeat URL from cache even after a
