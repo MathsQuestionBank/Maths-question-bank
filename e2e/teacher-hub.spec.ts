@@ -32,7 +32,10 @@ const makeFixture=()=>{
     const key=path.split("department-resources/")[1];
     if(req.method()==="POST"){files.set(key,Buffer.from("%PDF-1.4\nSynthetic test\n"));return json({Key:key});}
     if(req.method()==="DELETE"){for(const key of req.postDataJSON().prefixes)files.delete(key);return json([]);}
-    if(files.has(key))return route.fulfill({body:files.get(key),contentType:"application/pdf"});
+    if(files.has(key)){
+     expect(url.searchParams.get("cacheNonce")).toMatch(/^[0-9a-f-]{36}$/);
+     return route.fulfill({body:files.get(key),contentType:"application/pdf"});
+    }
    }
    return json([]);
   });

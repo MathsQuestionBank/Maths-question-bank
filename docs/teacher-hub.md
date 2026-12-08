@@ -8,7 +8,7 @@ Use **Account** to open three areas:
 
 ## Access
 
-The deployment is a single department. It uses the existing manual staff approval gate on the UI and on data and storage. Don't use this as a cross-school library; add department membership and scoped policies before approving accounts from another department. The bucket is private, downloads use authenticated requests, and files are not embedded on pages. Uploaders can remove their own contributions; the owner can moderate any contribution. Removing a share first removes access for other teachers, then cleans up the object. If cleanup fails, the owner can use the Storage dashboard to reconcile orphan objects. A file already downloaded cannot be recalled.
+The deployment is a single department. It uses the existing manual staff approval gate on the UI and on data and storage. Don't use this as a cross-school library; add department membership and scoped policies before approving accounts from another department. The bucket is private, downloads use fresh authenticated requests to avoid cached permissions, and files are not embedded on pages. Uploaders can remove their own contributions; the owner can moderate any contribution. Removing a share first removes access for other teachers, then cleans up the object. If cleanup fails, the owner can use the Storage dashboard to reconcile orphan objects. A file already downloaded cannot be recalled.
 
 Share only materials licensed for this audience, with no pupil information. Use an original practice paper rather than a locked or restricted official exam paper as the first library item.
 

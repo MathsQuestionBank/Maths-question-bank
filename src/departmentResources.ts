@@ -53,7 +53,9 @@ export async function shareDepartmentResource(userId:string,file:File,details:Pi
  return result.data as DepartmentResource;
 }
 export async function downloadDepartmentResource(row:DepartmentResource){
- const {data,error}=await bucket().download(row.object_path);
+ // The private Storage CDN can serve a repeat URL from cache even after a
+ // share is removed. Give every download a fresh cache key so RLS is checked.
+ const {data,error}=await bucket().download(row.object_path,{cacheNonce:crypto.randomUUID()},{cache:"no-store"});
  if(error)throw new Error("This file could not be downloaded. Refresh the list and try again.");
  const url=URL.createObjectURL(data);
  const link=document.createElement("a");
