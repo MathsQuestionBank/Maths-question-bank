@@ -1,0 +1,27 @@
+.teacher-hub{display:grid;gap:1rem;min-width:0}
+.teacher-hub-header,.teacher-hub-panel,.teacher-hub-details{padding:1.1rem 1.25rem}
+.teacher-hub-header h1{margin:.8rem 0 .25rem}
+.teacher-hub-header p{max-width:72ch;margin:0}
+.teacher-hub-panel h2{margin-top:0}
+.teacher-hub-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.75rem;margin:.75rem 0 1rem}
+.teacher-hub-cards .dashboard-tile{min-height:0;min-width:0}
+.teacher-hub-details summary{cursor:pointer;font-weight:650}
+.teacher-hub-details ol{padding-left:1.4rem;max-width:80ch}
+.teacher-hub-details li+li{margin-top:.45rem}
+.teacher-hub-form,.teacher-hub-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.75rem;margin:.8rem 0}
+.teacher-hub-form{border:0;padding:0;min-width:0}
+.teacher-hub-form label,.teacher-hub-filters label,.teacher-hub-bank-filter{display:grid;gap:.25rem;align-content:start;min-width:0}
+.teacher-hub-form input,.teacher-hub-form select,.teacher-hub-form textarea,.teacher-hub-filters input,.teacher-hub-filters select,.teacher-hub-bank-filter select{max-width:100%;min-width:0;width:100%}
+.teacher-hub-form textarea{font:inherit;resize:vertical}
+.teacher-hub-bank-filter{max-width:20rem}
+.teacher-hub-form .hub-wide{grid-column:1/-1}
+.teacher-hub-form .hub-check{display:flex;align-items:flex-start;gap:.5rem}
+.teacher-hub-form .hub-check input{width:auto;margin-top:.25rem}
+.teacher-hub-list{list-style:none;padding:0;margin:.5rem 0}
+.teacher-hub-list li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.6rem;padding:.7rem 0;border-top:1px solid #dedce3;overflow-wrap:anywhere}
+.teacher-hub-list li+li{margin:0}
+.teacher-hub-list h3,.teacher-hub-list p{margin:.2rem 0}
+.teacher-hub-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
+.teacher-hub-scroll{overflow-x:auto;margin:.6rem 0;max-width:100%}
+.teacher-hub-table{min-width:0}
+@media(max-width:540px){.teacher-hub-header,.teacher-hub-panel,.teacher-hub-details{padding:.9rem}.teacher-hub-list li{align-items:flex-start}.teacher-hub-table.insights-table{display:table}.teacher-hub-table.insights-table :is(thead,tbody){display:revert}.teacher-hub-table.insights-table tr{display:table-row}.teacher-hub-table.insights-table :is(td,th){display:table-cell;padding:.5rem}.teacher-hub-table.insights-table thead{position:static;clip:auto;width:auto;height:auto;overflow:visible}}
