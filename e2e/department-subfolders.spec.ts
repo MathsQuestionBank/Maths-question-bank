@@ -28,12 +28,19 @@ async function openUploadPicker(page:Page){
 async function chooseFiles(page:Page,files:Parameters<Awaited<ReturnType<typeof openUploadPicker>>["setFiles"]>[0]){
  const picker=await openUploadPicker(page);await picker.setFiles(files);
 }
-const fixture=(oldSchema=false)=>{
+const foundation="66666666-6666-4666-8666-666666666666";
+const practiceTitles=["Foundation Paper 2 – Practice","Foundation Paper 2 – Scheme","Foundation Paper 3 – Practice","Foundation Paper 3 – Scheme"];
+const practiceRows=[
+ ...practiceTitles.map((title,index)=>({...rootFile,id:"practice-"+index,title,folder_id:folderId,owner_id:index===3?owner:teacher})),
+ ...["Practice","Scheme"].map((kind,index)=>({...rootFile,id:"existing-"+index,title:"Foundation Paper 1 – "+kind,folder_id:foundation,owner_id:teacher})),
+];
+const fixture=(oldSchema=false,withPractice=false,skipOnMove?:string)=>{
  const folders:Array<{id:string;name:string;parent_id:string|null}>=[
   {id:folderId,name:folderName,parent_id:null},{id:year7,name:"Year 7",parent_id:null},
   ...[8,9,10,11].map(year=>({id:`year-${year}`,name:`Year ${year}`,parent_id:null})),
  ];
- const resources:Array<typeof rootFile|Record<string,unknown>>=[{...rootFile}];
+ if(withPractice)folders.push({id:foundation,name:"Foundation",parent_id:folderId});
+ const resources:Array<typeof rootFile|Record<string,unknown>>=[{...rootFile},...(withPractice?practiceRows.map(row=>({...row})):[])];
  const paths=new Set<string>([rootFile.object_path]);
  return async (page:Page,id:string)=>{
   const user={id,aud:"authenticated",role:"authenticated",email:"staff@example.test",app_metadata:{provider:"email"},user_metadata:{},created_at:"2026-12-01T00:00:00Z"};
@@ -53,14 +60,25 @@ const fixture=(oldSchema=false)=>{
    }
    if(path==="/rest/v1/department_resources"){
     if(req.method()==="PATCH"){
-     expect(id).toBe(owner);
-     expect(url.searchParams.get("id")).toBe("eq.root");
-     const resource=resources.find(row=>row.id==="root");
-     const prior=resource?.folder_id;
-     expect(url.searchParams.get("folder_id")).toBe(prior?"eq."+prior:"is.null");
+     const selector=url.searchParams.get("id")??"";
+     const source=url.searchParams.get("folder_id");
      const patch=req.postDataJSON();
      expect(Object.keys(patch)).toEqual(["folder_id"]);
      expect(patch.folder_id===null||folders.some(f=>f.id===patch.folder_id)).toBe(true);
+     if(selector.startsWith("in.(")){
+      const ids=selector.slice(4,-1).split(",");
+      expect(ids).not.toContain("root");
+      expect(source).toBe("eq."+folderId);
+      const matches=resources.filter(row=>row.id!==skipOnMove&&ids.includes(String(row.id))
+       &&row.folder_id===folderId&&(id===owner||id===row.owner_id));
+      matches.forEach(row=>{row.folder_id=patch.folder_id});
+      return json(matches.map(row=>({id:row.id,folder_id:row.folder_id})));
+     }
+     expect(id).toBe(owner);
+     expect(selector).toBe("eq.root");
+     const resource=resources.find(row=>row.id==="root");
+     const prior=resource?.folder_id;
+     expect(source).toBe(prior?"eq."+prior:"is.null");
      resource!.folder_id=patch.folder_id;
      return json({id:"root",folder_id:patch.folder_id});
     }
@@ -295,4 +313,82 @@ test("right-clicking empty space creates a folder and dropping on the open area 
  await expect(page.getByRole("dialog",{name:"Upload to "+folderName})).toBeVisible();
  await page.getByRole("button",{name:"Upload 1 file",exact:true}).click();
  await expect(tile(page,"A worksheet")).toBeVisible();
+});
+
+test("select a run of Foundation PDFs with Shift or phone Select mode and move in one confirmed request",async({page,isMobile})=>{
+ await fixture(false,true)(page,owner);
+ const operations:Array<{ids:string|null;source:string|null;destination:string}>=[];
+ page.on("request",req=>{
+  const url=new URL(req.url());
+  if(req.method()==="PATCH"&&url.pathname==="/rest/v1/department_resources")operations.push({ids:url.searchParams.get("id"),source:url.searchParams.get("folder_id"),destination:req.postDataJSON().folder_id});
+ });
+ await page.goto("/account/resources");
+ await page.getByRole("button",{name:folderName,exact:true}).click();
+ if(isMobile){
+  await page.getByRole("button",{name:"Select",exact:true}).tap();
+  for(const title of practiceTitles)await tile(page,title).tap();
+ }else{
+  await tile(page,practiceTitles[0]).click();
+  await tile(page,practiceTitles[3]).click({modifiers:["Shift"]});
+  await tile(page,practiceTitles[1]).click({modifiers:["Control"]});
+  await expect(page.getByText("3 selected",{exact:true})).toBeVisible();
+  await tile(page,practiceTitles[1]).click({modifiers:["Control"]});
+ }
+ await expect(page.getByText("4 selected",{exact:true})).toBeVisible();
+ for(const title of practiceTitles)await expect(tile(page,title)).toHaveAttribute("aria-pressed","true");
+ if(isMobile)await page.getByRole("button",{name:"Move selected…",exact:true}).tap();
+ else{
+  await tile(page,practiceTitles[0]).click({button:"right"});
+  await page.getByRole("group",{name:"File actions"}).getByRole("button",{name:"Move selected…",exact:true}).click();
+ }
+ const dialog=page.getByRole("dialog",{name:"Move selected files"});
+ await dialog.getByLabel("Destination").selectOption(foundation);
+ expect(operations).toEqual([]);
+ await dialog.getByRole("button",{name:"Move 4 files",exact:true}).click();
+ await expect(page.getByText("4 files moved to "+folderName+" / Foundation.")).toBeVisible();
+ expect(operations).toEqual([{ids:"in.(practice-0,practice-1,practice-2,practice-3)",source:"eq."+folderId,destination:foundation}]);
+ for(const title of practiceTitles)await expect(tile(page,title)).toHaveCount(0);
+ await page.getByRole("button",{name:"Foundation",exact:true}).click();
+ for(const title of practiceTitles)await expect(tile(page,title)).toBeVisible();
+ for(const kind of ["Practice","Scheme"])await expect(tile(page,"Foundation Paper 1 – "+kind)).toBeVisible();
+ await expect(page.getByRole("region",{name:"Folder contents"}).getByRole("button",{name:/Foundation Paper.*\(PDF\)/})).toHaveCount(6);
+});
+
+test("bulk selection excludes a colleague’s file and shows a partial move without claiming all succeeded",async({page})=>{
+ await fixture(false,true,"practice-1")(page,teacher);
+ await page.goto("/account/resources");
+ await page.getByRole("button",{name:folderName,exact:true}).click();
+ await page.getByRole("button",{name:"Select",exact:true}).click();
+ await tile(page,practiceTitles[0]).click();
+ await tile(page,practiceTitles[1]).click();
+ await tile(page,practiceTitles[3]).click();
+ await expect(tile(page,practiceTitles[3])).not.toHaveAttribute("aria-pressed","true");
+ await expect(page.getByText("2 selected",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Move selected…",exact:true}).click();
+ const dialog=page.getByRole("dialog",{name:"Move selected files"});
+ await dialog.getByLabel("Destination").selectOption(foundation);
+ await dialog.getByRole("button",{name:"Move 2 files",exact:true}).click();
+ await expect(page.getByRole("alert")).toContainText("1 of 2 files moved.");
+ await expect(tile(page,practiceTitles[0])).toHaveCount(0);
+ await expect(tile(page,practiceTitles[1])).toBeVisible();
+ await expect(tile(page,practiceTitles[3])).toBeVisible();
+});
+
+test("desktop drag of selected files preselects the drop folder without moving before confirmation",async({page,isMobile})=>{
+ test.skip(isMobile,"Phones use Select and Move selected.");
+ await fixture(false,true)(page,owner);
+ await page.goto("/account/resources");
+ await page.getByRole("button",{name:folderName,exact:true}).click();
+ const first=tile(page,practiceTitles[0]);
+ await first.click();
+ await tile(page,practiceTitles[1]).click({modifiers:["Shift"]});
+ const destination=page.getByRole("button",{name:"Foundation",exact:true});
+ const operations:string[]=[];
+ page.on("request",req=>{if(req.method()==="PATCH")operations.push(req.url())});
+ await first.dragTo(destination);
+ const dialog=page.getByRole("dialog",{name:"Move selected files"});
+ await expect(dialog.getByLabel("Destination")).toHaveValue(foundation);
+ await dialog.getByRole("button",{name:"Close",exact:true}).click();
+ expect(operations).toHaveLength(0);
+ await expect(first).toBeVisible();
 });

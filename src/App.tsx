@@ -1,5 +1,6 @@
 import TeacherEmailPreapprovals from "./TeacherEmailPreapprovals";
-import {SavedFolderLayout,type ShareDraft} from "./ResourceFolderCards";
+import type {ShareDraft} from "./ResourceFolderCards";
+import PersonalResourceExplorer from "./PersonalResourceExplorer";
 import {DepartmentResources, TeacherInsights, TeacherQuickStart} from "./TeacherHub";
 import {edexcelFrequencyInputs} from "./teacherHubInsights";
 import {calculateExamCrossover} from "./examCrossover";
@@ -239,7 +240,6 @@ const setTeacherApproved=async(userId:string,approved:boolean)=>{
  finally{setTeacherAccountBusy(false)}
 };
 useEffect(()=>{if(page==="account"&&isOwner)void refreshTeachers()},[page,isOwner]);
-const [newFolderName,setNewFolderName]=useState("");
 const [currentAssessmentId,setCurrentAssessmentId]=useState<string|null>(null);
 const [cloudItems,setCloudItems]=useState<CloudAssessment[]>([]);
 const [editingCloud,setEditingCloud]=useState<{cloudId:string;revision:number}|null>(null);
@@ -293,9 +293,8 @@ useEffect(()=>{if(page==="saved")void refreshCloud()},[page]);
 const [libraryFolder,setLibraryFolder]=useState("Unfiled");
 const [departmentDraft,setDepartmentDraft]=useState<ShareDraft>();
 const assessmentFolderNames=[...new Set(["Unfiled",...folders,...cloudItems.map(x=>x.item.folder)])];
-const visibleCloudItems=cloudItems.filter(entry=>libraryFolder==="All"||entry.item.folder===libraryFolder);
-const assessmentFolderCards=[{key:"All",title:"All assessments",count:cloudItems.length},...assessmentFolderNames
- .map(name=>({key:name,title:name,count:cloudItems.filter(entry=>entry.item.folder===name).length}))];
+const assessmentFolderCards=assessmentFolderNames
+ .map(name=>({key:name,title:name,count:cloudItems.filter(entry=>entry.item.folder===name).length,manage:folders.includes(name)&&name!=="Unfiled"}));
 const importMissingBrowserAssessments=async()=>{
  if(cloudBusy)return;
  setCloudBusy(true);setCloudWriteStatus("Checking account copies…");
@@ -319,23 +318,23 @@ const importMissingBrowserAssessments=async()=>{
  }catch(e){setCloudWriteStatus(`Imported ${added} before stopping. ${e instanceof Error?e.message:"Import failed"}`)}
  finally{setCloudBusy(false)}
 };
-const addFolder=async()=>{
+const addFolder=async(newName:string)=>{
  if(cloudBusy)return;setCloudBusy(true);setCloudWriteStatus("");
- try{const createdName=newFolderName.trim();await createAccountFolder(createdName);setNewFolderName("");const names=await loadAccountFolders();setFolders(names);setLibraryFolder(createdName)}
+ try{const createdName=newName.trim();await createAccountFolder(createdName);const names=await loadAccountFolders();setFolders(names);setLibraryFolder(createdName)}
  catch(e){setCloudWriteStatus(e instanceof Error?e.message:"Could not create folder")}
  finally{setCloudBusy(false)}
 };
-const changeFolderName=async()=>{
- if(!folders.includes(libraryFolder))return;
- const next=window.prompt("Rename folder",libraryFolder)?.trim();if(!next||next===libraryFolder)return;
- setCloudBusy(true);try{await changeAccountFolder(libraryFolder,next);await refreshCloud();setLibraryFolder(next);setCloudWriteStatus("Folder renamed.")}
+const changeFolderName=async(folder:string)=>{
+ if(!folders.includes(folder))return;
+ const next=window.prompt("Rename folder",folder)?.trim();if(!next||next===folder)return;
+ setCloudBusy(true);try{await changeAccountFolder(folder,next);await refreshCloud();if(libraryFolder===folder)setLibraryFolder(next);setCloudWriteStatus("Folder renamed.")}
  catch(e){setCloudWriteStatus(e instanceof Error?e.message:"Rename failed")}
  finally{setCloudBusy(false)}
 };
-const removeFolder=async()=>{
- if(!folders.includes(libraryFolder))return;
- if(!window.confirm('Delete folder "'+libraryFolder+'" and move its assessments to Unfiled?'))return;
- setCloudBusy(true);try{await changeAccountFolder(libraryFolder,"Unfiled");await refreshCloud();setLibraryFolder("Unfiled");setCloudWriteStatus("Folder deleted.")}
+const removeFolder=async(folder:string)=>{
+ if(!folders.includes(folder))return;
+ if(!window.confirm('Delete folder "'+folder+'" and move its assessments to Unfiled?'))return;
+ setCloudBusy(true);try{await changeAccountFolder(folder,"Unfiled");await refreshCloud();if(libraryFolder===folder)setLibraryFolder("Unfiled");setCloudWriteStatus("Folder deleted.")}
  catch(e){setCloudWriteStatus(e instanceof Error?e.message:"Delete failed")}
  finally{setCloudBusy(false)}
 };
@@ -622,7 +621,7 @@ return <div className="site">
 <nav className="site-nav" aria-label="Main navigation">{navigation.map(item=><button type="button" key={item.page} aria-current={(departmentParent??page)===item.page||(["import","review","insights","audit-export","teacher-insights","teacher-guide"].includes(page)&&item.page==="account")?"page":undefined} onClick={()=>navigate(item.page)}>{item.label}</button>)}</nav>
 <main className="main">
 {page==="home"?<><section className="hero"><span className="eyebrow">MATHS QUESTION BANK</span><h1>Find questions. Build better assessments.</h1><p>Choose a tool to get started.</p></section><h2 className="dashboard-title">What would you like to do?</h2><div className="dashboard-grid">{tiles.map(t=><button className="dashboard-tile" key={t.page} onClick={()=>navigate(t.page)}><span className="tile-icon">{t.icon}</span><strong>{t.name}</strong><span>{t.desc}</span><span className="tile-arrow">Explore →</span></button>)}</div><div className="notice"><strong>Early preview:</strong> The mapped exam-question metadata is now in your private Supabase database. Use the owner-only Import Exam Papers tool to stage qualification pilot ZIPs or restore existing V6.2 images.</div><section className="owner-info"><h2>Owner tools</h2><div className="dashboard-grid"><button className="dashboard-tile" onClick={()=>navigate("import")}><span className="tile-icon">⇧</span><strong>Import Exam Papers</strong><span>Stage Further Maths and Statistics pilot ZIPs privately, or restore V6.2 images.</span><span className="tile-arrow">Open →</span></button><button className="dashboard-tile" onClick={()=>navigate("review")}><span className="tile-icon">✓</span><strong>Review image crops</strong><span>Check imported question images and mark schemes.</span><span className="tile-arrow">Open →</span></button><button className="dashboard-tile" onClick={()=>navigate("insights")}><span className="tile-icon">▥</span><strong>Question Bank Insights</strong><span>Review question, grade and enhanced skills coverage.</span><span className="tile-arrow">Open →</span></button></div></section></>:
-<>{!bankPage&&!departmentParent&&!["builder","teacher-insights","teacher-guide"].includes(page)&&<div className="page-top"><button className="back-link" onClick={()=>navigate("bank")}>← KS4 Question Bank</button><h1>{page==="saved"?"KS4 Assessments":page==="ks3saved"?"KS3 Worksheets":page==="ks3"?"KS3 Resources":page==="qualifications"?"More Qualifications":page==="account"?"Account":page==="import"?"Import Exam Papers":page==="review"?"Review image crops":page==="audit-export"?"Multipart audit export":"Question Bank Insights"}</h1></div>}
+<>{!bankPage&&!departmentParent&&!["builder","saved","ks3saved","teacher-insights","teacher-guide"].includes(page)&&<div className="page-top"><button className="back-link" onClick={()=>navigate("bank")}>← KS4 Question Bank</button><h1>{page==="ks3"?"KS3 Resources":page==="qualifications"?"More Qualifications":page==="account"?"Account":page==="import"?"Import Exam Papers":page==="review"?"Review image crops":page==="audit-export"?"Multipart audit export":"Question Bank Insights"}</h1></div>}
 {bankPage&&<><div className="panel wide-filters compact-bank-filters" aria-label="Find questions">
 <div className="cb-search"><QuestionSearchInput value={query} suggestionQuery={natural.keyword} onChoose={label=>{setQuery(old=>replaceSearchKeyword(old,label));setSkill("All")}} onChange={value=>{setQuery(value);setSkill("All")}} index={questionSkillIndex}/><button type="button" className="cb-problem" aria-pressed={effectiveAo==="AO3"} onClick={()=>{setQuery(old=>removeSearchFilter(old,"ao"));setAo(effectiveAo==="AO3"?"All":"AO3")}}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M9 18h6m-5 3h4M8 15c0-2-3-3-3-7a7 7 0 0 1 14 0c0 4-3 5-3 7l-1 1H9z"/></svg>Problem solving</button></div>
 {natural.filters.length>0&&<div className="cb-natural-filters" aria-label="Recognised search filters"><span>From search:</span>{natural.filters.filter((f,i,all)=>all.findIndex(x=>x.key===f.key)===i).map(f=><button type="button" key={f.key} aria-label={"Remove search filter "+f.label} onClick={()=>{setQuery(old=>removeSearchFilter(old,f.key));if(f.key==="tier")setTier("All");if(f.key==="grade"){setGrade("Any");setChallenge("Any")}if(f.key==="calc")setCalc("All");if(f.key==="ao")setAo("All");if(f.key==="series")setSeries("All");if(f.key==="paper")setPaperNumber("All")}}>{f.label} ×</button>)}</div>}{natural.conflicts.length>0&&<p role="status" className="hint">Conflicting search filters. Use one value per filter.</p>}
@@ -708,38 +707,26 @@ const historicalSkills=skillFrequencies?historicalSkillFrequenciesFor(q,skillFre
  {editingMaskAsset&&<AssessmentMaskEditor key={editingMaskAsset.maskKey+editingMaskAsset.src} asset={{...editingMaskAsset,key:editingMaskAsset.maskKey}} mask={numberingMasks[editingMaskAsset.maskKey]||numberingMaskProposal(editingMaskAsset,numbering.results[editingMaskAsset.maskKey])} replaceSourceTotals={replaceSourceTotals&&editingMaskAsset.kind==="question"} onChange={mask=>{const corrected=numbering.acceptManual(editingMaskAsset,mask);setNumberingMasks(previous=>({...previous,[editingMaskAsset.maskKey]:corrected}))}} onClose={()=>setMaskEditorGroupKey(null)}/>}
 <div className="layout builder-layout"><section className="results builder-preview-section" id="assessment-preview"><div className="section-heading builder-preview-head print-hide"><div><span className="builder-eyebrow">LIVE PAPER PREVIEW</span><h2>Assessment preview</h2><p>{chosen.length} distinct questions · {total} marks · {builderTier==="Any"?"Mixed tiers":builderTier} · {builderCalc==="Any"?"Mixed calculator":builderCalc}</p></div><button className="secondary small" onClick={()=>navigate("bank")}>+ Add questions</button></div> <AssessmentPaper groups={chosen} allQuestions={questions} mode={exportMode} sequential={renumberStudentQuestions} cover={cover} title={assessmentTitle} minutes={minutes} total={total} tier={builderTier} calculator={builderCalc} includeName={includeName} includeClass={includeClass} replaceSourceTotals={replaceSourceTotals} numberingResults={numbering.results} masks={numberingMasks} onReview={asset=>setMaskEditorGroupKey(asset.maskKey)} onRemove={removeGroup} teacherSourceMode={teacherSourceMode} performanceGrade={performanceGrade} printTeacherStats={printTeacherStats}/>
 </section></div></div>}
-{page==="saved"&&<div className="panel saved-panel">
- <SavedFolderLayout folders={assessmentFolderCards} active={libraryFolder} onSelect={setLibraryFolder}
-  onOpenDepartment={()=>navigate("ks4department")} onShare={shareFromAssessments} busy={cloudBusy} resourceLabel="assessments"
-  move={(id,name)=>{
+{page==="saved"&&<>
+ <PersonalResourceExplorer title="KS4 Assessments" label="assessments" folders={assessmentFolderCards} active={libraryFolder} onSelect={setLibraryFolder}
+  onOpenDepartment={()=>navigate("ks4department")} onShare={shareFromAssessments} busy={cloudBusy}
+  empty={cloudItems.length?"No assessments in this folder.":"No assessments saved yet. Build an assessment and save it to your account."}
+  status={cloudWriteStatus||cloudMessage?<>{cloudWriteStatus&&<p role="status">{cloudWriteStatus}</p>}{cloudMessage&&<p role="alert">{cloudMessage}</p>}</>:undefined}
+  onRefresh={()=>void refreshCloud()} onCreate={name=>void addFolder(name)} onRenameFolder={folder=>void changeFolderName(folder)} onRemoveFolder={folder=>void removeFolder(folder)}
+  onMove={(id,name)=>{
    const entry=cloudItems.find(row=>row.cloudId===id);
    if(!cloudBusy&&entry&&name!==entry.item.folder&&assessmentFolderNames.includes(name))void modifyCloudEntry(entry,{folder:name});
-  }} shareSaved={shareSavedAssessment}>
- {dragHandle=><>
-  <div className="row" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><div><p className="hint">Assessments saved to your account are available when you sign in on another device.</p></div><button className="secondary small" disabled={cloudBusy} onClick={()=>void refreshCloud()}>{cloudBusy?"Refreshing…":"Refresh"}</button></div>
-  {cloudWriteStatus&&<p role="status">{cloudWriteStatus}</p>}
-  {cloudMessage&&<p role="status">{cloudMessage}</p>}
-  <form className="library-toolbar" onSubmit={event=>{event.preventDefault();if(newFolderName.trim())void addFolder()}}>
-   <label>Folder <select aria-label="Filter account assessments by folder" value={libraryFolder} onChange={e=>setLibraryFolder(e.target.value)}>{["All",...assessmentFolderNames].map(name=><option key={name} value={name}>{name}</option>)}</select></label>
-   <label>Create folder <input aria-label="New account folder name" placeholder="e.g. Year 10" maxLength={100} value={newFolderName} onChange={e=>setNewFolderName(e.target.value)}/></label>
-   <button type="submit" className="secondary small" disabled={!newFolderName.trim()||cloudBusy}>Add folder</button>
-   {folders.includes(libraryFolder)&&<><button type="button" className="secondary small" disabled={cloudBusy} onClick={()=>void changeFolderName()}>Rename folder</button><button type="button" className="remove" disabled={cloudBusy} onClick={()=>void removeFolder()}>Delete folder</button></>}
-   <span className="hint">{cloudItems.length} assessment(s) saved to your account</span>
-  </form>
-  {!cloudBusy&&cloudItems.length===0?<div className="empty">No account assessments yet. Build an assessment and save it to your account.</div>:!cloudBusy&&visibleCloudItems.length===0?<div className="empty">No assessments in this folder.</div>:visibleCloudItems.map(entry=><div key={entry.cloudId} className="saved-item library-item">
-   <div className="folder-resource-summary">{dragHandle(entry.cloudId,entry.item.name)}<div><strong>{entry.item.name}</strong>{entry.item.shadowSet&&<p className="hint">Linked shadow assessment · {entry.item.shadowSet}</p>}{entry.item.targetedShadow&&<p className="hint">Targeted shadow · {entry.item.targetedShadow.originalTitle}</p>}<p>{entry.item.ids.length} question references · {entry.item.minutes} minutes · {entry.item.folder}</p></div></div>
-   <div className="library-actions">
-    <button className="secondary small" disabled={cloudBusy} onClick={()=>openCloudForEdit(entry)}>Open / Edit</button>
-    <button className="secondary small" disabled={cloudBusy} onClick={()=>{const name=window.prompt("Rename assessment",entry.item.name)?.trim();if(name&&name!==entry.item.name)void modifyCloudEntry(entry,{name})}}>Rename</button>
-    <label className="library-folder-picker"><span>Folder</span><select aria-label={`Folder for account assessment ${entry.item.name}`} disabled={cloudBusy} value={entry.item.folder} onChange={e=>void modifyCloudEntry(entry,{folder:e.target.value})}>{assessmentFolderNames.map(name=><option key={name} value={name}>{name}</option>)}</select></label>
-    <button className="secondary small" disabled={cloudBusy} onClick={()=>shareSavedAssessment(entry.cloudId)}>Share a copy</button>
-    <button className="remove" disabled={cloudBusy} onClick={()=>void deleteCloudEntry(entry)}>Delete</button>
-   </div>
-  </div>)}
- </>}
- </SavedFolderLayout>
+  }} onShareSaved={shareSavedAssessment} entries={cloudItems.map(entry=>({
+   id:entry.cloudId,title:entry.item.name,folder:entry.item.folder,
+   details:[`${entry.item.ids.length} question references · ${entry.item.minutes} minutes · ${entry.item.folder}`,
+    entry.item.shadowSet?"Linked shadow assessment · "+entry.item.shadowSet:"",
+    entry.item.targetedShadow?"Targeted shadow · "+entry.item.targetedShadow.originalTitle:""],
+   open:()=>openCloudForEdit(entry),
+   rename:()=>{const name=window.prompt("Rename assessment",entry.item.name)?.trim();if(name&&name!==entry.item.name)void modifyCloudEntry(entry,{name})},
+   remove:()=>void deleteCloudEntry(entry),
+  }))}/>
  {(reconciliation.browserOnly.length>0||reconciliation.conflicts.length>0)&&<div className="panel"><h3>Browser assessments needing attention</h3><p className="hint">These are older assessments saved only in this browser or different from an account copy. They will not be deleted or overwritten automatically.</p>{reconciliation.conflicts.length>0&&<p role="alert">{reconciliation.conflicts.length} browser version(s) differ from an account version. Review before importing.</p>}{reconciliation.browserOnly.length>0&&<button className="secondary small" disabled={cloudBusy} onClick={()=>void importMissingBrowserAssessments()}>Import {reconciliation.browserOnly.length} browser-only assessment(s)</button>}{[...reconciliation.browserOnly,...reconciliation.conflicts.map(x=>x.browser)].map(item=><div className="saved-item" key={item.id}><div><strong>{item.name}</strong><p>{item.ids.length} questions · Browser copy</p></div><button className="secondary small" onClick={()=>{setEditingCloud(null);openSavedAssessment(item)}}>Open browser version</button></div>)}</div>}
- </div>}
+ </>}
 {page==="ks3saved"&&<KS3SavedList onOpenDepartment={()=>navigate("ks3department")} onShare={draft=>{navigate("ks3department");setDepartmentDraft(draft)}} onOpen={row=>{
   setKs3OpenRequest({...row});
   navigate("ks3");

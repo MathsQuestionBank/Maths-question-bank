@@ -112,3 +112,18 @@ export async function moveDepartmentResource(row:DepartmentResource,destination:
  if(error||!data)throw new Error("Could not move this file. Refresh the folder and check whether it has already moved.");
  return data.folder_id as string|null;
 }
+
+export async function moveDepartmentResources(rows:readonly DepartmentResource[],destination:string|null){
+ const source=rows[0]?.folder_id;
+ const ids=[...new Set(rows.map(row=>row.id))];
+ if(source===undefined||source===destination||ids.length>48||rows.some(row=>row.folder_id!==source))
+  throw new Error("Select up to 48 files from one folder and a different destination.");
+ // Both the current folder and the IDs must match. Existing RLS still decides
+ // which rows the current staff account can move; Storage is not changed.
+ const request=supabase.from(table).update({folder_id:destination}).in("id",ids);
+ const current=source===null?request.is("folder_id",null):request.eq("folder_id",source);
+ const {data,error}=await current.select("id,folder_id");
+ if(error||!data)throw new Error("Could not confirm the move. Refresh the folder before trying again.");
+ const requested=new Set(ids);
+ return data.filter(row=>requested.has(row.id)&&row.folder_id===destination).map(row=>row.id as string);
+}

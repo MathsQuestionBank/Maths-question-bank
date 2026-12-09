@@ -1,3 +1,4 @@
+import {openSavedResource} from "./open-saved-resource";
 import {test,expect} from "@playwright/test";
 import {writeFile} from "node:fs/promises";
 import {createCanvas} from "@napi-rs/canvas";
@@ -33,7 +34,7 @@ test("tall cropped question and marking images retain both ends on A4",async({pa
  });
  await page.goto("/");
  await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Assessments"}).click();
- await page.getByRole("button",{name:"Open / Edit",exact:true}).click();
+ await openSavedResource(page);
  await expect(page.locator(".paper .assessment-paged-image")).toHaveCount(2);
  await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeEnabled();
  await page.locator(".paper img").evaluateAll(images=>Promise.all(images.map(image=>(image as HTMLImageElement).decode())));

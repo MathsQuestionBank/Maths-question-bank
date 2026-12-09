@@ -50,3 +50,7 @@
 .resource-batch-review>ul{padding-left:1.3rem;margin:0 0 .65rem;max-height:14rem;overflow:auto}
 @media(pointer:coarse){.resource-explorer .resource-tile-more{opacity:1;min-width:2.65rem;min-height:2.65rem}.resource-tile{padding-right:.45rem}.resource-explorer-drop-hint{display:none}}
 @media(max-width:460px){.resource-explorer-toolbar{gap:.45rem;padding:.5rem .6rem}.resource-explorer-toolbar nav{flex-basis:100%}.resource-explorer-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.resource-explorer-header h1{font-size:1.2rem}.resource-explorer-tools{margin-left:0;width:100%;justify-content:space-between}.resource-explorer-tools input{width:100%}.resource-tile{min-height:6rem}}
+.resource-explorer-selection{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem .65rem;padding:.45rem .9rem;border-bottom:1px solid #dce5ed;background:#f5f9fc;color:#203449;font-size:.85rem}
+.resource-explorer .resource-select-toggle[aria-pressed=true]{background:#eaf3fa;border-color:#7399b8}
+.resource-explorer-area .resource-tile{user-select:none;-webkit-user-select:none}
+.resource-explorer-area .resource-tile svg{pointer-events:none}

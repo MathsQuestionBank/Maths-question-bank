@@ -1,3 +1,4 @@
+import {openSavedResource} from "./open-saved-resource";
 import {expect,type Page} from "@playwright/test";
 import {createCanvas,loadImage} from "@napi-rs/canvas";
 import {numberingFixture} from "./numbering-fixture";
@@ -53,7 +54,7 @@ export async function openMultipageFixture(page:Page,{mode="both",extra=false,ra
   if(!rasterCache.has(asset)){const img=await loadImage(Buffer.from(svg)),canvas=createCanvas(img.width,img.height);canvas.getContext('2d').drawImage(img,0,0);rasterCache.set(asset,canvas.toBuffer('image/png'));}
   return route.fulfill({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:rasterCache.get(asset)!});
  });
- await page.goto('/');await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'KS4 Assessments',exact:true}).click();await page.getByRole('button',{name:'Open / Edit',exact:true}).click();
+ await page.goto('/');await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'KS4 Assessments',exact:true}).click();await openSavedResource(page);
  await expect(page.getByRole('heading',{name:'Assessment preview',exact:true})).toBeVisible();
  await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole('button',{name:/Print .*save PDF/})).toBeEnabled();
  return {writes:()=>writes,rows};
