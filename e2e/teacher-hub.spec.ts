@@ -121,6 +121,26 @@ test("teacher sees paper and frequency counts and can follow the quick-start gui
  await page.getByRole("button",{name:"Open Assessment Builder",exact:true}).click();
  await expect(page).toHaveURL(/\/assessmentbuilder$/);
 });
+test("quick-start guide keeps the demo shortcuts and links usable",async({page})=>{
+ await fixtureAs(page);
+ await page.goto("/account/guide");
+ await expect(page.getByRole("heading",{name:"Try these searches"})).toBeVisible();
+ for(const example of ["higher grade 9 problem solving","most frequent non-calc questions","higher grade 7 reasoning"]){
+  await expect(page.getByText(example,{exact:true})).toBeVisible();
+ }
+ await page.getByText("Use QLA and estimated grades to plan reteaching",{exact:true}).click();
+ await expect(page.getByText(/Include class QLA template/)).toBeVisible();
+ await expect(page.getByText(/thresholds are missing or tied/)).toBeVisible();
+ await page.getByText("Make a KS3 worksheet",{exact:true}).click();
+ await expect(page.getByText(/switch to Key Skills/)).toBeVisible();
+ await page.getByText("Share or find a department file",{exact:true}).click();
+ await expect(page.getByText(/Predicted 2027 rough guesses/)).toBeVisible();
+ await page.getByText("Use the Further Maths and Statistics banks",{exact:true}).click();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.getByRole("button",{name:"Open GCSE Statistics",exact:true}).click();
+ await expect(page).toHaveURL(/\/statistics$/);
+});
+
 async function fixtureAs(page:Page){await makeFixture()(page,alice);}
 
 test("direct links to the teacher hub do not bypass account approval",async({page})=>{
