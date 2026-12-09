@@ -11,7 +11,7 @@ export type TargetedShadowInfo={version:1;originalTitle:string;difficulty:Shadow
 export type TargetedChoice={originalKey:string;replacementKey:string|null};
 const normal=(s:string)=>s.normalize("NFKC").toLowerCase().replace(/[‐‑–—-]/g," ").replace(/\s+/g," ").trim();
 const absent=(s:string|undefined)=>!s||/^(?:unknown|unspecified|unmapped|standard|n\/a)$/i.test(s.trim());
-const broad=new Set(["algebra","geometry","number","probability","ratio","statistics","ratio and proportion","ratio, proportion and rates of change","geometry and measures","geometry & measures","ratio & proportion","unmapped","unknown","unspecified","n/a"]);
+const broad=new Set(["standard","not mapped","not specified","none","algebra","geometry","number","probability","ratio","statistics","ratio and proportion","ratio, proportion and rates of change","geometry and measures","geometry & measures","ratio & proportion","unmapped","unknown","unspecified","n/a"]);
 export function enhancedSkills(group:AssessmentGroup):string[]{return [...new Set(group.parts.flatMap(part=>part.skill.split(";").map(normal).filter(skill=>skill&&!broad.has(skill))))].sort()}
 function skillComplete(group:AssessmentGroup){return group.parts.every(part=>part.skill.split(";").some(skill=>{const s=normal(skill);return !!s&&!broad.has(s)}))}
 function tier(group:AssessmentGroup):string|null{
@@ -67,6 +67,10 @@ export function createSmartShadowMatcher(all:BankQuestion[],assessmentIds:string
   if(!originalTier||candidateTier!==originalTier||calc===null||candidateCalc!==calc)return null;
   const wanted=enhancedSkills(original),skills=enhancedSkills(candidate);
   if(!official&&(!wanted.length||!wanted.every(skill=>skills.includes(skill))))return null;
+  const extraSkills=skills.filter(skill=>!wanted.includes(skill));
+  // Easier practice must not introduce another mapped mathematical skill.
+  // Approved official links still require this safeguard in the easier mode.
+  if(difficulty==="easier"&&(!skillComplete(original)||!skillComplete(candidate)||!same(wanted,skills)))return null;
   if(!validStudentGrade(studentGrade))return null;
   const p=weightedGradePerformance(original.parts,studentGrade),c=weightedGradePerformance(candidate.parts,studentGrade);
   const delta=p===null||c===null?null:Math.round((c-p)*10)/10;
@@ -75,25 +79,32 @@ export function createSmartShadowMatcher(all:BankQuestion[],assessmentIds:string
   // the same selected student-result group. Never infer a cohort from metadata.grade.
   if(difficulty==="same"&&delta!==null&&Math.abs(delta)>10)return null;
   if(difficulty!=="same"&&(delta===null||(difficulty==="easier"?delta<5||delta>20:delta> -5||delta< -20)))return null;
-  const reasons=[official?"Complete, approved official shadow linked to every original part.":"Same enhanced skill coverage.","Same tier and compatible calculator requirement."];
+  const reasons=[official?"Complete, approved official shadow linked to every original part.":extraSkills.length?"Covers all original enhanced skills.":"Same enhanced skill coverage.","Same tier and compatible calculator requirement."];
   const warnings:string[]=[];
   const exactSkills=skillComplete(original)&&skillComplete(candidate)&&same(wanted,skills);
   if(!skillComplete(original)||!skillComplete(candidate))warnings.push("Enhanced skill metadata is incomplete; review the linked official shadow.");
-  else if(!exactSkills)warnings.push("Enhanced skill coverage differs; check the extra demand.");
+  else if(!exactSkills)warnings.push(`Enhanced skill coverage differs; ${extraSkills.length?`additional mapped skills: ${extraSkills.join("; ")}.`:"some original skills differ."} Check the extra demand.`);
   if(delta===null)warnings.push("Complete historical performance at the selected final student grade is unavailable. This is a skill-led suggestion; similar difficulty cannot be established.");
-  else reasons.push(`Average % of available marks for students who achieved final GCSE grade ${studentGrade}: original ${p}%, replacement ${c}%. This is not the percentage answering fully correctly or proof of equivalent demand.`);
+  else reasons.push(`Historical difference: ${delta>0?"+":""}${delta} percentage points at the selected final student grade.`,`Average % of available marks for students who achieved final GCSE grade ${studentGrade}: original ${p}%, replacement ${c}%. This is not the percentage answering fully correctly or proof of equivalent demand.`);
   const originalAos=aos(original),candidateAos=aos(candidate),aoMatch=originalAos.length>0&&same(originalAos,candidateAos);
   if(aoMatch)reasons.push("Same assessment objective coverage.");else warnings.push(candidateAos.length&&originalAos.length?"Assessment objective coverage differs.":"Assessment objective metadata is incomplete.");
   if(candidate.marks===original.marks)reasons.push("Same total marks.");else reasons.push(`${candidate.marks} marks instead of ${original.marks}; check the workload.`);
-  if(candidate.parts.length===original.parts.length)reasons.push("Same number of mapped parts.");else warnings.push("Question structure differs; review the complete question.");
+  const samePartCount=candidate.parts.length===original.parts.length;
+  let samePartSkills=false;
+  if(samePartCount){
+   reasons.push("Same number of mapped parts.");
+   const partSkills=(group:AssessmentGroup)=>group.parts.map(part=>JSON.stringify(part.skill.split(";").map(normal).filter(skill=>skill&&!broad.has(skill)).filter((skill,index,list)=>list.indexOf(skill)===index).sort())).sort();
+   samePartSkills=same(partSkills(original),partSkills(candidate));
+   if(!samePartSkills)warnings.push("Skill distribution across mapped parts differs; review the question structure.");
+  }else warnings.push("Question structure differs; review the complete question.");
   if(candidate.parts.some(part=>absent(part.examBoard)||absent(part.series)||absent(part.paperCode)))warnings.push("Some examination source metadata is unavailable.");
   if(candidate.parts.some(part=>part.imagePending))warnings.push("Some images are still loading.");
-  const strong=exactSkills&&delta!==null&&aoMatch&&candidate.marks===original.marks&&candidate.parts.length===original.parts.length&&warnings.length===0;
+  const strong=exactSkills&&delta!==null&&aoMatch&&candidate.marks===original.marks&&samePartSkills&&warnings.length===0;
   const suggestion:ShadowSuggestion={group:candidate,method:official?"official":"alternative",category:strong?"Strong metadata match":"Possible match — teacher review recommended",reasons,warnings};
   // Skill-first matching and official priority remain; performance comparisons
   // concern the teacher-selected result group, never a question's legacy grade.
   const distance=delta===null?100:difficulty==="same"?Math.abs(delta):Math.abs(Math.abs(delta)-10);
-  return {suggestion,rank:[official?0:1,exactSkills?0:1,delta===null?1:0,distance,aoMatch?0:1,Math.abs(candidate.marks-original.marks),Math.abs(candidate.parts.length-original.parts.length)]};
+  return {suggestion,rank:[official?0:1,exactSkills?0:1,extraSkills.length,strong?0:1,delta===null?1:0,aoMatch?0:1,samePartSkills?0:1,Math.abs(candidate.marks-original.marks),Math.abs(candidate.parts.length-original.parts.length),distance,warnings.length]};
  }
  function ranked(key:string,difficulty:ShadowDifficulty,reserved:ReadonlySet<string>,studentGrade:number|null=targetStudentGrade){
   const original=originals.find(group=>group.key===key);if(!original)return [];
@@ -120,7 +131,7 @@ export function createSmartShadowMatcher(all:BankQuestion[],assessmentIds:string
    if(browseCache?.key!==cacheKey)browseCache={key:cacheKey,matches:ranked(key,difficulty,new Set(),studentGrade)};
    const matches=browseCache.matches,original=originals.find(group=>group.key===key);
    const start=Number.isFinite(offset)?Math.max(0,Math.floor(offset)):0,size=Number.isFinite(limit)?Math.max(1,Math.floor(limit)):3;
-   const reason=!original?"The original question is unavailable.":!validStudentGrade(studentGrade)?"Choose a target student grade to compare historical average marks.":!skillComplete(original)?"Enhanced skill metadata is missing for one or more original parts. Broad topic matches are not substituted.":!tier(original)||calculator(original)===null?"Original tier or calculator metadata is missing; compatibility cannot be verified.":enhancedSkills(original).some(skill=>[...(skillIndex.get(skill)||[])].every(candidateKey=>candidateKey===key))?"No other question is mapped to the required enhanced skills. Broad topic matches are not substituted.":difficulty!=="same"&&weightedGradePerformance(original.parts,studentGrade!)===null?"Complete historical performance is missing for the selected student grade. Try Similar historical demand for explicitly warned skill-led suggestions, or choose another student grade.":"No other complete question meets the enhanced-skill, tier, calculator and selected historical-performance requirements. Try another student grade or practice level; compatibility rules remain unchanged.";
+   const reason=!original?"The original question is unavailable.":!validStudentGrade(studentGrade)?"Choose a target student grade to compare historical average marks.":!skillComplete(original)?"Enhanced skill metadata is missing for one or more original parts. Broad topic matches are not substituted.":!tier(original)||calculator(original)===null?"Original tier or calculator metadata is missing; compatibility cannot be verified.":enhancedSkills(original).some(skill=>[...(skillIndex.get(skill)||[])].every(candidateKey=>candidateKey===key))?"No other question is mapped to the required enhanced skills. Broad topic matches are not substituted.":difficulty!=="same"&&weightedGradePerformance(original.parts,studentGrade!)===null?"Complete historical performance is missing for the selected student grade. Try Similar difficulty for explicitly warned skill-led suggestions, or choose another student grade.":"No other complete question meets the enhanced-skill, tier, calculator and selected historical-performance requirements. Try another student grade or practice level; compatibility rules remain unchanged.";
    return {suggestions:matches.slice(start,start+size).map(item=>item.suggestion),available:matches.length,hasMore:start+size<matches.length,reason:matches.length?undefined:reason};
   },
   suggest(key:string,difficulty:ShadowDifficulty,reserved:ReadonlySet<string>=new Set(),keepKey?:string){
