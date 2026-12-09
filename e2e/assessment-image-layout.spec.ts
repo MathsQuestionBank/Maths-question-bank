@@ -33,7 +33,7 @@ test("tall cropped question and marking images retain both ends on A4",async({pa
  });
  await page.goto("/");
  await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Assessments"}).click();
- await page.locator(".personal-file-open").press("Enter");
+ await page.locator(".personal-file-open:enabled").press("Enter");
  await expect(page.locator(".paper .assessment-paged-image")).toHaveCount(2);
  await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeEnabled();
  await page.locator(".paper img").evaluateAll(images=>Promise.all(images.map(image=>(image as HTMLImageElement).decode())));

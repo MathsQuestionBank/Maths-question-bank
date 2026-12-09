@@ -58,7 +58,7 @@ async function fixture(page:Page,configure?:(rows:ReturnType<typeof bank>)=>void
  });
  await page.goto("/");
  await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Assessments"}).click();
- await page.locator(".personal-file-open").press("Enter");
+ await page.locator(".personal-file-open:enabled").press("Enter");
  await expect(page.locator(".paper-question")).toHaveCount(5);
  await page.getByRole("button",{name:"Create Targeted Shadow Assessment",exact:true}).click();
  await expect(page).toHaveURL(/\/targetedshadowassessment$/);
@@ -126,7 +126,8 @@ test("teacher targets three of five questions, previews, generates and saves a s
  await page.getByRole("button",{name:"Return to original assessment",exact:true}).click();
  await expect(page.locator(".paper-question")).toHaveCount(5);await openBuilderMenu(page,".builder-clean-settings");await expect(page.getByRole("checkbox",{name:/Hide original question numbers/})).not.toBeChecked();
  await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Assessments"}).click();
- await page.getByRole("button",{name:"Year 10 five-question check — Targeted Shadow",exact:true}).press("Enter");
+ const savedShadow=page.getByRole("button",{name:"Year 10 five-question check — Targeted Shadow",exact:true});
+ await expect(savedShadow).toBeEnabled();await savedShadow.press("Enter");
  await expect(page.locator(".paper-question")).toHaveCount(3);await expect(page.locator(".targeted-origin-banner")).toContainText("Linked to the original assessment");
  await expect(page.locator(".mark-scheme-item img")).toHaveCount(4);await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeEnabled();
  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1);expect(overflow).toBe(false);

@@ -63,7 +63,7 @@ async function openAssessment(page:Page,chosen:Fixture[],sourcePositions:boolean
  });
  const open=async()=>{
   await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Assessments"}).click();
-  await page.locator(".personal-file-open").press("Enter");
+  await page.locator(".personal-file-open:enabled").press("Enter");
   await expect(page.locator(".paper-question")).toHaveCount(chosen.length);
  };
  await page.goto("/");await open();
