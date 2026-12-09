@@ -98,19 +98,66 @@ export function TeacherInsights({onBack,onBank}:Back&{onBank:(page:typeof banks[
  </div>;
 }
 
-const guide=[
- {title:"Find the right KS4 questions",steps:["Open KS4 Question Bank and search for a skill such as ‘solving linear equations’. Choose Foundation or Higher to narrow the results.","Use Preview to check the question or mark scheme. Try Find Similar to compare alternatives, then select + Add to put a question into your basket."],button:"Open KS4 Question Bank",page:"bank"},
- {title:"Build and print an assessment",steps:["Open KS4 Assessment Builder from your basket. Name the assessment, check the total marks and arrange the questions in the order you want.","Choose questions, mark scheme or teacher copy as needed. The teacher copy can retain sources; use sequential numbering for your student copy. Print and choose Save as PDF in your browser if you need a file.","Save the assessment to reopen it from KS4 Assessments. Saved work isn't automatically shared with colleagues."],button:"Open Assessment Builder",page:"builder"},
- {title:"Make a KS3 worksheet",steps:["Open KS3 Resources, choose the year group and unit, then pick Accessible, Developing or Challenge questions.","Check the worksheet preview and choose whether to include scaffolds. Save it to find again in KS3 Worksheets."],button:"Open KS3 Resources",page:"ks3"},
- {title:"Share or find a department file",steps:["Drop PDFs, Word documents or PowerPoints straight into a folder in Department Resources. On a phone, use the folder’s options to choose files. Only share copies you have permission to use and that contain no pupil information.","Double-click a PDF to preview it on the site, or tap it on a phone. Use right-click or the file’s options to download. To share a saved assessment, first export a copy and then drop it into the folder."],button:"Open Department Resources",page:"department"},
- {title:"Check paper coverage and past exam frequency",steps:["Open Teacher Insights to see which papers are available and which bank to open. Expand the paper list for older entries.","In Historical topic and skill frequency, choose a tier and compare topics or skills. A percentage is how often it was seen in the archive shown, not the chance of it being in the next exam."],button:"Open Teacher Insights",page:"teacher-insights"},
+const searchExamples=[
+ {query:"higher grade 9 problem solving",meaning:"Higher tier, target grade 9 and AO3 problem solving."},
+ {query:"most frequent non-calc questions",meaning:"Non-calculator skills ranked by how often they appeared in the relevant past papers."},
+ {query:"higher grade 7 reasoning",meaning:"Higher tier, target grade 7 and AO2 reasoning."},
 ] as const;
-export function TeacherQuickStart({onBack,onOpen}:Back&{onOpen:(page:typeof guide[number]["page"])=>void}){
+
+const guide=[
+ {title:"Find the right KS4 questions",steps:[
+  "Search by the enhanced skill tag, such as ‘solving linear equations’, to find what pupils actually have to do. Use the tier, target grade, assessment objective, calculator and marks filters, or type them together in the search box.",
+  "Target-grade search uses historical student performance where available. The historical skill frequency badge shows how often a mapped skill appeared in complete past exam series. Neither figure predicts a pupil’s grade or the next paper.",
+ ],button:"Open KS4 Question Bank",page:"bank"},
+ {title:"Compare questions with Find Similar",steps:[
+  "Open Find Similar on a question to compare the original with alternatives. Similar difficulty is the starting point; try More accessible or More difficult to adjust the challenge.",
+  "Check the question and mark scheme in Preview, then use + Add to put the question you want into your basket.",
+ ],button:"Open KS4 Question Bank",page:"bank"},
+ {title:"Build and print an assessment",steps:[
+  "Open KS4 Assessment Builder from your basket. Name the assessment, check the total marks and arrange the questions.",
+  "Choose questions, mark scheme or teacher copy. The teacher copy can retain sources; use sequential numbering for the student copy. Choose Print, then Save as PDF if you need a file.",
+  "Save the assessment to reopen it from KS4 Assessments. Saved work stays private unless you explicitly share a copy.",
+ ],button:"Open Assessment Builder",page:"builder"},
+ {title:"Use QLA and estimated grades to plan reteaching",steps:[
+  "With questions in the builder, open Excel spreadsheet export, choose the target tier if asked, tick Include class QLA template and enter the number of students. Download the workbook and open Class QLA in Excel.",
+  "Enter marks by question. Enter 0 for a scored zero and leave unmarked entries blank. Look for low class averages and use the skill heading to choose what to reteach.",
+  "Estimated grade boundaries are guidance, not official boundaries. The Grade column can stay blank if marks are incomplete or thresholds are missing or tied. Class averages are still useful.",
+  "For a follow-up assessment, use Create shadow targeted assessment with an anonymised copy of the completed QLA workbook and review the suggested replacements.",
+ ],button:"Open Assessment Builder",page:"builder",extra:{button:"Open targeted shadow assessment",page:"targetedshadow"}},
+ {title:"Make a KS3 worksheet",steps:[
+  "Open KS3 Resources and choose the year group and White Rose unit that matches what pupils have been taught. Select Accessible, Developing or Challenge questions, or switch to Key Skills for fluency practice.",
+  "Preview the worksheet, choose whether to include scaffolds, then save it to reopen in KS3 Worksheets.",
+ ],button:"Open KS3 Resources",page:"ks3"},
+ {title:"Share or find a department file",steps:[
+  "Open Predicted 2027 rough guesses for Foundation and Higher early practice papers and worked mark schemes. These are revision materials, not final predictions.",
+  "Drop PDFs, Word documents or PowerPoints straight into the folder. On a phone, use the folder’s options to choose files. Share only copies you have permission to use and that contain no pupil information.",
+  "Double-click a PDF to preview it, or tap on a phone. Right-click a file or use its options to download. To move several eligible files, Ctrl-click (Windows), Cmd-click (Mac) or Shift-click, then choose Move selected. On a phone, use Select.",
+  "Personal folders in KS3 Worksheets and KS4 Assessments stay private. To share saved work, export a copy and drop it into Department Resources.",
+ ],button:"Open Department Resources",page:"department"},
+ {title:"Use the Further Maths and Statistics banks",steps:[
+  "Open AQA Level 2 Further Maths or Edexcel GCSE Statistics Higher to browse the published questions and mark schemes. Both banks are usable now; coverage is still growing.",
+ ],button:"Open Further Maths",page:"further",extra:{button:"Open GCSE Statistics",page:"statistics"}},
+ {title:"Check paper coverage and past exam frequency",steps:[
+  "Open Teacher Insights to see which papers are available and which bank to open. Expand the paper list for older entries.",
+  "Compare skills by paper or by complete series, as used on the question badge. Check the tier and archive shown. A historical percentage is not a prediction.",
+ ],button:"Open Teacher Insights",page:"teacher-insights"},
+] as const;
+type GuideItem=typeof guide[number];
+type GuidePage=GuideItem["page"]|Extract<GuideItem,{extra:unknown}>["extra"]["page"];
+export function TeacherQuickStart({onBack,onOpen}:Back&{onOpen:(page:GuidePage)=>void}){
  return <div className="teacher-hub">
-  <HubHeader onBack={onBack} title="Quick-start Guide">Start with what you want to do. Each guide opens the right part of the site so you can try it straight away.</HubHeader>
-  {guide.map((item,i)=><details key={item.page} open={i===0||undefined} className="panel teacher-hub-details">
-   <summary>{item.title}</summary><ol>{item.steps.map(step=><li key={step}>{step}</li>)}</ol>
-   <button type="button" className="secondary" onClick={()=>onOpen(item.page)}>{item.button}</button>
+  <HubHeader onBack={onBack} title="Quick-start Guide">Find the right questions, build an assessment, then use the results to decide what to teach next.</HubHeader>
+  {guide.map((item,i)=><details key={item.title} open={i===0||undefined} className="panel teacher-hub-details">
+   <summary>{item.title}</summary>
+   {i===0&&<>
+    <h3>Try these searches</h3>
+    <ul>{searchExamples.map(({query,meaning})=><li key={query}><strong>{query}</strong>: {meaning}</li>)}</ul>
+   </>}
+   <ol>{item.steps.map(step=><li key={step}>{step}</li>)}</ol>
+   <div className="teacher-hub-actions">
+    <button type="button" className="secondary" onClick={()=>onOpen(item.page)}>{item.button}</button>
+    {"extra" in item&&<button type="button" className="secondary" onClick={()=>onOpen(item.extra.page)}>{item.extra.button}</button>}
+   </div>
   </details>)}
  </div>;
 }
