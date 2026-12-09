@@ -93,6 +93,8 @@ test("teacher targets three of five questions, previews, generates and saves a s
  for(let i=1;i<=3;i++){
   const article=panel.getByRole("article",{name:`Replacements for question ${i}`,exact:true}),card=article.locator(".targeted-suggestion").first();
   await expect(card).toContainText("Smart alternative");await expect(card).toContainText("Strong metadata match");
+  await expect(article.getByRole("region",{name:"Original complete question"}).locator(".targeted-preview")).toHaveAttribute("open","");
+  await expect(card.locator(".similar-metadata")).not.toHaveAttribute("open","");
   await expect(card.locator(".targeted-preview")).toHaveAttribute("open","");
   await expect(card.locator("img")).toHaveCount(1);
   await card.getByRole("button",{name:"Mark scheme image",exact:true}).click();
@@ -155,7 +157,7 @@ test("difficulty changes require fresh choices; unmatched questions and cancella
 });
 
 
-test("replacement cards remain readable across desktop tablet and mobile",async({page},testInfo)=>{
+test("compact comparisons show the original and replacement across desktop tablet and mobile",async({page},testInfo)=>{
  await fixture(page,rows=>{
   const longSkill="Expanding and simplifying products of two binomial expressions with positive and negative integer coefficients";
   for(const r of rows){
@@ -179,17 +181,26 @@ test("replacement cards remain readable across desktop tablet and mobile",async(
   await expect(cards).toHaveCount(3);
   await expect(article.locator(".targeted-suggestion:visible")).toHaveCount(mobile?1:3);
   if(mobile)await expect(nav).toBeVisible();else await expect(nav).toBeHidden();
-  const boxes=await cards.evaluateAll(nodes=>nodes.map(node=>{const b=node.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width}}));
-  if(!mobile){expect(boxes[1].x).toBeGreaterThan(boxes[0].x+boxes[0].width);expect(boxes[1].y).toBeCloseTo(boxes[0].y,0);expect(boxes[2].y).toBeGreaterThan(boxes[0].y)}
+  await article.evaluate(el=>el.scrollIntoView({block:"start"}));
+  const original=article.getByRole("region",{name:"Original complete question"}),left=await original.boundingBox(),right=await first.boundingBox();
   const imageBox=await first.locator(".mqb-cropped-image").first().boundingBox();
+  expect(left).not.toBeNull();expect(right).not.toBeNull();expect(imageBox).not.toBeNull();
+  if(mobile){expect(right!.y).toBeGreaterThan(left!.y+left!.height-1);}
+  else{expect(right!.x).toBeGreaterThan(left!.x+left!.width);expect(right!.y).toBeCloseTo(left!.y,0);}
+  await expect(original.locator(".targeted-preview img")).toBeVisible();await expect(first.locator(".targeted-preview img")).toBeVisible();
   expect(imageBox!.width).toBeGreaterThan(size.width*(mobile?.78:.35));expect(imageBox!.x).toBeGreaterThanOrEqual(0);expect(imageBox!.x+imageBox!.width).toBeLessThanOrEqual(size.width);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  const details=first.locator(".similar-metadata");
+  await expect(details).not.toHaveAttribute("open","");await expect(first.locator(".targeted-history")).toBeHidden();
+  await expect(first.locator(".similar-quick-facts")).toContainText("5 marks");
+  await details.locator(":scope > summary").click();
   await expect(first.locator(".targeted-history dd")).toHaveText(["82.7%","88.5%"]);
   await expect(first.locator(".targeted-history")).toContainText("final GCSE grade 6");await expect(first.locator(".targeted-history")).toContainText("not proof that a question is easier or harder");
   await expect(first.locator(".targeted-reasons")).not.toHaveAttribute("open","");
   await expect(first.getByText("Same enhanced skill coverage.",{exact:true})).toBeHidden();
   await first.getByText("Why this question?",{exact:true}).click();await expect(first.getByText("Same enhanced skill coverage.",{exact:true})).toBeVisible();
   await first.getByText("Why this question?",{exact:true}).click();
+  await details.locator(":scope > summary").click();
   await screenshot(page,testInfo,`after-${size.name}-replacement-cards`,'.targeted-question[aria-label="Replacements for question 1"]');
   if(mobile){
    await expect(nav.getByRole("button",{name:"Previous alternative",exact:true})).toBeDisabled();
@@ -198,13 +209,19 @@ test("replacement cards remain readable across desktop tablet and mobile",async(
    await nav.getByRole("button",{name:"Next alternative",exact:true}).click();await expect(nav.locator("span")).toHaveText("Alternative 2 of 3");
    await expect(cards.nth(1)).toBeVisible();await expect(first).toBeHidden();
    await expect(cards.nth(1).getByRole("button",{name:"Choose this replacement",exact:true})).toHaveAttribute("aria-pressed","false");
+   await expect(cards.nth(1).locator(".similar-quick-facts")).toContainText("original 5");
+   await expect(cards.nth(1).locator(".similar-metadata>summary")).toContainText("review recommended");
+   await cards.nth(1).locator(".similar-metadata>summary").click();
    await expect(cards.nth(1).locator(".targeted-fact-difference").filter({hasText:"Marks"})).toContainText("Original: 5");
    await expect(cards.nth(1).locator(".targeted-warnings")).toBeVisible();
+   await cards.nth(1).locator(".similar-metadata>summary").click();
    await nav.getByRole("button",{name:"Next alternative",exact:true}).click();await expect(nav.locator("span")).toHaveText("Alternative 3 of 3");
    await expect(nav.getByRole("button",{name:"Next alternative",exact:true})).toBeDisabled();
+   await cards.nth(2).locator(".similar-metadata>summary").click();
    await expect(cards.nth(2).locator(".targeted-warnings")).toContainText("Assessment objective coverage differs");await expect(cards.nth(2).locator(".targeted-warnings")).toBeVisible();
    await expect(cards.nth(2).locator(".targeted-reasons")).not.toHaveAttribute("open","");
    await expect(cards.nth(2).locator(".targeted-fact-difference").filter({hasText:"Mapped parts"})).toContainText("Original: 2");
+   await cards.nth(2).locator(".similar-metadata>summary").click();
    await nav.getByRole("button",{name:"Previous alternative",exact:true}).click();await expect(nav.locator("span")).toHaveText("Alternative 2 of 3");
    await article.getByRole("button",{name:"View chosen replacement",exact:true}).click();await expect(first).toBeVisible();
    await expect(first.getByRole("button",{name:"Replacement chosen",exact:true})).toHaveAttribute("aria-pressed","true");
@@ -216,7 +233,9 @@ test("replacement cards remain readable across desktop tablet and mobile",async(
   await first.getByRole("button",{name:"Question image",exact:true}).click();
   const missing=panel.getByRole("article",{name:"Replacements for question 2",exact:true}).locator(".targeted-suggestion");
   await expect(missing).toContainText("Possible match — teacher review recommended");await expect(missing.locator(".targeted-summary-facts")).toContainText("Unavailable");
-  await expect(missing.locator(".targeted-history dd")).toHaveText(["70%","No data"]);await expect(missing.locator(".targeted-warnings")).toBeVisible();
+  await expect(missing.locator(".targeted-history dd")).toHaveText(["70%","No data"]);await expect(missing.locator(".targeted-warnings")).toBeHidden();
+  await missing.locator(".similar-metadata>summary").click();await expect(missing.locator(".targeted-warnings")).toBeVisible();
+  await missing.locator(".similar-metadata>summary").click();
   const empty=panel.getByRole("article",{name:"Replacements for question 5",exact:true});await expect(empty).toContainText("No suitable match");await expect(empty.locator(".targeted-suggestion")).toHaveCount(0);await expect(empty.getByRole("group",{name:"Browse alternatives",exact:true})).toHaveCount(0);
  }
 });
