@@ -1,7 +1,7 @@
 import {lazy,Suspense,useEffect,useId,useMemo,useRef,useState,type DragEvent,type FormEvent,type KeyboardEvent,type MouseEvent,type ReactNode} from "react";
 import {supabase} from "./supabase";
 import {prepareDepartmentBatch,departmentBatchMaxFiles} from "./departmentBatch";
-import {createDepartmentResourceFolder,downloadDepartmentResource,loadDepartmentResourceFolders,loadDepartmentResources,moveDepartmentResource,readDepartmentResource,removeDepartmentResource,resourceCategories,resourceStages,shareDepartmentResource,type DepartmentResource} from "./departmentResources";
+import {createDepartmentResourceFolder,downloadDepartmentResource,loadDepartmentResourceFolders,loadDepartmentResources,moveDepartmentResource,moveDepartmentResources,readDepartmentResource,removeDepartmentResource,resourceCategories,resourceStages,shareDepartmentResource,type DepartmentResource} from "./departmentResources";
 import type {ShareDraft} from "./ResourceFolderCards";
 import "./departmentResourceExplorer.css";
 
@@ -11,9 +11,10 @@ const isFileDrop=(e:DragEvent)=>Array.from(e.dataTransfer.types).includes("Files
 const dateFormat=new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeZone:"Europe/London"});
 
 type Menu={row?:DepartmentResource;x:number;y:number;trigger:HTMLElement};
-type Dialog={kind:"create"}|{kind:"filters"}|{kind:"delete"|"move"|"details"|"pdf";row:DepartmentResource};
+type Dialog={kind:"bulkMove";rows:DepartmentResource[];destination?:string}|{kind:"create"}|{kind:"filters"}|{kind:"delete"|"move"|"details"|"pdf";row:DepartmentResource};
 type Batch=ReturnType<typeof prepareDepartmentBatch>&{id:string|null;destination:string};
 const pageSize=48;
+const internalMoveType="application/x-mqb-department-resource-move";
 
 function ResourceDialog({title,children,onDismiss,busy=false,wide=false,action}:{title:string;children:ReactNode;onDismiss:()=>void;busy?:boolean;wide?:boolean;action?:ReactNode}){
  const ref=useRef<HTMLDialogElement>(null),label=useId();
@@ -43,6 +44,8 @@ export default function DepartmentResources({isOwner,onBack,backLabel="Account",
  const [loaded,setLoaded]=useState(false),[current,setCurrent]=useState<string|null>(null);
  const [search,setSearch]=useState(""),[category,setCategory]=useState("All"),[stage,setStage]=useState("All"),[page,setPage]=useState(0);
  const [menu,setMenu]=useState<Menu|null>(null),[dialog,setDialog]=useState<Dialog|null>(null),[selected,setSelected]=useState("");
+ const [selection,setSelection]=useState<Set<string>>(()=>new Set()),[selectMode,setSelectMode]=useState(false);
+ const anchor=useRef(""),dragged=useRef<DepartmentResource[]>([]);
  const [busy,setBusy]=useState(""),[error,setError]=useState(draft?.error??""),[notice,setNotice]=useState(""),[actionError,setActionError]=useState("");
  const [dropTarget,setDropTarget]=useState<string|null>(null),[progress,setProgress]=useState("");
  const [batch,setBatch]=useState<Batch|null>(()=>{
@@ -68,6 +71,53 @@ export default function DepartmentResources({isOwner,onBack,backLabel="Account",
   (row.title+" "+row.description).toLowerCase().includes(search.trim().toLowerCase())).sort((a,b)=>a.title.localeCompare(b.title,"en-GB",{numeric:true})),[folderFiles,category,stage,search]);
  const pageIndex=Math.min(page,Math.max(0,Math.ceil(results.length/pageSize)-1));
  const filters=category!=="All"||stage!=="All";
+ const pageRows=results.slice(pageIndex*pageSize,(pageIndex+1)*pageSize);
+ const canMove=(row:DepartmentResource)=>!!folders&&(current!==null||dirs.length>0)&&canManage(row);
+ const selectedRows=pageRows.filter(row=>selection.has(row.id)&&canMove(row));
+ const moveTo=(row:DepartmentResource)=>showSelectionMove(selection.has(row.id)?selectedRows:[row]);
+ useEffect(()=>{clearSelection()},[search,category,stage,pageIndex,retry]);
+
+ function clearSelection(){
+  setSelection(new Set());setSelectMode(false);anchor.current="";
+ }
+ function selectFile(event:MouseEvent<HTMLButtonElement>,row:DepartmentResource){
+  const {shiftKey,ctrlKey,metaKey}=event;
+  setMenu(null);
+  if(selectMode||shiftKey||ctrlKey||metaKey){
+   if(!canMove(row))return;
+   if(shiftKey&&anchor.current){
+    const start=pageRows.findIndex(r=>r.id===anchor.current),end=pageRows.indexOf(row);
+    if(start!==-1&&end!==-1){
+     const range=pageRows.slice(Math.min(start,end),Math.max(start,end)+1).filter(canMove);
+     setSelection(old=>new Set([...(ctrlKey||metaKey?old:[]),...range.map(r=>r.id)]));
+     setSelected("");
+     return;
+    }
+   }
+   const prior=selected;
+   setSelection(old=>{
+    const next=new Set(old);
+    if(next.size===0&&prior&&prior!==row.id&&pageRows.some(r=>r.id===prior&&canMove(r)))next.add(prior);
+    if(next.has(row.id))next.delete(row.id);else next.add(row.id);
+    return next;
+   });
+   setSelected("");anchor.current=row.id;return;
+  }
+  setSelection(new Set());anchor.current=canMove(row)?row.id:"";setSelected(row.id);
+  if(event.detail===0||("pointerType" in event.nativeEvent&&event.nativeEvent.pointerType==="touch")||window.matchMedia("(pointer: coarse)").matches)openFile(row,event.currentTarget);
+ }
+ function showSelectionMove(rows:DepartmentResource[],destination?:string,trigger?:HTMLElement){
+  if(rows.length&&rows.every(canMove))startDialog({kind:"bulkMove",rows,destination},trigger);
+ }
+ function startMoveDrag(e:DragEvent,row:DepartmentResource){
+  if(busy||dialog||batch||!canMove(row)){e.preventDefault();return}
+  dragged.current=selection.has(row.id)?selectedRows:[row];
+  e.dataTransfer.effectAllowed="move";
+  e.dataTransfer.setData(internalMoveType,"selected-files");
+ }
+ function acceptsMove(e:DragEvent,id:string|null){
+  return id!==null&&id!==current&&dragged.current.length>0&&Array.from(e.dataTransfer.types).includes(internalMoveType);
+ }
 
  useEffect(()=>{takeDraft?.()},[]); // Take this draft only once on entry.
  useEffect(()=>{
@@ -100,7 +150,7 @@ export default function DepartmentResources({isOwner,onBack,backLabel="Account",
 
  function enterFolder(id:string|null){
   if(submitting.current)return;
-  setCurrent(id);setSelected("");setMenu(null);setPage(0);setSearch("");setCategory("All");setStage("All");
+  clearSelection();setCurrent(id);setSelected("");setMenu(null);setPage(0);setSearch("");setCategory("All");setStage("All");
   requestAnimationFrame(()=>grid.current?.focus());
  }
  function showMenu(trigger:HTMLElement,row?:DepartmentResource,point?:{x:number;y:number}){
@@ -143,13 +193,21 @@ export default function DepartmentResources({isOwner,onBack,backLabel="Account",
   setError("");setNotice("");setActionError("");setMenu(null);setBatch({destination,id,...review});
  }
  function dragOver(e:DragEvent,id:string){
-  if(!isFileDrop(e)||!loaded||busy||batch||dialog)return;
-  e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect="copy";setDropTarget(id);
+  if(!loaded||busy||batch||dialog)return;
+  const internal=acceptsMove(e,id==="current"?null:id);
+  if(!internal&&!isFileDrop(e))return;
+  e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect=internal?"move":"copy";setDropTarget(id);
  }
  function dragLeave(e:DragEvent,id:string){
   if(!(e.relatedTarget instanceof Node&&e.currentTarget.contains(e.relatedTarget)))setDropTarget(value=>value===id?null:value);
  }
  function drop(e:DragEvent,id:string|null){
+  if(acceptsMove(e,id)){
+   e.preventDefault();e.stopPropagation();setDropTarget(null);
+   const rows=dragged.current;dragged.current=[];
+   if(id&&!busy&&!batch&&!dialog)showSelectionMove(rows,id,e.currentTarget as HTMLElement);
+   return;
+  }
   if(!isFileDrop(e))return;
   e.preventDefault();e.stopPropagation();setDropTarget(null);queueBatch(Array.from(e.dataTransfer.files),id);
  }
@@ -199,6 +257,17 @@ export default function DepartmentResources({isOwner,onBack,backLabel="Account",
     const folderId=await moveDepartmentResource(dialog.row,id);
     setFiles(old=>old.map(row=>row.id===dialog.row.id?{...row,folder_id:folderId}:row));
     setNotice("File moved to "+label(folderId)+".");
+   }else if(dialog.kind==="bulkMove"&&dialog.rows.every(canMove)){
+    const value=values.get("destination");
+    if(value==="")throw new Error("Select a destination folder.");
+    const destination=value==="root"?null:String(value);
+    if(destination===current||destination&&!dirs.some(f=>f.id===destination))throw new Error("Select a different folder.");
+    const moved=await moveDepartmentResources(dialog.rows,destination);
+    const ids=new Set(moved);
+    setFiles(old=>old.map(row=>ids.has(row.id)?{...row,folder_id:destination}:row));
+    clearSelection();
+    if(ids.size===dialog.rows.length)setNotice(`${ids.size} ${ids.size===1?"file":"files"} moved to ${label(destination)}.`);
+    else setError(`${ids.size} of ${dialog.rows.length} files moved. The others may have already moved or you may no longer have permission. Refresh the page before retrying.`);
    }else if(dialog.kind==="delete"&&canManage(dialog.row)){
     const cleaned=await removeDepartmentResource(dialog.row);
     setFiles(old=>old.filter(row=>row.id!==dialog.row.id));
@@ -220,6 +289,8 @@ export default function DepartmentResources({isOwner,onBack,backLabel="Account",
    </nav>:<h2>Shared resources</h2>}
    <div className="resource-explorer-tools">
     <input aria-label="Find a shared file" type="search" placeholder="Find a file…" value={search} onChange={e=>{setSearch(e.target.value);setPage(0)}}/>
+    {pageRows.some(canMove)&&<button type="button" className="secondary small resource-select-toggle" aria-pressed={selectMode} disabled={!!busy}
+     onClick={()=>{if(selectMode)clearSelection();else{setSelected("");anchor.current="";setSelectMode(true)}}}>Select</button>}
     <button ref={toolbar} type="button" className={`secondary small resource-ellipsis${filters?" resource-filter-active":""}`} aria-label={filters?"Folder options, filters active":"Folder options"} aria-expanded={!!menu&&!menu.row} title={filters?"Folder options (filters active)":"Folder options"} disabled={!!busy} onClick={e=>menu&&!menu.row?setMenu(null):showMenu(e.currentTarget)}>⋯</button>
    </div>
   </div>}
@@ -230,8 +301,13 @@ export default function DepartmentResources({isOwner,onBack,backLabel="Account",
   {loaded&&incoming?.savedCopy&&<p className="resource-explorer-message hint">Your original stays private. Export “{incoming.title}” as a PDF, then drop that copy here.</p>}
   <input hidden ref={picker} aria-label="Choose files to upload" type="file" multiple accept=".pdf,.docx,.pptx" disabled={!!busy||!!batch}
    onChange={e=>{const picked=Array.from(e.currentTarget.files??[]);e.currentTarget.value="";queueBatch(picked,current)}}/>
+  {(selectMode||selectedRows.length>0)&&<div className="resource-explorer-selection">
+   <span aria-live="polite">{selectedRows.length?selectedRows.length+" selected":"Select files to move"}</span>
+   <button type="button" className="secondary small" disabled={!!busy||!selectedRows.length} onClick={e=>showSelectionMove(selectedRows,undefined,e.currentTarget)}>Move selected…</button>
+   <button type="button" className="secondary small" disabled={!!busy} onClick={clearSelection}>Clear selection</button>
+  </div>}
   {loaded&&<section ref={grid} aria-label="Folder contents" tabIndex={0} className={`resource-explorer-area${dropTarget==="current"?" resource-explorer-drop":""}`}
-   onContextMenu={e=>context(e)} onKeyDown={e=>contextKey(e)} onDragOver={e=>dragOver(e,"current")} onDragLeave={e=>dragLeave(e,"current")} onDrop={e=>drop(e,current)}>
+   onContextMenu={e=>context(e)} onKeyDown={e=>{if(e.key==="Escape"&&!menu)clearSelection();contextKey(e)}} onDragOver={e=>dragOver(e,"current")} onDragLeave={e=>dragLeave(e,"current")} onDrop={e=>drop(e,current)}>
    <ul className="resource-explorer-grid">
     {childFolders.map(dir=><li key={dir.id} data-resource-tile>
      <button className={`resource-tile${dropTarget===dir.id?" resource-explorer-drop":""}`} type="button" title={dir.name} disabled={!!busy}
@@ -239,12 +315,14 @@ export default function DepartmentResources({isOwner,onBack,backLabel="Account",
       <TileIcon/><span>{dir.name}</span>
      </button>
     </li>)}
-    {results.slice(pageIndex*pageSize,(pageIndex+1)*pageSize).map(row=><li key={row.id} data-resource-tile
+    {pageRows.map(row=><li key={row.id} data-resource-tile
      onContextMenu={e=>context(e,row)}>
-     <button type="button" className={`resource-tile${selected===row.id?" resource-tile-selected":""}`} aria-label={row.title+" ("+row.extension.toUpperCase()+")"}
+     <button type="button" className={`resource-tile${selected===row.id||selection.has(row.id)?" resource-tile-selected":""}`} aria-label={row.title+" ("+row.extension.toUpperCase()+")"}
       title={row.title} disabled={!!busy}
-      onClick={e=>{setSelected(row.id);setMenu(null);if(e.detail===0||("pointerType" in e.nativeEvent&&e.nativeEvent.pointerType==="touch")||window.matchMedia("(pointer: coarse)").matches)openFile(row,e.currentTarget)}}
-      onDoubleClick={e=>openFile(row,e.currentTarget)} onKeyDown={e=>contextKey(e,row)}>
+      aria-pressed={canMove(row)?selection.has(row.id)||selected===row.id:undefined}
+      draggable={canMove(row)&&!busy} onDragStart={e=>startMoveDrag(e,row)} onDragEnd={()=>{dragged.current=[];setDropTarget(null)}}
+      onClick={e=>selectFile(e,row)}
+      onDoubleClick={e=>{if(!selectMode&&!selection.size&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey)openFile(row,e.currentTarget)}} onKeyDown={e=>contextKey(e,row)}>
       <TileIcon extension={row.extension}/><span>{row.title}</span>
      </button>
      <button type="button" className="secondary small resource-ellipsis resource-tile-more" aria-label={"Options for "+row.title} title={"Options for "+row.title}
@@ -272,7 +350,7 @@ export default function DepartmentResources({isOwner,onBack,backLabel="Account",
    {menu.row?<>
     {menu.row.extension==="pdf"&&<button type="button" onClick={()=>openFile(menu.row!)}>Open PDF</button>}
     <button type="button" onClick={()=>void download(menu.row!)}>Download</button>
-    {folders&&canManage(menu.row)&&<button type="button" onClick={()=>startDialog({kind:"move",row:menu.row!})}>Move to folder…</button>}
+    {canMove(menu.row)&&<button type="button" onClick={()=>selection.has(menu.row!.id)&&selectedRows.length>1?moveTo(menu.row!):startDialog({kind:"move",row:menu.row!})}>{selection.has(menu.row.id)&&selectedRows.length>1?"Move selected…":"Move to folder…"}</button>}
     <button type="button" onClick={()=>startDialog({kind:"details",row:menu.row!})}>File details</button>
     {canManage(menu.row)&&<button type="button" className="resource-delete" onClick={()=>startDialog({kind:"delete",row:menu.row!})}>Delete…</button>}
    </>:<>
@@ -292,7 +370,7 @@ export default function DepartmentResources({isOwner,onBack,backLabel="Account",
     </div>
    </section>
   </ResourceDialog>}
-  {dialog&&<ResourceDialog key={dialog.kind} title={dialog.kind==="create"?"New folder":dialog.kind==="filters"?"Filter files":dialog.kind==="move"?"Move to folder":dialog.kind==="delete"?"Delete file":dialog.row.title} onDismiss={closeDialog} busy={!!busy} wide={dialog.kind==="pdf"}
+  {dialog&&<ResourceDialog key={dialog.kind} title={dialog.kind==="create"?"New folder":dialog.kind==="filters"?"Filter files":dialog.kind==="move"?"Move to folder":dialog.kind==="bulkMove"?"Move selected files":dialog.kind==="delete"?"Delete file":dialog.row.title} onDismiss={closeDialog} busy={!!busy} wide={dialog.kind==="pdf"}
    action={dialog.kind==="pdf"?<button type="button" className="secondary small" aria-label="Download PDF" title="Download PDF" disabled={!!busy} onClick={()=>void download(dialog.row,pdfBlob)}><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></svg></button>:undefined}>
    {actionError&&<p role="alert">{actionError}</p>}
    {dialog.kind==="create"&&<form aria-label="Create a department folder" className="resource-action-form" onSubmit={submitAction}>
@@ -307,6 +385,18 @@ export default function DepartmentResources({isOwner,onBack,backLabel="Account",
      </optgroup>)}
     </select></label>
     <button type="submit" className="primary small" disabled={!!busy}>Move file</button>
+   </form>}
+   {dialog.kind==="bulkMove"&&<form aria-label="Move selected files" className="resource-action-form" onSubmit={submitAction}>
+    <p>{dialog.rows.length} {dialog.rows.length===1?"file":"files"} selected. Moving files does not change who can access them.</p>
+    <label>Destination<select name="destination" defaultValue={dialog.destination??""} required disabled={!!busy}>
+     <option value="" disabled>Choose a folder</option>
+     {current!==null&&<option value="root">{rootName} (main folder)</option>}
+     {dirs.filter(dir=>!dir.parent_id).map(dir=><optgroup key={dir.id} label={dir.name}>
+      {dir.id!==current&&<option value={dir.id}>{dir.name}</option>}
+      {dirs.filter(child=>child.parent_id===dir.id&&child.id!==current).map(child=><option key={child.id} value={child.id}>{dir.name} / {child.name}</option>)}
+     </optgroup>)}
+    </select></label>
+    <button type="submit" className="primary small" disabled={!!busy}>Move {dialog.rows.length} {dialog.rows.length===1?"file":"files"}</button>
    </form>}
    {dialog.kind==="delete"&&<form className="resource-action-form" onSubmit={submitAction}>
     <p>Remove “{dialog.row.title}” from Department Resources? It will no longer be available to staff here.</p>

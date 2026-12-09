@@ -205,7 +205,7 @@ test("owner Assessment Builder: multipart, reordering, exports and reopening acc
  await page.getByRole("button",{name:"Save to my account",exact:true}).click();
  await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Question Bank",exact:true}).click();
  await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Assessments"}).click();
- await page.getByRole("button",{name:"Open / Edit",exact:true}).click();
+ await page.locator(".personal-file-open").press("Enter");
  await expect(page.getByLabel("Assessment title")).toHaveValue("Test assessment");
  await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole("button",{name:"Questions + mark scheme",exact:true})).toHaveAttribute("aria-pressed","true");
  await openBuilderMenu(page,".builder-clean-settings");await expect(page.getByRole("checkbox",{name:/Hide original question numbers/})).toBeChecked();
@@ -231,7 +231,7 @@ test("owner Assessment Builder: multipart, reordering, exports and reopening acc
  expect(storedQuestions.map(entry=>entry.question_id)).not.toContain("a");
  expect(storedQuestions.map(entry=>entry.question_id)).not.toContain("b");
  await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Assessments"}).click();
- await page.getByRole("button",{name:"Open / Edit",exact:true}).click();
+ await page.locator(".personal-file-open").press("Enter");
  await expect(page.locator(".builder-order-sidebar .assessment-order-row")).toHaveCount(2);
  await expect(page.locator(".cover")).toContainText("Total marks: 9");
  expect(errors).toEqual([]);
