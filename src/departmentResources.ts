@@ -82,12 +82,15 @@ export async function shareDepartmentResource(userId:string,file:File,details:Pi
  }
  return {...(result.data as unknown as Omit<DepartmentResource,"folder_id">),folder_id:folder_id??null};
 }
-export async function downloadDepartmentResource(row:DepartmentResource){
+export async function readDepartmentResource(row:DepartmentResource){
  // The private Storage CDN can serve a repeat URL from cache even after a
  // share is removed. Give every download a fresh cache key so RLS is checked.
  const {data,error}=await bucket().download(row.object_path,{cacheNonce:crypto.randomUUID()},{cache:"no-store"});
- if(error)throw new Error("This file could not be downloaded. Refresh the list and try again.");
- const url=URL.createObjectURL(data);
+ if(error)throw new Error("This file could not be opened. Refresh the list and try again.");
+ return data;
+}
+export async function downloadDepartmentResource(row:DepartmentResource,blob?:Blob){
+ const url=URL.createObjectURL(blob??await readDepartmentResource(row));
  const link=document.createElement("a");
  link.href=url;link.download=resourceDownloadName(row);
  document.body.append(link);link.click();link.remove();
@@ -100,4 +103,12 @@ export async function removeDepartmentResource(row:DepartmentResource){
  if(deleted.error||!deleted.data.length)throw new Error("This resource could not be removed. Refresh the list and try again.");
  const {error}=await bucket().remove([row.object_path]);
  return !error;
+}
+
+export async function moveDepartmentResource(row:DepartmentResource,destination:string|null){
+ const request=supabase.from(table).update({folder_id:destination}).eq("id",row.id);
+ const current=row.folder_id===null?request.is("folder_id",null):request.eq("folder_id",row.folder_id);
+ const {data,error}=await current.select("id,folder_id").maybeSingle();
+ if(error||!data)throw new Error("Could not move this file. Refresh the folder and check whether it has already moved.");
+ return data.folder_id as string|null;
 }

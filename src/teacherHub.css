@@ -51,19 +51,3 @@
 .folder-resource-summary{display:flex;align-items:flex-start;gap:.35rem;min-width:0}
 .folder-resource-summary strong{overflow-wrap:anywhere}
 @media(pointer:coarse){.resource-drag-handle{display:none}}
-
-.department-subfolders-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:.6rem}
-.department-subfolders-grid .department-folder{margin:0}
-.department-subfolders-grid .department-folder>span,.department-folder-breadcrumb>span{overflow-wrap:anywhere}
-.department-folder-breadcrumb,.department-create-folder form{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}
-.department-folder-breadcrumb>span{min-width:0}
-.department-create-folder{margin-top:.75rem}
-.department-create-folder form{align-items:end;margin-top:.6rem}
-.department-create-folder label{display:grid;gap:.3rem;min-width:min(100%,240px)}
-
-.quick-department-share { border: 1px dashed #77919a; }
-.department-batch-picker { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem .85rem; font-weight:600; }
-.department-batch-picker input { min-width:0; max-width:100%; font-weight:400; }
-.department-batch-review { overflow-wrap:anywhere; }
-.department-batch-review > ul { max-height:15rem; overflow:auto; }
-.batch-source-name { display:block; }

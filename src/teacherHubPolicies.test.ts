@@ -1,5 +1,6 @@
 import sql from "../supabase/migrations/20261208064414_department_teacher_hub.sql?raw";
 import folderSql from "../supabase/migrations/20261208174513_department_resource_folders.sql?raw";
+import moveSql from "../supabase/migrations/20261209092436_move_department_resources.sql?raw";
 import {PGlite} from "@electric-sql/pglite";
 import {expect,it} from "vitest";
 import {resourceDownloadName,validateResourceFile} from "./departmentResources";
@@ -66,7 +67,7 @@ it("keeps files department-only and lists only staff-visible published paper ent
  // Existing root resource predates the migration and must not move.
  await as(a);
  await db.exec(upload);await db.exec(publish);
- await db.exec("reset role");await db.exec(folderSql);
+ await db.exec("reset role");await db.exec(folderSql);await db.exec(moveSql);
  await as(a);
  expect((await db.query("select folder_id from public.department_resources")).rows).toEqual([{folder_id:null}]);
  await expect(db.exec(createFolder)).rejects.toThrow();
@@ -105,6 +106,18 @@ it("keeps files department-only and lists only staff-visible published paper ent
   await as(b);
   expect(await list()).toEqual([{title:"Early Higher 1H"}]);
   expect(await files()).toEqual([{name:path}]);
+  const move=(dest:string|null)=>db.query("update public.department_resources set folder_id=$1 where id=$2 returning folder_id", [dest,id]);
+  expect((await move(folderId)).rows).toEqual([]); // A colleague may preview, not move.
+  await as(a);
+  await expect(move(pending)).rejects.toThrow(/foreign key/);
+  await expect(db.exec("update public.department_resources set title='Changed'")).rejects.toThrow(/permission denied/);
+  await expect(db.exec(`update public.department_resources set owner_id='${b}'`)).rejects.toThrow(/permission denied/);
+  expect((await move(folderId)).rows).toEqual([{folder_id:folderId}]);
+  await as(pending);expect((await move(null)).rows).toEqual([]);
+  await as("","anon");await expect(move(null)).rejects.toThrow(/permission denied/);
+  await as(owner);expect((await move(null)).rows).toEqual([{folder_id:null}]);
+  await as(b);
+  expect(await files()).toEqual([{name:path}]); // The file and staff audience did not change.
   expect((await db.query("delete from public.department_resources returning id")).rows).toEqual([]);
   expect((await db.query("delete from storage.objects returning name")).rows).toEqual([]);
   expect(await inventory()).toEqual([{qualification:"GCSE Mathematics"},{qualification:"Level 2 Further Mathematics"}]);
