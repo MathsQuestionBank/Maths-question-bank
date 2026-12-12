@@ -25,7 +25,9 @@ function Cartesian({visual:v}:{visual:CartesianVisual}){
    <text x={zeroX-10} y={yy(t)+4} textAnchor="end" fontSize={v.yStep?13:10} fill="currentColor">{t===0?"":t}</text>
   </g>)}
   <text x={zeroX-10} y={zeroY+18} fontSize={v.xStep||v.yStep?13:10} textAnchor="end" fill="currentColor">0</text>
-  <text x={left+plotW/2} y={top+plotH+37} textAnchor="middle" fontSize="14" fill="currentColor">{v.xLabel??"x"}</text>
+  {v.xLabel&&v.xLabel!=="x"
+   ? <text x={left+plotW/2} y={top+plotH+37} textAnchor="middle" fontSize="14" fill="currentColor">{v.xLabel}</text>
+   : <text x={left+plotW+13} y={zeroY+5} fontSize="14" fill="currentColor">x</text>}
   {v.yLabel?<text x="16" y={top+plotH/2} textAnchor="middle" transform={`rotate(-90 16 ${top+plotH/2})`} fontSize="14" fill="currentColor">{v.yLabel}</text>
    :<text x={zeroX-3} y={top-7} fontSize="14" fill="currentColor">y</text>}
   {v.lines?.map((line,i)=>line.orientation==="vertical"
