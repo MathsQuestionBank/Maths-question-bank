@@ -106,3 +106,61 @@ describe("full differentiated KS3 Key Skills framework",()=>{
   }
  });
 });
+
+/**
+ * Inventory audit: report every individual phase/level below four unique
+ * selectable questions. Repeated appearances in term collections are counted
+ * once per phase and level, not as additional question coverage.
+ *
+ * Keep this a report rather than a hard 4-question gate until the original
+ * curriculum coverage has been expanded. Existing access/selection tests above
+ * remain strict.
+ */
+describe("KS3 Key Skills per-phase coverage audit",()=>{
+ it("prints a deterministic, prioritised gap report across all 27 collections",()=>{
+  type AuditRow={year:number;phaseId:string;level:string;count:number;missing:number;title:string;checkpoints:string[]};
+  const rows=new Map<string,AuditRow>();
+  for(const collection of allKeySkillsCollections){
+   const questions=all.filter(q=>q.year===collection.year);
+   for(const skill of collection.skills){
+    for(const phaseId of skill.phaseIds){
+     const key=`${phaseId}|${collection.difficulty}`;
+     const ids=keySkillsQuestionIds(
+      {...collection,skills:[{...skill,phaseIds:[phaseId]}]},
+      questions,getPhase,skill.id
+     );
+     const unique=new Set(ids);
+     const previous=rows.get(key);
+     if(previous){
+      // The same mini-skill may be used in two checkpoints; its real pool
+      // must not appear larger just because it was selected twice.
+      expect(unique.size,key+" inconsistent pool across checkpoints").toBe(previous.count);
+      if(!previous.checkpoints.includes(collection.checkpoint))previous.checkpoints.push(collection.checkpoint);
+     }else rows.set(key,{
+      year:collection.year,phaseId,level:collection.difficulty,
+      count:unique.size,missing:Math.max(0,4-unique.size),
+      title:skill.title,checkpoints:[collection.checkpoint]
+     });
+    }
+   }
+  }
+  const report=[...rows.values()].sort((a,b)=>
+   b.missing-a.missing||a.year-b.year||
+   a.phaseId.localeCompare(b.phaseId,undefined,{numeric:true})||
+   ["Accessible","Developing","Challenge"].indexOf(a.level)-["Accessible","Developing","Challenge"].indexOf(b.level)
+  );
+  const gaps=report.filter(row=>row.missing>0);
+  const byYear=[7,8,9].map(year=>{
+   const subset=report.filter(row=>row.year===year);
+   return `Year ${year}: ${subset.length} phase/level groups, ${subset.filter(row=>row.missing>0).length} below four, ${subset.reduce((n,row)=>n+row.missing,0)} missing question slots`;
+  });
+  console.info("\nKS3 KEY SKILLS COVERAGE AUDIT (minimum 4 unique questions per phase and level)");
+  for(const summary of byYear)console.info(summary);
+  console.info(`TOTAL: ${report.length} phase/level groups, ${gaps.length} gaps, ${gaps.reduce((n,row)=>n+row.missing,0)} missing slots`);
+  for(const row of gaps)console.info(
+   `Y${row.year} | ${row.phaseId} | ${row.level} | ${row.count}/4 | need ${row.missing} | ${row.title} | ${row.checkpoints.join(", ")}`
+  );
+  expect(report.length).toBeGreaterThan(0);
+  expect(report.every(row=>row.count>=0&&row.count<=all.length)).toBe(true);
+ });
+});
