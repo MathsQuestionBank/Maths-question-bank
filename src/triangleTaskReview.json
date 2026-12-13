@@ -1,0 +1,786 @@
+[
+ {
+  "identity": {
+   "id": "9d4bffba-07fb-4fd2-9b7e-ab07f3e4d526",
+   "paperId": "3863988f-b810-4ebe-a00c-5177a3ab7845",
+   "sourceId": "EDX-F-JUNE2017-1F-Q25",
+   "series": "June 2017",
+   "examBoard": "Edexcel",
+   "paperCode": "1F",
+   "sourceTier": "Foundation",
+   "questionNumber": "Q25",
+   "marks": 5,
+   "skill": "Pythagoras"
+  },
+  "sourcePage": 35,
+  "description": "Find the diagonal of a rectangular frame, then work out the weight of all five metal pieces."
+ },
+ {
+  "identity": {
+   "id": "cf1fb95f-83b6-4519-a5e2-446b2d116bf7",
+   "paperId": "5a8a9083-aa44-48d4-8504-85398f11a277",
+   "sourceId": "EDX-H-JUNE2017-1H-Q05",
+   "series": "June 2017",
+   "examBoard": "Edexcel",
+   "paperCode": "1H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q05",
+   "marks": 5,
+   "skill": "Pythagoras"
+  },
+  "sourcePage": 34,
+  "description": "Find the diagonal of a rectangular frame, then work out the weight of all five metal pieces."
+ },
+ {
+  "identity": {
+   "id": "22ed5717-f578-4877-9bf7-7b6f8b03e8eb",
+   "paperId": "8d34d422-7597-49b7-af27-bcaa30071d35",
+   "sourceId": "EDX-H-JUNE2017-2H-Q21",
+   "series": "June 2017",
+   "examBoard": "Edexcel",
+   "paperCode": "2H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q21",
+   "marks": 4,
+   "skill": "Pythagoras"
+  },
+  "sourcePage": 4,
+  "description": "Use the positions of three touching circles to find the area of the rectangle around them."
+ },
+ {
+  "identity": {
+   "id": "1c3e8557-aa81-404b-a56b-7de0b506ce68",
+   "paperId": "6e62e060-30a4-41cb-834e-c8679bc8a05f",
+   "sourceId": "EDX-H-JUNE2018-2H-Q18",
+   "series": "June 2018",
+   "examBoard": "Edexcel",
+   "paperCode": "2H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q18",
+   "marks": 4,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 7,
+  "description": "Use two right-angled triangles to find the angle between a cuboid's space diagonal and its base."
+ },
+ {
+  "identity": {
+   "id": "17afaa66-8a7a-4e2d-b1f8-cdd197cd43b6",
+   "paperId": "87aa8dc1-e0d4-4c47-8ae0-6adc64758fd3",
+   "sourceId": "EDX-F-JUNE2018-3F-Q23A",
+   "series": "June 2018",
+   "examBoard": "Edexcel",
+   "paperCode": "3F",
+   "sourceTier": "Foundation",
+   "questionNumber": "Q23a",
+   "marks": 2,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 6,
+  "description": "Find an angle in a right-angled triangle given the adjacent side and hypotenuse."
+ },
+ {
+  "identity": {
+   "id": "9e44841d-f279-4d26-83f4-97ed94d32a35",
+   "paperId": "87aa8dc1-e0d4-4c47-8ae0-6adc64758fd3",
+   "sourceId": "EDX-F-JUNE2018-3F-Q23B",
+   "series": "June 2018",
+   "examBoard": "Edexcel",
+   "paperCode": "3F",
+   "sourceTier": "Foundation",
+   "questionNumber": "Q23b",
+   "marks": 1,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 6,
+  "description": "Explain how shortening the hypotenuse affects the cosine ratio when the adjacent side stays fixed."
+ },
+ {
+  "identity": {
+   "id": "52fba226-b16f-4a72-8b4a-35cf0ecff2c3",
+   "paperId": "33e1c3bd-87e0-4bc0-80f8-dd09b0b47b29",
+   "sourceId": "EDX-H-JUNE2018-3H-Q05A",
+   "series": "June 2018",
+   "examBoard": "Edexcel",
+   "paperCode": "3H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q05a",
+   "marks": 2,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 5,
+  "description": "Find an angle in a right-angled triangle given the adjacent side and hypotenuse."
+ },
+ {
+  "identity": {
+   "id": "42f19f6d-ef7f-47e8-84b7-f808050675ef",
+   "paperId": "33e1c3bd-87e0-4bc0-80f8-dd09b0b47b29",
+   "sourceId": "EDX-H-JUNE2018-3H-Q05B",
+   "series": "June 2018",
+   "examBoard": "Edexcel",
+   "paperCode": "3H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q05b",
+   "marks": 1,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 5,
+  "description": "Explain how shortening the hypotenuse affects the cosine ratio when the adjacent side stays fixed."
+ },
+ {
+  "identity": {
+   "id": "abbbc961-1a9e-4268-9ba5-aa02550e4973",
+   "paperId": "066918eb-8d82-4f3d-85c9-1d0907bb428b",
+   "sourceId": "EDX-F-JUNE2019-2F-Q24",
+   "series": "June 2019",
+   "examBoard": "Edexcel",
+   "paperCode": "2F",
+   "sourceTier": "Foundation",
+   "questionNumber": "Q24",
+   "marks": 2,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 12,
+  "description": "Find the side opposite a given angle using the hypotenuse."
+ },
+ {
+  "identity": {
+   "id": "e70d0848-7c38-4b83-8fd1-d5bcc67ce9c6",
+   "paperId": "625c4d47-7708-475d-8dca-22b21c39befc",
+   "sourceId": "EDX-H-JUNE2019-2H-Q05",
+   "series": "June 2019",
+   "examBoard": "Edexcel",
+   "paperCode": "2H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q05",
+   "marks": 2,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 11,
+  "description": "Find the side opposite a given angle using the hypotenuse."
+ },
+ {
+  "identity": {
+   "id": "e621544d-a0e8-437b-8f74-5ca8066e315d",
+   "paperId": "625c4d47-7708-475d-8dca-22b21c39befc",
+   "sourceId": "EDX-H-JUNE2019-2H-Q19",
+   "series": "June 2019",
+   "examBoard": "Edexcel",
+   "paperCode": "2H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q19",
+   "marks": 4,
+   "skill": "Pythagoras; Trigonometry"
+  },
+  "sourcePage": 10,
+  "description": "Use a ratio and a diagonal on the base to find the angle a sloping line makes with the prism's base."
+ },
+ {
+  "identity": {
+   "id": "885d1062-e26c-42d7-ad9e-23fcba9f65e6",
+   "paperId": "a04f7d53-b231-47eb-a579-bb64ba0b8424",
+   "sourceId": "EDX-H-JUNE2019-3H-Q08A",
+   "series": "June 2019",
+   "examBoard": "Edexcel",
+   "paperCode": "3H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q08a",
+   "marks": 1,
+   "skill": "Pythagoras"
+  },
+  "sourcePage": 8,
+  "description": "Spot the mistake in a worked Pythagoras calculation."
+ },
+ {
+  "identity": {
+   "id": "8f1c7b54-8d52-4a5c-8f7d-dd84de6c4240",
+   "paperId": "af15925a-93b5-4112-b52e-f5549c5746bb",
+   "sourceId": "EDX-F-JUNE2022-3F-Q22",
+   "series": "June 2022",
+   "examBoard": "Edexcel",
+   "paperCode": "3F",
+   "sourceTier": "Foundation",
+   "questionNumber": "Q22",
+   "marks": 2,
+   "skill": "Pythagoras"
+  },
+  "sourcePage": 13,
+  "description": "Find a shorter side of a right-angled triangle from the hypotenuse and the other side."
+ },
+ {
+  "identity": {
+   "id": "2e79a151-2a07-493c-9fce-f0e7f452bdc7",
+   "paperId": "1affac76-5ce5-4592-94e9-34a2977a1944",
+   "sourceId": "EDX-H-JUNE2023-1H-Q22",
+   "series": "June 2023",
+   "examBoard": "Edexcel",
+   "paperCode": "1H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q22",
+   "marks": 2,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 15,
+  "description": "Find the angle a cuboid's space diagonal makes with the base, given the height and diagonal length."
+ },
+ {
+  "identity": {
+   "id": "b50aeccf-14c4-41f4-8e0f-3ca9fd8bca89",
+   "paperId": "17b5d34d-ffdc-4182-a745-6d43240ee0d1",
+   "sourceId": "EDX-H-JUNE2023-2H-Q12",
+   "series": "June 2023",
+   "examBoard": "Edexcel",
+   "paperCode": "2H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q12",
+   "marks": 4,
+   "skill": "Pythagoras"
+  },
+  "sourcePage": 14,
+  "description": "Find the circumference of a circle that passes through the four corners of a rectangle."
+ },
+ {
+  "identity": {
+   "id": "59ce3cc8-d8d2-4a29-8d7c-e41870e28fa8",
+   "paperId": "8ec6dac8-2f3c-4478-9788-fa6e7e6ded89",
+   "sourceId": "EDX-H-JUNE2023-3H-Q10",
+   "series": "June 2023",
+   "examBoard": "Edexcel",
+   "paperCode": "3H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q10",
+   "marks": 3,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 13,
+  "description": "Find a segment of the base using two angles and a side in adjoining right-angled triangles."
+ },
+ {
+  "identity": {
+   "id": "1281704e-33af-4614-951c-41286fa84834",
+   "paperId": "e537033b-be2d-48a5-823a-a8b6bbfdc6fd",
+   "sourceId": "EDX-F-JUNE2024-2F-Q20",
+   "series": "June 2024",
+   "examBoard": "Edexcel",
+   "paperCode": "2F",
+   "sourceTier": "Foundation",
+   "questionNumber": "Q20",
+   "marks": 2,
+   "skill": "Pythagoras"
+  },
+  "sourcePage": 17,
+  "description": "Find a shorter side of a right-angled triangle from the hypotenuse and the other side."
+ },
+ {
+  "identity": {
+   "id": "8d6938d7-ea0d-4035-a82b-5e2e2c2165d5",
+   "paperId": "110a6a36-ecfd-4961-8706-8ec2a3bcfc81",
+   "sourceId": "EDX-H-JUNE2024-2H-Q01",
+   "series": "June 2024",
+   "examBoard": "Edexcel",
+   "paperCode": "2H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q01",
+   "marks": 2,
+   "skill": "Pythagoras"
+  },
+  "sourcePage": 16,
+  "description": "Find a shorter side of a right-angled triangle from the hypotenuse and the other side."
+ },
+ {
+  "identity": {
+   "id": "2e842bb7-b822-47e0-9b38-bc3c999cf732",
+   "paperId": "834d0a5a-3a48-4963-bb95-12852c32df0c",
+   "sourceId": "EDX-F-JUNE2025-2F-Q26",
+   "series": "June 2025",
+   "examBoard": "Edexcel",
+   "paperCode": "2F",
+   "sourceTier": "Foundation",
+   "questionNumber": "Q26",
+   "marks": 2,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 19,
+  "description": "Find an angle in a right-angled triangle given the two shorter sides."
+ },
+ {
+  "identity": {
+   "id": "c620a33e-e221-4bdd-9b79-f0ed043f026d",
+   "paperId": "cce5abb2-a799-4c71-8429-31aa87734ffb",
+   "sourceId": "EDX-F-JUNE2025-3F-Q29",
+   "series": "June 2025",
+   "examBoard": "Edexcel",
+   "paperCode": "3F",
+   "sourceTier": "Foundation",
+   "questionNumber": "Q29",
+   "marks": 5,
+   "skill": "Pythagoras"
+  },
+  "sourcePage": 18,
+  "description": "Use the area and given sides of a trapezium to work out its perimeter."
+ },
+ {
+  "identity": {
+   "id": "a6fd6886-7b00-4e45-ae4b-9639cf83ee4f",
+   "paperId": "996feafc-f899-428f-8ba7-f1112af3c955",
+   "sourceId": "EDX-F-NOVEMBER2017-2F-Q22",
+   "series": "November 2017",
+   "examBoard": "Edexcel",
+   "paperCode": "2F",
+   "sourceTier": "Foundation",
+   "questionNumber": "Q22",
+   "marks": 5,
+   "skill": "Pythagoras; Trigonometry"
+  },
+  "sourcePage": 20,
+  "description": "Work out an angle in a trapezium after finding a missing horizontal length."
+ },
+ {
+  "identity": {
+   "id": "ac2ed1b1-10ae-4bd9-a585-9d6005342ff8",
+   "paperId": "76e76f04-94f7-465b-aa30-983540c60e79",
+   "sourceId": "EDX-H-NOVEMBER2017-2H-Q07",
+   "series": "November 2017",
+   "examBoard": "Edexcel",
+   "paperCode": "2H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q07",
+   "marks": 5,
+   "skill": "Pythagoras; Trigonometry"
+  },
+  "sourcePage": 19,
+  "description": "Work out an angle in a trapezium after finding a missing horizontal length."
+ },
+ {
+  "identity": {
+   "id": "dd9bad29-366d-4355-9d74-861fbd8e6766",
+   "paperId": "924671c3-f843-456e-8bad-eb1c2fd0e7cd",
+   "sourceId": "EDX-H-NOVEMBER2018-1H-Q08B",
+   "series": "November 2018",
+   "examBoard": "Edexcel",
+   "paperCode": "1H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q08b",
+   "marks": 2,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 24,
+  "description": "Find the hypotenuse using the given exact value of cosine and the adjacent side."
+ },
+ {
+  "identity": {
+   "id": "33d6df54-92a4-4b4e-add8-f1732f8e6fbb",
+   "paperId": "7e45d9da-3e3a-47b8-a57c-8449f39b67f1",
+   "sourceId": "EDX-F-NOVEMBER2018-3F-Q25",
+   "series": "November 2018",
+   "examBoard": "Edexcel",
+   "paperCode": "3F",
+   "sourceTier": "Foundation",
+   "questionNumber": "Q25",
+   "marks": 4,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 23,
+  "description": "Use a ratio of angles to find an angle, then work out the hypotenuse."
+ },
+ {
+  "identity": {
+   "id": "46f7363f-f076-4527-bf78-091ae829c757",
+   "paperId": "91838bd7-4df0-4229-a730-401c2113d95a",
+   "sourceId": "EDX-H-NOVEMBER2018-3H-Q06",
+   "series": "November 2018",
+   "examBoard": "Edexcel",
+   "paperCode": "3H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q06",
+   "marks": 4,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 21,
+  "description": "Use a ratio of angles to find an angle, then work out the hypotenuse."
+ },
+ {
+  "identity": {
+   "id": "c25d19d6-ab75-4b48-a33e-95bd7252c003",
+   "paperId": "91838bd7-4df0-4229-a730-401c2113d95a",
+   "sourceId": "EDX-H-NOVEMBER2018-3H-Q12",
+   "series": "November 2018",
+   "examBoard": "Edexcel",
+   "paperCode": "3H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q12",
+   "marks": 4,
+   "skill": "Pythagoras; Trigonometry"
+  },
+  "sourcePage": 22,
+  "description": "Use the square base's diagonal and the pyramid's height to find an angle at a base corner."
+ },
+ {
+  "identity": {
+   "id": "720b2cd4-5919-4f26-8e2d-5a6681522c58",
+   "paperId": "97d39f66-c1a9-4b87-93f6-516732bfa999",
+   "sourceId": "EDX-H-NOVEMBER2019-2H-Q12",
+   "series": "November 2019",
+   "examBoard": "Edexcel",
+   "paperCode": "2H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q12",
+   "marks": 4,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 25,
+  "description": "Use two right-angled triangles and a midpoint to work out the requested angle."
+ },
+ {
+  "identity": {
+   "id": "a6f21cab-17c6-4e43-a592-189cc6e552a0",
+   "paperId": "9d7b194c-3aca-4516-9d15-df963fe0a66f",
+   "sourceId": "EDX-F-NOVEMBER2020-2F-Q25",
+   "series": "November 2020",
+   "examBoard": "Edexcel",
+   "paperCode": "2F",
+   "sourceTier": "Foundation",
+   "questionNumber": "Q25",
+   "marks": 2,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 36,
+  "description": "Find the side opposite a given angle using the hypotenuse."
+ },
+ {
+  "identity": {
+   "id": "4c48a24e-c10d-bc5c-9f8c-f019eecc196a",
+   "paperId": "7268eea0-00c7-ccca-a76f-bb0f9ad4cffd",
+   "sourceId": "2020_2H_Q05",
+   "series": "November 2020",
+   "examBoard": "Edexcel",
+   "paperCode": "2H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q05",
+   "marks": 2,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 44,
+  "description": "Find the side opposite a given angle using the hypotenuse."
+ },
+ {
+  "identity": {
+   "id": "aa10e24e-7921-b993-a6fb-ada531369a9f",
+   "paperId": "7268eea0-00c7-ccca-a76f-bb0f9ad4cffd",
+   "sourceId": "2020_2H_Q13",
+   "series": "November 2020",
+   "examBoard": "Edexcel",
+   "paperCode": "2H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q13",
+   "marks": 3,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 45,
+  "description": "Use the angles and a known side to find a missing side in a non-right-angled triangle."
+ },
+ {
+  "identity": {
+   "id": "d7931113-6b4a-ce88-b3a2-4fee014ef1c9",
+   "paperId": "7131f1b0-3459-331f-ddf5-fd1dcd46d0c4",
+   "sourceId": "2021_1H_Q18",
+   "series": "November 2021",
+   "examBoard": "Edexcel",
+   "paperCode": "1H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q18",
+   "marks": 5,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 43,
+  "description": "Use a 30° angle, the area and a ratio to find a parallel side of a trapezium."
+ },
+ {
+  "identity": {
+   "id": "0943ad64-9be2-4921-9d5b-2d43aa95395b",
+   "paperId": "edcd863b-d510-48bb-8f7a-764715394d40",
+   "sourceId": "EDX-F-NOVEMBER2021-2F-Q25",
+   "series": "November 2021",
+   "examBoard": "Edexcel",
+   "paperCode": "2F",
+   "sourceTier": "Foundation",
+   "questionNumber": "Q25",
+   "marks": 4,
+   "skill": "Pythagoras"
+  },
+  "sourcePage": 31,
+  "description": "Find the perimeter of a shaded shape made from two identical right-angled triangles."
+ },
+ {
+  "identity": {
+   "id": "f9434bbe-527d-447e-95c9-3d1734d971ff",
+   "paperId": "edcd863b-d510-48bb-8f7a-764715394d40",
+   "sourceId": "EDX-F-NOVEMBER2021-2F-Q26A",
+   "series": "November 2021",
+   "examBoard": "Edexcel",
+   "paperCode": "2F",
+   "sourceTier": "Foundation",
+   "questionNumber": "Q26a",
+   "marks": 2,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 32,
+  "description": "Find the side opposite a given angle using the adjacent side."
+ },
+ {
+  "identity": {
+   "id": "3bd7f1f2-236e-4f12-a50f-8b682696bbff",
+   "paperId": "edcd863b-d510-48bb-8f7a-764715394d40",
+   "sourceId": "EDX-F-NOVEMBER2021-2F-Q26B",
+   "series": "November 2021",
+   "examBoard": "Edexcel",
+   "paperCode": "2F",
+   "sourceTier": "Foundation",
+   "questionNumber": "Q26b",
+   "marks": 2,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 32,
+  "description": "Find an angle in a right-angled triangle given the adjacent side and hypotenuse."
+ },
+ {
+  "identity": {
+   "id": "b4e81696-d037-dc1e-5753-e30b8bf6b772",
+   "paperId": "c59ac8bd-afad-c3bc-3e68-5caba9a7d665",
+   "sourceId": "2021_2H_Q05",
+   "series": "November 2021",
+   "examBoard": "Edexcel",
+   "paperCode": "2H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q05",
+   "marks": 4,
+   "skill": "Pythagoras"
+  },
+  "sourcePage": 42,
+  "description": "Find the perimeter of a shaded shape made from two identical right-angled triangles."
+ },
+ {
+  "identity": {
+   "id": "7041a1d1-9502-5572-e582-05fc31a15ea6",
+   "paperId": "c59ac8bd-afad-c3bc-3e68-5caba9a7d665",
+   "sourceId": "2021_2H_Q06a",
+   "series": "November 2021",
+   "examBoard": "Edexcel",
+   "paperCode": "2H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q06a",
+   "marks": 2,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 40,
+  "description": "Find the side opposite a given angle using the adjacent side."
+ },
+ {
+  "identity": {
+   "id": "23e7498e-4acd-0fe1-d9ea-8ef1d3288011",
+   "paperId": "c59ac8bd-afad-c3bc-3e68-5caba9a7d665",
+   "sourceId": "2021_2H_Q06b",
+   "series": "November 2021",
+   "examBoard": "Edexcel",
+   "paperCode": "2H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q06b",
+   "marks": 2,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 40,
+  "description": "Find an angle in a right-angled triangle given the adjacent side and hypotenuse."
+ },
+ {
+  "identity": {
+   "id": "0e2ff9a3-c46b-4b5c-b22a-d3eeb1cf66f5",
+   "paperId": "a9e783b2-5353-4288-8bbe-feefbc4297e5",
+   "sourceId": "EDX-F-NOVEMBER2022-2F-Q22",
+   "series": "November 2022",
+   "examBoard": "Edexcel",
+   "paperCode": "2F",
+   "sourceTier": "Foundation",
+   "questionNumber": "Q22",
+   "marks": 2,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 33,
+  "description": "Find the side next to a given angle using the hypotenuse."
+ },
+ {
+  "identity": {
+   "id": "785ec67e-254a-5480-8823-a13dec2d9a21",
+   "paperId": "a43fb7de-4c4e-9d9a-d43d-eb92499a5638",
+   "sourceId": "2022_2H_Q05",
+   "series": "November 2022",
+   "examBoard": "Edexcel",
+   "paperCode": "2H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q05",
+   "marks": 2,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 37,
+  "description": "Find the side next to a given angle using the hypotenuse."
+ },
+ {
+  "identity": {
+   "id": "076a44ab-7ade-e4ed-c497-4aa08c5a9644",
+   "paperId": "a43fb7de-4c4e-9d9a-d43d-eb92499a5638",
+   "sourceId": "2022_2H_Q13",
+   "series": "November 2022",
+   "examBoard": "Edexcel",
+   "paperCode": "2H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q13",
+   "marks": 2,
+   "skill": "Pythagoras"
+  },
+  "sourcePage": 36,
+  "description": "Find the straight-line distance between two points from their coordinates."
+ },
+ {
+  "identity": {
+   "id": "8b35c7db-242c-2a5f-af87-723c84baa3b6",
+   "paperId": "a43fb7de-4c4e-9d9a-d43d-eb92499a5638",
+   "sourceId": "2022_2H_Q20",
+   "series": "November 2022",
+   "examBoard": "Edexcel",
+   "paperCode": "2H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q20",
+   "marks": 4,
+   "skill": "Pythagoras; Trigonometry"
+  },
+  "sourcePage": 38,
+  "description": "Work out an angle between two diagonals of a cuboid using its dimensions and a given angle."
+ },
+ {
+  "identity": {
+   "id": "fe16a092-4294-4c46-8fac-00900d310eb0",
+   "paperId": "d8bf5358-0647-4142-9465-b52c74294121",
+   "sourceId": "EDX-F-NOVEMBER2023-2F-Q29",
+   "series": "November 2023",
+   "examBoard": "Edexcel",
+   "paperCode": "2F",
+   "sourceTier": "Foundation",
+   "questionNumber": "Q29",
+   "marks": 2,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 27,
+  "description": "Find the side opposite a given angle using the adjacent side."
+ },
+ {
+  "identity": {
+   "id": "12256a8c-1365-41c3-a5cf-c8ad17102126",
+   "paperId": "b3f88801-74f6-4854-8934-322610ce4462",
+   "sourceId": "EDX-H-NOVEMBER2023-3H-Q24",
+   "series": "November 2023",
+   "examBoard": "Edexcel",
+   "paperCode": "3H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q24",
+   "marks": 4,
+   "skill": "Pythagoras; Trigonometry"
+  },
+  "sourcePage": 26,
+  "description": "Use a ratio and a horizontal distance to find the angle a sloping line makes with a prism's base."
+ },
+ {
+  "identity": {
+   "id": "565cea8d-4d56-4c82-b913-5f6666b300c1",
+   "paperId": "c5b21462-91e9-482c-8a72-710900d6a78a",
+   "sourceId": "EDX-H-NOVEMBER2024-2H-Q20",
+   "series": "November 2024",
+   "examBoard": "Edexcel",
+   "paperCode": "2H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q20",
+   "marks": 3,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 30,
+  "description": "Use the height and an angle of a pyramid, then a ratio, to find the side of its equilateral base."
+ },
+ {
+  "identity": {
+   "id": "7ff35d8a-2521-4a84-8f49-16474c0b1463",
+   "paperId": "918b51b7-a550-4ce5-89ea-38fed24efa87",
+   "sourceId": "EDX-F-NOVEMBER2024-3F-Q24",
+   "series": "November 2024",
+   "examBoard": "Edexcel",
+   "paperCode": "3F",
+   "sourceTier": "Foundation",
+   "questionNumber": "Q24",
+   "marks": 2,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 29,
+  "description": "Find the side opposite a given angle using the adjacent side."
+ },
+ {
+  "identity": {
+   "id": "30ede9ea-db7c-43ff-9fa7-92f1b86dcd0b",
+   "paperId": "61266758-1289-48fd-9b74-c7befbf44dd5",
+   "sourceId": "EDX-H-NOVEMBER2024-3H-Q08",
+   "series": "November 2024",
+   "examBoard": "Edexcel",
+   "paperCode": "3H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q08",
+   "marks": 2,
+   "skill": "Trigonometry"
+  },
+  "sourcePage": 28,
+  "description": "Find the side opposite a given angle using the adjacent side."
+ },
+ {
+  "identity": {
+   "id": "c56e3d74-3ff9-4d23-88b8-9e21727fc37b",
+   "paperId": "84a3633a-aa69-490f-ab7e-f726d427371f",
+   "sourceId": "EDX-H-JUNE2017-3H-Q08",
+   "series": "June 2017",
+   "examBoard": "Edexcel",
+   "paperCode": "3H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q08",
+   "marks": 4,
+   "skill": "Area of a circle; Pythagoras; Squares inscribed in circles"
+  },
+  "sourcePage": 1,
+  "description": "Find the side length of a square inscribed in a circle, given the circle's area."
+ },
+ {
+  "identity": {
+   "id": "97ac0ffc-b255-40db-9106-0da4808d44d4",
+   "paperId": "4b27ff09-d9e0-42a5-9e11-07ed40cba2cf",
+   "sourceId": "EDX-H-JUNE2022-3H-Q01",
+   "series": "June 2022",
+   "examBoard": "Edexcel",
+   "paperCode": "3H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q01",
+   "marks": 2,
+   "skill": "Understand, recall and use Pythagoras’ theorem in 2-D, then in 3-D problems"
+  },
+  "sourcePage": 2,
+  "description": "Find a shorter side of a right-angled triangle from the hypotenuse and the other side."
+ },
+ {
+  "identity": {
+   "id": "2ed27d81-07c2-4a41-8bcd-c282ccad5578",
+   "paperId": "70843577-0619-427a-9d2f-9ad22e326aa8",
+   "sourceId": "EDX-H-JUNE2025-3H-Q08",
+   "series": "June 2025",
+   "examBoard": "Edexcel",
+   "paperCode": "3H",
+   "sourceTier": "Higher",
+   "questionNumber": "Q08",
+   "marks": 5,
+   "skill": "Find a trapezium perimeter using area and Pythagoras"
+  },
+  "sourcePage": 3,
+  "description": "Use the area and given sides of a trapezium to work out its perimeter."
+ }
+]
