@@ -4,9 +4,9 @@ import {buildPilotReview} from "./qualificationPilotReviewState";
 
 export const PILOT_2025_ARCHIVE="64cb428d584f6bb9eccda220630e5874279c8a11045e2552a8f4304b01932e49";
 export const STATISTICS_2024_REVIEW_FINGERPRINT="096ca9179e87489af93eced4118a4071457e460febbafd7f5df23e1d6f076101";
-export type QualificationPublicationProfile="pilot-2025"|"statistics-2024-1h"|"statistics-2024-2h-review";
+export type QualificationPublicationProfile="pilot-2025"|"statistics-2024-1h"|"statistics-2024-2h-review"|"batch-review";
 export function assertQualificationPublicationEnabled(profile:QualificationPublicationProfile){
- if(profile==="statistics-2024-2h-review")throw Error("June 2024 Statistics 2H is review-only. Publication is not enabled.");
+ if(profile==="statistics-2024-2h-review"||profile==="batch-review")throw Error("This qualification batch is review-only. Publication is not enabled.");
 }
 
 export function qualificationPublicationProfile(manifest:PilotManifest):QualificationPublicationProfile{
@@ -18,7 +18,8 @@ export function qualificationPublicationProfile(manifest:PilotManifest):Qualific
  if(manifest.papers.length===1&&p.exam_board==="Edexcel"&&p.qualification==="GCSE Statistics"&&p.specification_code==="1ST0"
   &&p.series==="June 2024"&&p.paper_code==="2H"&&p.tier==="Higher"&&p.questions.length===11
   &&p.questions.reduce((n,q)=>n+q.parts.length,0)===37)return "statistics-2024-2h-review";
- throw Error("This owner publisher only supports the June 2025 pilot or June 2024 Edexcel Statistics Higher Paper 1.");
+ if(manifest.papers.every(p=>p.series===manifest.papers[0].series&&/^(June|November) 20[0-9]{2}$/.test(p.series)))return "batch-review";
+ throw Error("Unsupported qualification review batch.");
 }
 
 /** Fingerprint immutable reviewed content, not ZIP timestamps or an owner's approval.
@@ -36,6 +37,10 @@ export async function validateQualificationForReview(file:File){
  if(profile==="pilot-2025")return {...result,profile};
  if(profile==="statistics-2024-2h-review"){
   if(result.assets.size!==22||result.marks!==80)throw Error("The June 2024 Statistics 2H review archive needs 11 groups, 37 parts, 80 marks and 22 images.");
+  return {...result,profile};
+ }
+ if(profile==="batch-review"){
+  pilotPublicationPlan(result.manifest);
   return {...result,profile};
  }
  if(result.assets.size!==20||await statisticsReviewFingerprint(result.manifest)!==STATISTICS_2024_REVIEW_FINGERPRINT)
