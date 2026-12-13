@@ -23,6 +23,7 @@ test("combines actual June 2024 Statistics and both Further papers, skipping liv
  expect(checked.manifest.papers.every(p=>p.questions.every(q=>q.approved===false))).toBe(true);
  for(const [path,bytes] of checked.assets)expect(bytes).toEqual(stats.assets.get(path)??further.assets.get(path)??further2.assets.get(path));
  const approval=qualificationReviewApproval(pilotPublicationPlan(checked.manifest));
- expect(approval.exceptions.map(e=>e.paper+" Q"+e.question)).toEqual(["GCSE Statistics June 2024 2H Q8","Level 2 Further Mathematics June 2024 1 Q16","Level 2 Further Mathematics June 2024 1 Q20","Level 2 Further Mathematics June 2024 2 Q12"]);
+ expect(checked.manifest.papers[0].questions.find(q=>q.number===8)?.parts[0]).toMatchObject({topic:"Data collection and presentation",skill:"Evaluate plans for data collection and presentation",requires_topic_review:false});
+ expect(approval.exceptions.map(e=>e.paper+" Q"+e.question)).toEqual(["Level 2 Further Mathematics June 2024 1 Q16","Level 2 Further Mathematics June 2024 1 Q20","Level 2 Further Mathematics June 2024 2 Q12"]);
  if(process.env.QUALIFICATION_2024_MIXED_REVIEW_OUTPUT)writeFileSync(process.env.QUALIFICATION_2024_MIXED_REVIEW_OUTPUT,new Uint8Array(await result.file.arrayBuffer()));
 },120_000);

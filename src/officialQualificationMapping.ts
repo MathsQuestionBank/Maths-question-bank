@@ -45,6 +45,13 @@ export function parseOfficialMapping(cells:string[][],format:OfficialFormat){
   skills="Advantages of face-to-face interviews";
   correction="Pearson June 2024 1ST0/1H Q5(e): the question paper and mark scheme assess interviews, not simple random sampling.";
  }
+ const q8TeacherDecision=stats&&series==="June 2024"&&paper==="2H"&&question==="8";
+ const q8ExpectedSource=sourceTopic==="Probability"&&sourceSubtopic==="Probability"&&sourceSkill==="Characteristics of a normal distribution";
+ if(q8TeacherDecision&&q8ExpectedSource){
+  topic="Data collection and presentation";
+  skills="Evaluate plans for data collection and presentation";
+  correction="Owner decision for Pearson June 2024 1ST0/2H Q8: use data collection and presentation as the primary classification. The source workbook labels probability and normal distribution; retain those source labels for provenance.";
+ }
  if(stats&&topic.toLowerCase()==="measures of dispresion")topic="Measures of dispersion";
  const spec=stats?cell(r,5):categories.map(c=>c+": "+furtherSpecRef(cell(r,5+["Number","Algebra","Calculus","Geometry"].indexOf(c)))).join("; ");
  const gradePercent=Object.fromEntries(Array.from({length:9},(_,j)=>{const g=j+1;return [g,g<(stats?3:4)?null:pct(cell(r,stats?19+2*(9-g):21+9-g),stats?100:1)]}));
@@ -53,8 +60,7 @@ export function parseOfficialMapping(cells:string[][],format:OfficialFormat){
  const meanPct=pct(cell(r,stats?15:13));
  const badStatsAllocation=stats&&(Object.values(assessmentObjectiveMarks).some(n=>!Number.isInteger(n)||n<0)||Object.values(assessmentObjectiveMarks).reduce((a,b)=>a+b,0)!==marks);
  const unexpectedInterviewLabel=interviewQuestion&&!correction&&!(topic==="Collecting data"&&skills==="Advantages of face-to-face interviews");
- const broadInvestigation=stats&&series==="June 2024"&&paper==="2H"&&question==="8"&&sourceSubtopic==="Probability"&&sourceSkill==="Characteristics of a normal distribution";
- const review=!topic||!skills||!ao?"Review missing classification":badStatsAllocation?"Review assessment-objective allocation":unexpectedInterviewLabel?"Review unexpected source classification for June 2024 1H Q5(e)":broadInvestigation?"Confirm primary topic and skill: the six-mark Q8 assesses data collection and presentation as well as normality":!stats&&categories.length>1?"Review primary topic (multiple AQA strands)":"";
+ const review=!topic||!skills||!ao?"Review missing classification":badStatsAllocation?"Review assessment-objective allocation":unexpectedInterviewLabel?"Review unexpected source classification for June 2024 1H Q5(e)":q8TeacherDecision&&!correction?"Review changed source classification for June 2024 2H Q8":!stats&&categories.length>1?"Review primary topic (multiple AQA strands)":"";
  if(review)issues.push(id+": "+review);
  rows.push({id,board,qualification,tier,series,paper,question,topic:topic||"Unmapped",strands:stats?sourceTopic:categories.join("; "),skills,review,excelRow:i+1,marks,ao,spec,gradePercent,meanPct,ungradedPct:pct(cell(r,stats?33:27),stats?100:1),calculator:stats||paper==="2",sourceTopic,sourceSkill,sourceSubtopic,assessmentObjectiveMarks,correction});
  const key=series+" "+paper;totals.set(key,(totals.get(key)||0)+marks);
