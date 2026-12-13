@@ -2,6 +2,7 @@ import {useState} from "react";
 import {readMappingWorkbook} from "./mappingWorkbook";
 import {parseOfficialMapping,type OfficialFormat} from "./officialQualificationMapping";
 import {enrichStatisticsIntake} from "./statisticsIntakeMapping";
+import {selectUnpublishedQualificationPapers,type QualificationPaperIdentity} from "./qualificationBatchIntake";
 import {supabase} from "./supabase";
 
 export type MappingRow={id:string;board:string;tier:string;series:string;paper:string;question:string;topic:string;strands:string;skills:string;review:string;correction?:string;excelRow:number;marks:number;ao:string;spec:string;/** Average % available marks by final student GCSE grade; source column wording is retained when parsing. */ gradePercent:Record<number,number|null>};
@@ -58,12 +59,18 @@ export default function EnhancedMappingImporter(){
   if(!file||!intakeZip||format!=="statistics")return;
   setBusy(true);setStatus("");
   try{
-   const result=await enrichStatisticsIntake(intakeZip,file);
+   const {data:{user},error:authError}=await supabase.auth.getUser();
+   const {data:owner,error:ownerError}=await supabase.rpc("is_approved_owner");
+   if(authError||!user||ownerError||owner!==true)throw Error("An approved owner session is required.");
+   const {data:published,error:catalogueError}=await supabase.from("exam_papers").select("exam_board,qualification,series,paper_code,tier").eq("qualification","GCSE Statistics");
+   if(catalogueError||!published)throw Error("Published paper catalogue unavailable; no archive was prepared.");
+   const selected=await selectUnpublishedQualificationPapers(intakeZip,published as QualificationPaperIdentity[]);
+   const result=await enrichStatisticsIntake(selected.file,file);
    const url=URL.createObjectURL(result.file);
    const link=document.createElement("a");link.href=url;link.download=result.file.name;
    document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
    const summary=`${result.groups} questions, ${result.parts} parts, ${result.marks} marks and ${result.images} images. ${result.corrections.length} documented correction${result.corrections.length===1?"":"s"}.`;
-   setStatus(`Unapproved archive downloaded. ${summary} ${result.issues.length?`Review required: ${result.issues.slice(0,5).join("; ")}`:"No mapping exceptions found."} Nothing was uploaded.`);
+   setStatus(`Unapproved archive downloaded. ${selected.skippedPaperKeys.length} already-published paper${selected.skippedPaperKeys.length===1?"":"s"} skipped unchanged; ${selected.reviewPaperKeys.length} new paper${selected.reviewPaperKeys.length===1?"":"s"} enters review. ${summary} ${result.issues.length?`Review required: ${result.issues.slice(0,5).join("; ")}`:"No mapping exceptions found."} Nothing was uploaded.`);
   }catch(e){setStatus(e instanceof Error?e.message:"Could not prepare the Statistics archive.");}
   finally{setBusy(false)}
  };
@@ -80,7 +87,7 @@ export default function EnhancedMappingImporter(){
  {format==="statistics"&&<div style={{marginTop:12}}>
  <label>Unapproved Statistics intake ZIP<input aria-label="Unapproved Statistics intake ZIP" type="file" accept=".zip" disabled={busy} onChange={e=>{setIntakeZip(e.target.files?.[0]||null);setStatus("");}}/></label>
  <button className="secondary" disabled={busy||!file||!intakeZip} onClick={()=>void mapArchive()}>Download mapped Statistics archive</button>
- <p className="hint">Matches an existing question-image ZIP to the workbook on this device. The new ZIP stays unapproved and is not uploaded or published.</p>
+ <p className="hint">Checks the published catalogue, skips already-live papers in one mixed archive, and maps only new papers on this device. The downloaded ZIP stays unapproved and is not uploaded or published.</p>
  </div>}
  {audit&&<div style={{marginTop:12}}>
  <p role="status"><strong>{audit.rows.length}</strong> entries · <strong>{audit.duplicates.length}</strong> duplicate IDs · <strong>{audit.reviewCount}</strong> flagged for review · <strong>{audit.issues.length}</strong> incomplete entries</p>
