@@ -35,7 +35,7 @@ test("the triangle task line explains the task without replacing the original sk
  const token=part({alg:"HS256",typ:"JWT"})+"."+part({sub:id,aud:"authenticated",exp:4102444800})+".fixture";
  const paper={id:identity.paperId,exam_board:identity.examBoard,series:identity.series,paper_code:identity.paperCode,tier:identity.sourceTier,qualification:"GCSE Mathematics"};
  const question={id:identity.id,paper_id:identity.paperId,exam_papers:paper,skill:identity.skill,question_number:identity.questionNumber,topic:"Geometry",assessment_objective:"AO1",marks:identity.marks,metadata:{id:identity.sourceId}};
- const unreviewed={...question,id:"other-triangle-question",question_number:"Q27",metadata:{id:"OTHER-TRIANGLE"}};
+ const unreviewed={...question,id:"other-triangle-question",question_number:"Q27",metadata:{id:"EDX-F-JUNE2025-2F-Q27"}};
  await page.addInitScript(({user,token})=>localStorage.setItem("sb-ljisttslifnyrbuybfud-auth-token",JSON.stringify({user,access_token:token,refresh_token:"fixture",expires_at:4102444800,expires_in:99999999,token_type:"bearer"})),{user,token});
  await page.route("https://ljisttslifnyrbuybfud.supabase.co/**",route=>{
   const url=new URL(route.request().url());
