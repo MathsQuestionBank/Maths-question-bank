@@ -72,26 +72,28 @@ test("teacher uploads a practice paper, colleague downloads, uploader can unshar
  await fixture(page,alice);
  await page.goto("/account");
  await page.getByRole("button",{name:/^Department Resources/}).click();
- await page.getByText("Share a resource",{exact:true}).click();
- const share=page.locator("form");
- await share.getByLabel("Title",{exact:true}).fill("June 2027 Higher 1H");
- await share.getByLabel("Resource type").selectOption("Predicted paper");
- await share.getByLabel("Course or stage").selectOption("GCSE Maths");
- await share.getByLabel("File (PDF, DOCX or PPTX, up to 20 MB)").setInputFiles({name:"practice.pdf",mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.4\nSynthetic test\n")});
- await share.getByRole("checkbox").check();
- await share.getByRole("button",{name:"Share with department"}).click();
- await expect(page.getByText("Resource shared with the department.")).toBeVisible();
+ await page.getByLabel("Choose files to upload",{exact:true}).setInputFiles({name:"June 2027 Higher 1H.pdf",mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.4\nSynthetic test\n")});
+ await page.getByRole("button",{name:"Upload 1 file",exact:true}).click();
+ await expect(page.getByText("1 of 1 files shared with the department.")).toBeVisible();
  const colleague=await browser.newPage();
  try{
   await fixture(colleague,ben);
   await colleague.goto("/account/resources");
-  await expect(colleague.getByRole("heading",{name:"June 2027 Higher 1H"})).toBeVisible();
-  await expect(colleague.getByRole("button",{name:"Remove June 2027 Higher 1H"})).toHaveCount(0);
+  await expect(colleague.getByRole("button",{name:"June 2027 Higher 1H (PDF)",exact:true})).toBeVisible();
+  await colleague.getByRole("button",{name:"June 2027 Higher 1H (PDF)",exact:true}).hover();
+  await colleague.getByRole("button",{name:"Options for June 2027 Higher 1H"}).click();
+  await expect(colleague.getByRole("button",{name:"Delete…",exact:true})).toHaveCount(0);
+  await expect(colleague.getByRole("button",{name:"Move to folder…",exact:true})).toHaveCount(0);
   const download=colleague.waitForEvent("download");
-  await colleague.getByRole("button",{name:"Download June 2027 Higher 1H"}).click();
+  await colleague.getByRole("button",{name:"Download",exact:true}).click();
   expect((await download).suggestedFilename()).toBe("June 2027 Higher 1H.pdf");
-  await page.getByRole("button",{name:"Remove June 2027 Higher 1H"}).click();
-  await page.getByRole("button",{name:"Confirm removal"}).click();
+  const file=page.getByRole("button",{name:"June 2027 Higher 1H (PDF)",exact:true});
+  await file.focus();await file.press("Shift+F10");
+  await page.getByRole("button",{name:"Delete…",exact:true}).click();
+  await page.getByRole("button",{name:"Keep file"}).click();
+  await expect(file).toBeVisible();
+  await file.press("Shift+F10");await page.getByRole("button",{name:"Delete…",exact:true}).click();
+  await page.getByRole("button",{name:"Confirm deletion"}).click();
   await expect(page.getByText("Resource removed from the department library.")).toBeVisible();
   await colleague.reload();
   await expect(colleague.getByText(/Nothing shared yet/)).toBeVisible();
@@ -119,6 +121,26 @@ test("teacher sees paper and frequency counts and can follow the quick-start gui
  await page.getByRole("button",{name:"Open Assessment Builder",exact:true}).click();
  await expect(page).toHaveURL(/\/assessmentbuilder$/);
 });
+test("quick-start guide keeps the demo shortcuts and links usable",async({page})=>{
+ await fixtureAs(page);
+ await page.goto("/account/guide");
+ await expect(page.getByRole("heading",{name:"Try these searches"})).toBeVisible();
+ for(const example of ["higher grade 9 problem solving","most frequent non-calc questions","higher grade 7 reasoning"]){
+  await expect(page.getByText(example,{exact:true})).toBeVisible();
+ }
+ await page.getByText("Use QLA and estimated grades to plan reteaching",{exact:true}).click();
+ await expect(page.getByText(/Include class QLA template/)).toBeVisible();
+ await expect(page.getByText(/thresholds are missing or tied/)).toBeVisible();
+ await page.getByText("Make a KS3 worksheet",{exact:true}).click();
+ await expect(page.getByText(/switch to Key Skills/)).toBeVisible();
+ await page.getByText("Share or find a department file",{exact:true}).click();
+ await expect(page.getByText(/Predicted 2027 rough guesses/)).toBeVisible();
+ await page.getByText("Use the Further Maths and Statistics banks",{exact:true}).click();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.getByRole("button",{name:"Open GCSE Statistics",exact:true}).click();
+ await expect(page).toHaveURL(/\/statistics$/);
+});
+
 async function fixtureAs(page:Page){await makeFixture()(page,alice);}
 
 test("direct links to the teacher hub do not bypass account approval",async({page})=>{
@@ -139,10 +161,7 @@ test("teachers can open the shared folder from saved worksheets or assessments a
   await page.goto(entry);
   const folder=page.getByRole("button",{name:/^Department Resources Shared with the department$/});
   await expect(folder).toBeVisible();
-  if(title==="KS4 Assessments"){
-   const personalFolders=page.getByLabel("Filter account assessments by folder");
-   await expect(personalFolders.getByRole("option",{name:"Department Resources",exact:true})).toHaveCount(0);
-  }
+  await expect(page.getByRole("region",{name:"Personal folder contents"})).toBeVisible();
   await folder.click();
   await expect(page).toHaveURL(new RegExp(parent+"/department$"));
   await page.reload();
@@ -155,57 +174,90 @@ test("teachers can open the shared folder from saved worksheets or assessments a
  }
 });
 
-test("private move on KS4 persists; sharing a saved assessment opens review without posting",async({page,isMobile})=>{
+test("private KS4 tiles support drag or menu moves; sharing still requires an exported copy",async({page,isMobile})=>{
  await fixtureAs(page);
  let posts=0;
  page.on("request",r=>{if(r.method()==="POST"&&r.url().includes("/department_resources"))posts++});
  await page.goto("/ks4assessments");
  const title="Year 11 calculator revision";
- const folder=page.getByRole("button",{name:/^Year 11 0 items/});
- const picker=page.getByLabel("Folder for account assessment "+title);
- await expect(picker).toHaveValue("Unfiled");
- if(isMobile)await picker.selectOption("Year 11");
- else await page.getByTitle("Drag "+title+" to a folder").dragTo(folder);
- await expect(page.getByRole("button",{name:/^Year 11 1 item/})).toBeVisible();
- await expect(picker).toHaveCount(0);
+ const entry=page.getByRole("button",{name:title,exact:true});
+ const folder=page.getByRole("button",{name:"Year 11 (0 items)",exact:true});
+ await expect(entry).toBeVisible();
+ await expect(page.getByRole("button",{name:"Move to folder…",exact:true})).toHaveCount(0);
+ if(isMobile){
+  await page.getByRole("button",{name:"Options for "+title,exact:true}).tap();
+  await page.getByRole("button",{name:"Move to folder…",exact:true}).click();
+  const move=page.getByRole("dialog",{name:"Move to folder"});
+  await expect(move.getByLabel("Destination").getByRole("option",{name:"Department Resources"})).toHaveCount(0);
+  await move.getByLabel("Destination").selectOption("Year 11");
+  await move.getByRole("button",{name:"Move file"}).click();
+ }else await entry.dragTo(folder);
+ const moved=page.getByRole("button",{name:"Year 11 (1 item)",exact:true});
+ await expect(moved).toBeVisible();
+ await expect(entry).toHaveCount(0);
  await page.reload();
- await page.getByRole("button",{name:/^Year 11 1 item/}).click();
- await expect(picker).toHaveValue("Year 11");
- if(isMobile)await page.getByRole("button",{name:"Share a copy"}).click();
- else await page.getByTitle("Drag "+title+" to a folder").dragTo(page.getByRole("button",{name:/^Department Resources/}));
- await expect(page.getByLabel("Title",{exact:true})).toHaveValue(title);
- await expect(page.locator("form").getByLabel("Resource type")).toHaveValue("Assessment");
- await expect(page.getByText(/Your original stays private/)).toBeVisible();
+ await moved.click();
+ await expect(entry).toBeVisible();
+ if(isMobile){
+  await page.getByRole("button",{name:"Options for "+title,exact:true}).tap();
+  await page.getByRole("button",{name:"Share a copy…",exact:true}).click();
+ }else await entry.dragTo(page.getByRole("button",{name:"Department Resources Shared with the department",exact:true}));
+ await expect(page.getByText(/Your original stays private/)).toContainText(title);
+ await expect(page.getByRole("form")).toHaveCount(0);
  await expect(page.getByText(/Nothing shared yet/)).toBeVisible();
  expect(posts).toBe(0);
  await page.getByRole("button",{name:"← KS4 Assessments"}).click();
- await expect(picker).toHaveValue("Year 11");
+ await expect(entry).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
 test("KS3 folder creation, moving, renaming and unfiling survive refresh",async({page,isMobile})=>{
  await fixtureAs(page);
  await page.goto("/ks3worksheets");
- await page.getByLabel("New KS3 folder name").fill("Scale and ratio");
- await page.getByLabel("New KS3 folder name").press("Enter");
- const folder=page.getByRole("button",{name:/^Scale and ratio 0 items/});
- await expect(folder).toHaveAttribute("aria-pressed","true");
- await page.getByRole("button",{name:/^Unfiled /}).click();
- const title="Year 8 scale practice";
- const picker=page.getByLabel("Folder for worksheet "+title);
- if(isMobile)await picker.selectOption({label:"Scale and ratio"});
- else await page.getByTitle("Drag "+title+" to a folder").dragTo(folder);
- await expect(page.getByRole("button",{name:/^Scale and ratio 1 item/})).toBeVisible();
+ if(isMobile)await page.getByRole("button",{name:"Personal folder options"}).tap();
+ else await page.getByRole("region",{name:"Personal folder contents"}).click({button:"right",position:{x:8,y:160}});
+ await page.getByRole("button",{name:"New folder…",exact:true}).click();
+ const create=page.getByRole("dialog",{name:"New folder"});
+ await create.getByLabel("Folder name").fill("Scale and ratio");
+ await create.getByRole("button",{name:"Create folder",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Scale and ratio",exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"← Personal resources",exact:true}).click();
+ const title="Year 8 scale practice",file=page.getByRole("button",{name:title,exact:true});
+ const folder=page.getByRole("button",{name:"Scale and ratio (0 items)",exact:true});
+ if(isMobile){
+  await page.getByRole("button",{name:"Options for "+title,exact:true}).tap();
+  await page.getByRole("button",{name:"Move to folder…",exact:true}).click();
+  const move=page.getByRole("dialog",{name:"Move to folder"});
+  await move.getByLabel("Destination").selectOption({label:"Scale and ratio"});
+  await move.getByRole("button",{name:"Move file"}).click();
+ }else await file.dragTo(folder);
+ const populated=page.getByRole("button",{name:"Scale and ratio (1 item)",exact:true});
+ await expect(populated).toBeVisible();
  await page.reload();
- await page.getByRole("button",{name:/^Scale and ratio 1 item/}).click();
- await expect(picker).toHaveValue("new-private-folder");
+ await populated.click();
+ await expect(file).toBeVisible();
+ await page.getByRole("button",{name:"Personal folder options"}).click();
  page.once("dialog",dialog=>dialog.accept("Scale revision"));
- await page.getByRole("button",{name:"Rename folder"}).click();
- await expect(page.getByRole("button",{name:/^Scale revision 1 item/})).toBeVisible();
+ await page.getByRole("button",{name:"Rename folder…",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Scale revision",exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Personal folder options"}).click();
  page.once("dialog",dialog=>dialog.accept());
- await page.getByRole("button",{name:"Delete folder"}).click();
- await expect(picker).toHaveValue("Unfiled");
+ await page.getByRole("button",{name:"Delete folder…",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Personal resources",exact:true})).toBeVisible();
+ await expect(file).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test("personal assessment tiles open with a double-click or tap, not an initial desktop selection",async({page,isMobile})=>{
+ await fixtureAs(page);
+ await page.goto("/ks4assessments");
+ const entry=page.getByRole("button",{name:"Year 11 calculator revision",exact:true});
+ if(isMobile)await entry.tap();
+ else{
+  await entry.click();await expect(page).toHaveURL(/ks4assessments$/);
+  await entry.dblclick();
+ }
+ await expect(page).toHaveURL(/assessmentbuilder$/);
 });
 
 test("dropping a desktop file prefills the review; permission and Share are still required",async({page})=>{
@@ -221,14 +273,10 @@ test("dropping a desktop file prefills the review; permission and Share are stil
  const folder=page.getByRole("button",{name:/^Department Resources/});
  await folder.dispatchEvent("dragover",{dataTransfer:transfer});
  await folder.dispatchEvent("drop",{dataTransfer:transfer});
- await expect(page.getByLabel("Title",{exact:true})).toHaveValue("Algebra starter");
- await expect(page.getByText("Selected: Algebra starter.pdf")).toBeVisible();
- await page.locator("form").getByLabel("Resource type").selectOption("Worksheet");
- await page.locator("form").getByLabel("Course or stage").selectOption("GCSE Maths");
- await page.getByRole("button",{name:"Share with department"}).click();
+ await expect(page.getByRole("dialog",{name:"Upload to Department Resources"})).toBeVisible();
+ await expect(page.getByText("Algebra starter.pdf",{exact:true})).toBeVisible();
  expect(posts).toBe(0);
- await page.getByRole("checkbox").check();
- await page.getByRole("button",{name:"Share with department"}).click();
- await expect(page.getByRole("heading",{name:"Algebra starter"})).toBeVisible();
+ await page.getByRole("button",{name:"Upload 1 file",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Algebra starter (PDF)",exact:true})).toBeVisible();
  expect(posts).toBe(1);
 });

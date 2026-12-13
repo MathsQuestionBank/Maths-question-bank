@@ -1,0 +1,6 @@
+.personal-resource-explorer .resource-tile{user-select:none}
+.personal-resource-explorer .personal-file-open[draggable=true]{cursor:grab}
+.personal-resource-explorer .personal-file-open[draggable=true]:active{cursor:grabbing}
+.personal-resource-explorer .personal-shared-tile small{font-size:.7rem;line-height:1;color:#72415d}
+.personal-resource-explorer .personal-document-icon{color:#335c82}
+.personal-resource-status p{margin:.2rem 0}

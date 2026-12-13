@@ -53,3 +53,21 @@ describe("Year 8 8.4 Cartesian plane content and diagrams",()=>{
   expect(answer("Find missing endpoint")).toContain("B(7,−6)");
  });
 });
+describe("Cartesian axis titles",()=>{
+ it("places the x label beside the positive horizontal axis on the reported Year 8 grid",()=>{
+  const visual=visualForQuestion("ks3-phase-8-4-1-4");
+  if(visual?.type!=="cartesian")throw Error("Expected the reported coordinate grid");
+  const markup=renderToStaticMarkup(<KS3QuestionVisual visual={visual}/>);
+  expect(markup).toMatch(/<line x1="48" y1="212" x2="468" y2="212"[^>]*opacity="1"/);
+  expect(markup).toMatch(/<text x="481" y="217"[^>]*>x<\/text>/);
+  expect(markup).toMatch(/<text x="255" y="15"[^>]*>y<\/text>/);
+  expect(markup).not.toMatch(/<text x="258" y="439"[^>]*>x<\/text>/);
+ });
+ it("preserves the centred contextual axis title on real-life graphs",()=>{
+  const visual=visualForQuestion("ks3-phase-9-1-5-2");
+  if(visual?.type!=="cartesian")throw Error("Expected a real-life coordinate grid");
+  const markup=renderToStaticMarkup(<KS3QuestionVisual visual={visual}/>);
+  expect(markup).toMatch(/<text x="258" y="439"[^>]*>Extra data \(GB\)<\/text>/);
+  expect(markup).toMatch(/<text[^>]*rotate\(-90 16 212\)[^>]*>Monthly cost \(£\)<\/text>/);
+ });
+});

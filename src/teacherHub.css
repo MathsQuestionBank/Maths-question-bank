@@ -25,29 +25,3 @@
 .teacher-hub-scroll{overflow-x:auto;margin:.6rem 0;max-width:100%}
 .teacher-hub-table{min-width:0}
 @media(max-width:540px){.teacher-hub-header,.teacher-hub-panel,.teacher-hub-details{padding:.9rem}.teacher-hub-list li{align-items:flex-start}.teacher-hub-table.insights-table{display:table}.teacher-hub-table.insights-table :is(thead,tbody){display:revert}.teacher-hub-table.insights-table tr{display:table-row}.teacher-hub-table.insights-table :is(td,th){display:table-cell;padding:.5rem}.teacher-hub-table.insights-table thead{position:static;clip:auto;width:auto;height:auto;overflow:visible}}
-
-.department-folder{width:100%;display:flex;align-items:center;gap:.8rem;text-align:left;border:1px solid #dedce3;border-radius:.65rem;background:#f8f4fa;color:inherit;padding:.8rem 1rem;margin:0 0 .8rem;cursor:pointer}
-.department-folder:hover{border-color:#8c5779;background:#f2e9f2}
-.department-folder svg{flex:none;color:#8c5779}
-.department-folder strong,.department-folder small{display:block}
-.department-folder small{margin-top:.1rem}
-.department-folder-arrow{margin-left:auto;font-size:.9rem;text-align:right}
-@media(max-width:420px){.department-folder{padding:.65rem;gap:.5rem}.department-folder-arrow{display:none}}
-
-.personal-folder-section{margin:1rem 0 1.25rem}
-.personal-folder-section h2{font-size:1.15rem;margin:0 0 .25rem}
-.personal-folder-section .hint{margin:.25rem 0 .7rem}
-.personal-folder-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:.55rem}
-.personal-folder-grid .department-folder{height:100%;margin:0}
-.personal-folder-grid strong{overflow-wrap:anywhere}
-.personal-folder{background:#f5f8fb;border-color:#d7e3ec}
-.personal-folder svg{color:#466984}
-.personal-folder:hover,.personal-folder[aria-pressed=true]{background:#e9f2f9;border-color:#7392ad}
-.department-folder.folder-drop-active,.resource-file-drop.folder-drop-active{background:#e5f1fc;border-color:#285e91;outline:2px dashed #285e91;outline-offset:-3px}
-.resource-file-drop{padding:.65rem;border:1px dashed #839ab1;border-radius:.45rem;min-width:0}
-.resource-file-drop .hint{overflow-wrap:anywhere}
-.resource-drag-handle{display:inline-grid;place-items:center;align-self:start;flex:none;width:28px;height:30px;color:#4b6279;cursor:grab;user-select:none}
-.resource-drag-handle:active{cursor:grabbing}
-.folder-resource-summary{display:flex;align-items:flex-start;gap:.35rem;min-width:0}
-.folder-resource-summary strong{overflow-wrap:anywhere}
-@media(pointer:coarse){.resource-drag-handle{display:none}}

@@ -63,6 +63,11 @@ export default function AuthGate({children}:{children:ReactNode}){
    if(!user){setStatus("signed-out");return;}
    const {data,error}=await supabase.from("profiles").select("role,approved").eq("user_id",user.id).maybeSingle();
    if(!active||setup)return;
+   if(!error&&data?.role==="member"&&!data.approved&&user.email_confirmed_at){
+    const claim=await supabase.rpc("claim_teacher_preapproval");
+    if(!active||setup)return;
+    if(!claim.error&&claim.data===true){setStatus("teacher");return;}
+   }
    setStatus(!error&&data?.approved===true?(data.role==="owner"?"owner":data.role==="member"?"teacher":"pending"):"pending");
    }finally{
     inFlight=false;
@@ -95,7 +100,7 @@ export default function AuthGate({children}:{children:ReactNode}){
    } else if(register){
     const {error}=await supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:window.location.origin}});
     if(error)throw error;
-    setMessage("Please check your email for a verification link. After confirming, your teacher account will await approval for the departmental pilot.");
+    setMessage("Please check your email for a verification link. If the owner has already approved this address, you can access the bank after verifying it. Otherwise, the owner will need to approve your account.");
     setRegister(false);setPassword("");setConfirmPassword("");
    } else {
     const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});
@@ -132,7 +137,7 @@ export default function AuthGate({children}:{children:ReactNode}){
   <section className="auth-card auth-signin-card" aria-label={recover?"Password recovery":register?"Teacher registration":"Staff sign in"}>
    <span className="auth-kicker">{recover?"ACCOUNT SECURITY":register?"REQUEST ACCESS":"STAFF ACCESS"}</span>
    <h2>{recover?"Reset your password":register?"Create your account":"Welcome back"}</h2>
-   <p className="auth-card-description">{recover?"Enter your registered email address to receive a password reset link.":register?"Register using your school email. Your account will need email verification and manual approval before you can access the bank.":"Sign in to access your question bank and saved assessments."}</p>
+   <p className="auth-card-description">{recover?"Enter your registered email address to receive a password reset link.":register?"Register using your school email. Verify your email to continue. If your address hasn’t been preapproved, the owner will need to approve your account.":"Sign in to access your question bank and saved assessments."}</p>
    <form onSubmit={submit}>
     <label>Email address<input required type="email" autoComplete="username" placeholder="you@school.org.uk" value={email} onChange={e=>setEmail(e.target.value)}/></label>
     {!recover&&<label>Password<input required type="password" minLength={register?12:undefined} autoComplete={register?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)}/></label>}

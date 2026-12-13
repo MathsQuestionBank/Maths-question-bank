@@ -76,11 +76,7 @@ test("a member can inspect tier-specific historical skill data without blocking 
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await badge.click();
  await expect(details.locator(".historical-skill-frequency-details")).toBeHidden();
- const fallback=card("June 2024 1H - fixture-0-0").getByLabel("Historical topic frequency: 50% for Geometry");
- await expect(fallback).toBeVisible();
- await fallback.click();
- await expect(fallback.locator("..")).toContainText("whole topic, not the individual skill");
- await expect(single.getByLabel(/Historical topic frequency/)).toHaveCount(0);
+ await expect(card("June 2024 1H - fixture-0-0").locator(".historical-skill-frequency")).toHaveCount(0);
  const multiple=card("June 2024 3H - fixture-0-2").getByLabel("Historical frequencies for 2 skills");
  await multiple.click();
  await expect(multiple.locator("..").getByText(/simultaneous.*50%/i)).toBeVisible();

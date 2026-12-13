@@ -1,11 +1,12 @@
-import {SavedFolderLayout,type ShareDraft} from "./ResourceFolderCards";
+import type {ShareDraft} from "./ResourceFolderCards";
+import PersonalResourceExplorer from "./PersonalResourceExplorer";
 import {useCallback,useEffect,useState} from "react";
 import {deleteKS3Folder,deleteKS3Worksheet,listKS3Folders,listKS3Worksheets,moveKS3Worksheet,renameKS3Worksheet,writeKS3Folder,type KS3WorksheetFolder,type SavedKS3Worksheet} from "./ks3SavedWorksheets";
 
 export default function KS3SavedList({onOpen,onOpenDepartment,onShare}:{onOpen:(item:SavedKS3Worksheet)=>void;onOpenDepartment:()=>void;onShare:(draft:ShareDraft)=>void}){
  const [rows,setRows]=useState<SavedKS3Worksheet[]>([]),[folders,setFolders]=useState<KS3WorksheetFolder[]>([]);
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
- const [active,setActive]=useState("Unfiled"),[newName,setNewName]=useState("");
+ const [active,setActive]=useState("Unfiled");
  const reload=useCallback(async()=>{
   setBusy(true);setError("");
   try{
@@ -41,50 +42,26 @@ export default function KS3SavedList({onOpen,onOpenDepartment,onShare}:{onOpen:(
   const row=rows.find(item=>item.id===id);
   if(row)onShare({title:row.title,category:"Worksheet",stage:"KS3",savedCopy:true});
  };
- const activeFolder=folders.find(item=>item.id===active);
- const views=[{key:"All",title:"All worksheets",count:rows.length},
-  {key:"Unfiled",title:"Unfiled",count:rows.filter(row=>!row.folder_id).length},
-  ...folders.map(folder=>({key:folder.id,title:folder.name,count:rows.filter(row=>row.folder_id===folder.id).length}))];
- const visible=rows.filter(row=>active==="All"||(row.folder_id??"Unfiled")===active);
- return <section className="panel saved-panel ks3-saved-list">
-  <SavedFolderLayout folders={views} active={active} onSelect={setActive} onOpenDepartment={onOpenDepartment} onShare={onShare}
-   move={move} shareSaved={shareSaved} busy={busy} resourceLabel="worksheets">
-  {dragHandle=><>
-   <form className="library-toolbar" onSubmit={event=>{event.preventDefault();if(newName.trim())void run(async()=>{
-    const folder=await writeKS3Folder(newName);setNewName("");setActive(folder.id);
-   },"Folder created.")}}>
-    <label>Create folder <input aria-label="New KS3 folder name" value={newName} onChange={event=>setNewName(event.target.value)} placeholder="e.g. Year 8" maxLength={100}/></label>
-    <button type="submit" className="secondary small" disabled={busy||!newName.trim()}>Add folder</button>
-    {activeFolder&&<>
-     <button type="button" className="secondary small" disabled={busy} onClick={()=>{
-      const name=window.prompt("Rename folder",activeFolder.name)?.trim();
-      if(name&&name!==activeFolder.name)void run(async()=>{await writeKS3Folder(name,activeFolder.id)},"Folder renamed.");
-     }}>Rename folder</button>
-     <button type="button" className="remove" disabled={busy} onClick={()=>{
-      if(window.confirm(`Delete folder "${activeFolder.name}" and move its worksheets to Unfiled?`))
-       void run(()=>deleteKS3Folder(activeFolder.id),"Folder deleted. Worksheets are in Unfiled.");
-     }}>Delete folder</button>
-    </>}
-    <button type="button" className="secondary small" disabled={busy} onClick={()=>void reload()}>{busy?"Refreshing…":"Refresh KS3 worksheets"}</button>
-   </form>
-   {error&&<p role="alert">{error}</p>}
-   {message&&<p role="status">{message}</p>}
-   {!busy&&!error&&!visible.length&&<p className="hint">{rows.length?"No worksheets in this folder.":"No KS3 worksheets saved yet. Select questions in KS3 Resources and choose Save to My Worksheets."}</p>}
-   {visible.map(row=><div className="saved-item library-item" key={row.id}>
-    <div className="folder-resource-summary">{dragHandle(row.id,row.title)}
-     <div><strong>{row.title}</strong><p>{row.question_ids.length} KS3 questions · Year {row.year_group} · Scaffolds {row.include_scaffolds?"included":"not included"}</p></div>
-    </div>
-    <div className="library-actions">
-     <button className="secondary small" type="button" disabled={busy} onClick={()=>onOpen(row)}>Open / Edit</button>
-     <button className="secondary small" type="button" disabled={busy} onClick={()=>rename(row)}>Rename</button>
-     <label className="library-folder-picker"><span>Folder</span><select aria-label={`Folder for worksheet ${row.title}`} disabled={busy} value={row.folder_id??"Unfiled"} onChange={event=>move(row.id,event.target.value)}>
-      <option value="Unfiled">Unfiled</option>{folders.map(folder=><option value={folder.id} key={folder.id}>{folder.name}</option>)}
-     </select></label>
-     <button className="secondary small" type="button" disabled={busy} onClick={()=>shareSaved(row.id)}>Share a copy</button>
-     <button className="remove" type="button" disabled={busy} onClick={()=>remove(row)}>Delete</button>
-    </div>
-   </div>)}
-  </>}
-  </SavedFolderLayout>
- </section>;
+ const views=[{key:"Unfiled",title:"Unfiled",count:rows.filter(row=>!row.folder_id).length},
+  ...folders.map(folder=>({key:folder.id,title:folder.name,count:rows.filter(row=>row.folder_id===folder.id).length,manage:true}))];
+ const renameFolder=(id:string)=>{
+  const folder=folders.find(item=>item.id===id);if(!folder)return;
+  const name=window.prompt("Rename folder",folder.name)?.trim();
+  if(name&&name!==folder.name)void run(async()=>{await writeKS3Folder(name,id)},"Folder renamed.");
+ };
+ const removeFolder=(id:string)=>{
+  const folder=folders.find(item=>item.id===id);if(!folder)return;
+  if(window.confirm(`Delete folder "${folder.name}" and move its worksheets to Unfiled?`))
+   void run(()=>deleteKS3Folder(id),"Folder deleted. Worksheets are in Unfiled.");
+ };
+ return <PersonalResourceExplorer title="KS3 Worksheets" label="worksheets" folders={views} active={active} onSelect={setActive}
+  onOpenDepartment={onOpenDepartment} onShare={onShare} onShareSaved={shareSaved} busy={busy} onMove={move}
+  empty={rows.length?"No worksheets in this folder.":"No KS3 worksheets saved yet. Select questions in KS3 Resources and choose Save to My Worksheets."}
+  status={error||message?<>{error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}</>:undefined}
+  onCreate={name=>void run(async()=>{const folder=await writeKS3Folder(name);setActive(folder.id)},"Folder created.")}
+  onRenameFolder={renameFolder} onRemoveFolder={removeFolder} onRefresh={()=>void reload()}
+  entries={rows.map(row=>({id:row.id,title:row.title,folder:row.folder_id??"Unfiled",
+   details:[`${row.question_ids.length} KS3 questions · Year ${row.year_group} · Scaffolds ${row.include_scaffolds?"included":"not included"}`],
+   open:()=>onOpen(row),rename:()=>rename(row),remove:()=>remove(row)
+  }))}/>;
 }

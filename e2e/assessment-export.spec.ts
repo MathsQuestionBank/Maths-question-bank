@@ -1,3 +1,4 @@
+import {openSavedResource} from "./open-saved-resource";
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
@@ -67,7 +68,7 @@ async function openSavedFixture(page:Page,rows:Row[],ids:string[],configuration:
  await page.goto("/");
  await expect(page.getByRole("navigation",{name:"Main navigation"})).toBeVisible();
  await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Assessments"}).click();
- await page.getByRole("button",{name:"Open / Edit",exact:true}).click();
+ await openSavedResource(page);
  await expect(page.getByRole("heading",{name:"Assessment preview"})).toBeVisible();
  return {getSaved:()=>saved,getIds:()=>links.map(item=>item.question_id)};
 }
@@ -172,7 +173,7 @@ test("matching student, teacher and marking PDFs preserve grouped content, sourc
  await expect.poll(()=>saved.getIds()).toEqual(["shadow","a","missing"]);
  expect(saved.getSaved().configuration).toMatchObject({renumberStudentQuestions:true,exportMode:"both",teacherSourceMode:"none"});
  await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Assessments"}).click();
- await page.getByRole("button",{name:"Open / Edit",exact:true}).click();
+ await openSavedResource(page);
  await openBuilderMenu(page,".builder-clean-settings");await expect(page.getByRole("checkbox",{name:/Hide original question numbers/})).toBeChecked();
  await expect(page.locator(".paper-question .assessment-question-number")).toHaveText(["Question 1","Question 2","Question 3"]);
  await waitForAutomaticNumbering(page);
@@ -188,13 +189,13 @@ test("matching student, teacher and marking PDFs preserve grouped content, sourc
  await page.getByRole("button",{name:"Save changes to my account",exact:true}).click();
  await expect.poll(()=>saved.getSaved().configuration.renumberStudentQuestions).toBe(false);
  await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Assessments"}).click();
- await page.getByRole("button",{name:"Open / Edit",exact:true}).click();
+ await openSavedResource(page);
  await openBuilderMenu(page,".builder-clean-settings");await expect(page.getByRole("checkbox",{name:/Hide original question numbers/})).not.toBeChecked();
  await expect(page.locator(".paper-question .assessment-question-number")).toHaveText(["Question 21","Question 17","Question Original unknown"]);
  // Reopening the same decoded sources must never reset a cached onLoad result.
  for(let reopen=0;reopen<3;reopen++){
   await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Assessments"}).click();
-  await page.getByRole("button",{name:"Open / Edit",exact:true}).click();
+  await openSavedResource(page);
   await expect(page.locator('.paper [data-image-state="loading"],.paper [data-image-state="error"]')).toHaveCount(0);
   await expect(page.locator('.paper [data-image-state="ready"]')).toHaveCount(5);
   await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeEnabled();
@@ -248,7 +249,7 @@ test("missing saved references remain saved and block incomplete PDF exports",as
  await page.getByRole("button",{name:"Save changes to my account",exact:true}).click();
  await expect.poll(()=>saved.getIds()).toEqual(["available","unavailable-question"]);
  await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Assessments"}).click();
- await page.getByRole("button",{name:"Open / Edit",exact:true}).click();
+ await openSavedResource(page);
  await openBuilderMenu(page,".builder-clean-export");await expect(page.getByRole("button",{name:/Print .*save PDF/})).toBeDisabled();
  await expect(page.locator(".export-warning")).toContainText("1 saved question reference(s) are unavailable");
 });
@@ -276,7 +277,7 @@ test("unsupported maths-only layouts offer advanced adjustment without covering 
  await page.getByRole("button",{name:"Save changes to my account",exact:true}).click();
  await page.reload();
  await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Assessments"}).click();
- await page.getByRole("button",{name:"Open / Edit",exact:true}).click();
+ await openSavedResource(page);
  await waitForAutomaticNumbering(page);
  await expect(page.locator(".paper .mqb-original-number-mask,.paper .mqb-auto-number-mask")).toHaveCount(0);
 });
