@@ -1165,3 +1165,5 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
 .teacher-preapproval form button{justify-self:start}
 .teacher-preapproval ul{list-style:none;padding:0;margin-bottom:0}
 .teacher-preapproval li strong{overflow-wrap:anywhere}
+
+.v62-question-task{margin:3px 0 4px;font-size:.875rem;line-height:1.35;color:inherit;overflow-wrap:anywhere;}
