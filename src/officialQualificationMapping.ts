@@ -6,6 +6,11 @@ function pct(raw:string,scale=1):number|null {
  const n=Number(raw)*scale;
  return Number.isFinite(n)&&n>=0&&n<=100?n:null;
 }
+// Excel's numeric cells can encode simple refs such as 1.1 as 1.1000000000000001.
+function furtherSpecRef(raw:string){
+ if(!/^\d+\.\d{12,}$/.test(raw))return raw;
+ return String(Number(Number(raw).toPrecision(14)));
+}
 function seriesDate(raw:string){
  if(!/^\d{5}$/.test(raw))return raw;
  const d=new Date(Date.UTC(1899,11,30)+Number(raw)*86400000);
@@ -41,14 +46,14 @@ export function parseOfficialMapping(cells:string[][],format:OfficialFormat){
   correction="Pearson June 2024 1ST0/1H Q5(e): the question paper and mark scheme assess interviews, not simple random sampling.";
  }
  if(stats&&topic.toLowerCase()==="measures of dispresion")topic="Measures of dispersion";
- const spec=stats?cell(r,5):categories.map(c=>c+": "+cell(r,5+["Number","Algebra","Calculus","Geometry"].indexOf(c))).join("; ");
+ const spec=stats?cell(r,5):categories.map(c=>c+": "+furtherSpecRef(cell(r,5+["Number","Algebra","Calculus","Geometry"].indexOf(c)))).join("; ");
  const gradePercent=Object.fromEntries(Array.from({length:9},(_,j)=>{const g=j+1;return [g,g<(stats?3:4)?null:pct(cell(r,stats?19+2*(9-g):21+9-g),stats?100:1)]}));
  const assessmentObjectiveMarks=Object.fromEntries(Array.from({length:stats?3:2},(_,j)=>["AO"+(j+1),Number(cell(r,(stats?6:9)+j))]));
  const ao=Object.keys(assessmentObjectiveMarks).filter(a=>assessmentObjectiveMarks[a]>0).join(", ");
  const meanPct=pct(cell(r,stats?15:13));
  const badStatsAllocation=stats&&(Object.values(assessmentObjectiveMarks).some(n=>!Number.isInteger(n)||n<0)||Object.values(assessmentObjectiveMarks).reduce((a,b)=>a+b,0)!==marks);
  const unexpectedInterviewLabel=interviewQuestion&&!correction&&!(topic==="Collecting data"&&skills==="Advantages of face-to-face interviews");
- const review=!topic||!skills||!ao?"Review missing classification":badStatsAllocation?"Review assessment-objective allocation":unexpectedInterviewLabel?"Review unexpected source classification for June 2024 1H Q5(e)":"";
+ const review=!topic||!skills||!ao?"Review missing classification":badStatsAllocation?"Review assessment-objective allocation":unexpectedInterviewLabel?"Review unexpected source classification for June 2024 1H Q5(e)":!stats&&categories.length>1?"Review primary topic (multiple AQA strands)":"";
  if(review)issues.push(id+": "+review);
  rows.push({id,board,qualification,tier,series,paper,question,topic:topic||"Unmapped",strands:stats?sourceTopic:categories.join("; "),skills,review,excelRow:i+1,marks,ao,spec,gradePercent,meanPct,ungradedPct:pct(cell(r,stats?33:27),stats?100:1),calculator:stats||paper==="2",sourceTopic,sourceSkill,sourceSubtopic,assessmentObjectiveMarks,correction});
  const key=series+" "+paper;totals.set(key,(totals.get(key)||0)+marks);

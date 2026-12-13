@@ -2,6 +2,7 @@ import {useState} from "react";
 import {readMappingWorkbook} from "./mappingWorkbook";
 import {parseOfficialMapping,type OfficialFormat} from "./officialQualificationMapping";
 import {enrichStatisticsIntake} from "./statisticsIntakeMapping";
+import {enrichFurtherIntake} from "./furtherIntakeMapping";
 import {supabase} from "./supabase";
 
 export type MappingRow={id:string;board:string;tier:string;series:string;paper:string;question:string;topic:string;strands:string;skills:string;review:string;correction?:string;excelRow:number;marks:number;ao:string;spec:string;/** Average % available marks by final student GCSE grade; source column wording is retained when parsing. */ gradePercent:Record<number,number|null>};
@@ -55,16 +56,16 @@ export default function EnhancedMappingImporter(){
   finally{setBusy(false)}
  };
  const mapArchive=async()=>{
-  if(!file||!intakeZip||format!=="statistics")return;
+  if(!file||!intakeZip||format==="foundation")return;
   setBusy(true);setStatus("");
   try{
-   const result=await enrichStatisticsIntake(intakeZip,file);
+   const result=await (format==="statistics"?enrichStatisticsIntake:enrichFurtherIntake)(intakeZip,file);
    const url=URL.createObjectURL(result.file);
    const link=document.createElement("a");link.href=url;link.download=result.file.name;
    document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
    const summary=`${result.groups} questions, ${result.parts} parts, ${result.marks} marks and ${result.images} images. ${result.corrections.length} documented correction${result.corrections.length===1?"":"s"}.`;
    setStatus(`Unapproved archive downloaded. ${summary} ${result.issues.length?`Review required: ${result.issues.slice(0,5).join("; ")}`:"No mapping exceptions found."} Nothing was uploaded.`);
-  }catch(e){setStatus(e instanceof Error?e.message:"Could not prepare the Statistics archive.");}
+  }catch(e){setStatus(e instanceof Error?e.message:"Could not prepare the qualification archive.");}
   finally{setBusy(false)}
  };
  const visible=audit?.rows.filter(x=>!filter||[x.series,x.paper,x.id].join(" ").toLowerCase().includes(filter.toLowerCase())).slice(0,30)||[];
@@ -77,9 +78,9 @@ export default function EnhancedMappingImporter(){
  <button className="secondary" disabled={busy||!file} onClick={()=>void inspect()}>Inspect spreadsheet</button>
  <button className="primary" disabled={busy||!audit} onClick={()=>void archive()}>Archive mapping for review</button>
  </div>
- {format==="statistics"&&<div style={{marginTop:12}}>
- <label>Unapproved Statistics intake ZIP<input aria-label="Unapproved Statistics intake ZIP" type="file" accept=".zip" disabled={busy} onChange={e=>{setIntakeZip(e.target.files?.[0]||null);setStatus("");}}/></label>
- <button className="secondary" disabled={busy||!file||!intakeZip} onClick={()=>void mapArchive()}>Download mapped Statistics archive</button>
+ {format!=="foundation"&&<div style={{marginTop:12}}>
+ <label>Unapproved {format==="statistics"?"Statistics":"Further Maths"} intake ZIP<input aria-label={format==="statistics"?"Unapproved Statistics intake ZIP":"Unapproved Further Maths intake ZIP"} type="file" accept=".zip" disabled={busy} onChange={e=>{setIntakeZip(e.target.files?.[0]||null);setStatus("");}}/></label>
+ <button className="secondary" disabled={busy||!file||!intakeZip} onClick={()=>void mapArchive()}>Download mapped {format==="statistics"?"Statistics":"Further Maths"} archive</button>
  <p className="hint">Matches an existing question-image ZIP to the workbook on this device. The new ZIP stays unapproved and is not uploaded or published.</p>
  </div>}
  {audit&&<div style={{marginTop:12}}>
