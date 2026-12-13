@@ -3,6 +3,7 @@ import {describe,it,expect} from "vitest";
 import {selectUnpublishedQualificationPapers,validateQualificationBatch} from "../src/qualificationBatchIntake";
 import {validateQualificationSeries} from "../src/qualificationPilotIntake";
 import {enrichStatisticsIntakeFromRows} from "../src/statisticsIntakeMapping";
+import {validateQualificationForReview} from "../src/qualificationPublicationProfile";
 
 const archivePath=process.env.STATISTICS_2024_MIXED_ARCHIVE;
 const cellsPath=process.env.STATISTICS_2024_MAPPING_CELLS;
@@ -23,6 +24,7 @@ describe("private June 2024 Statistics mixed archive",()=>{
   expect([result.groups,result.parts,result.marks,result.images]).toEqual([11,37,80,22]);
   const after=await validateQualificationSeries(result.file);
   expect(after.manifest.papers.map(p=>p.paper_code)).toEqual(["2H"]);
+  expect((await validateQualificationForReview(result.file)).profile).toBe("statistics-2024-2h-review");
   expect(after.manifest.papers[0].questions[7].parts).toHaveLength(1);
   expect(after.manifest.papers[0].questions[7].parts[0]).toMatchObject({question_number:"8",marks:6});
   expect(after.manifest.papers[0].questions.every(q=>q.approved===false&&q.review_status==="requires-final-visual-review")).toBe(true);
