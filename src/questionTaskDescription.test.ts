@@ -14,6 +14,22 @@ describe("pupil task descriptions",()=>{
   }
   expect(questionTaskDescription(verified)).toContain("identify the coefficients and power");
  });
+ it.each([
+  ["EDX-H-JUNE2022-2H-Q01B","Expand 2 single brackets and simplify"],
+  ["EDX-F-JUNE2022-3F-Q17A","Expand single bracket"],
+  ["EDX-F-JUNE2023-3F-Q20C","Expand single bracket"],
+  ["EDX-F-NOVEMBER2021-1F-Q15A","Expand single bracket"],
+  ["EDX-F-NOVEMBER2021-3F-Q17A","Expand single bracket"],
+  ["EDX-F-NOVEMBER2023-1F-Q27A","Expand double brackets and simplify"],
+  ["EDX-F-NOVEMBER2023-2F-Q22A","Expand 2 single brackets and simplify"],
+ ] as const)("preserves the reviewed description after retagging %s", (sourceId, skill)=>{
+  const {identity}=reviews.reviews.find(r=>r.identity.sourceId===sourceId)!;
+  const before=questionTaskDescription(identity);
+  expect(before).toBeTruthy();
+  expect(questionTaskDescription({...identity,skill})).toBe(before);
+  expect(questionTaskDescription({...identity,skill,marks:identity.marks+1})).toBeUndefined();
+  expect(questionTaskDescription({...identity,skill:"Unrelated skill"})).toBeUndefined();
+ });
  it("does not guess from skills, use stale identities, or display an unreviewed description",()=>{
   expect(questionTaskDescription({skill:verified.skill})).toBeUndefined();
   expect(questionTaskDescription({...verified,id:"other-record"})).toBeUndefined();
