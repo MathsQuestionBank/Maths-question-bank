@@ -27,7 +27,7 @@ A confirmed correction is stored with the assessment and reused in the browser. 
 
 Student, teacher and marking output share the same parent numbering and assessment order. Original numbering remains available. Multipart/nested parts move together and marks are counted once. Student, teacher, mark-scheme-only and combined exports, optional covers and teacher statistics remain available. Teacher references can be inline, on a separate sheet or excluded; they come from stored metadata. Save/reopen, backups and account reconciliation preserve the existing configuration.
 
-Missing images, unavailable saved references, unsafe numbering and source-dimension mismatches block incomplete PDFs. Image decoding and fonts complete before printing. Existing A4 margin, tall-image and blank-page safeguards remain in place.
+Missing images, unavailable saved references, unsafe numbering and source-dimension mismatches block incomplete PDFs. If only some identifiable questions are blocked, **Print the rest** lists the full question groups affected. The teacher can confirm a temporary partial preview and print it with recalculated marks and matching schemes. The saved assessment and its question order are unchanged. Unavailable saved references whose source cannot be identified still block export, as does an empty remainder. Image decoding and fonts complete before printing. Existing A4 margin, tall-image and blank-page safeguards remain in place.
 
 ## Actual examination evidence and limits
 

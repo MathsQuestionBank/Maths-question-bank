@@ -1167,3 +1167,7 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
 .teacher-preapproval li strong{overflow-wrap:anywhere}
 
 .v62-question-task{margin:3px 0 4px;font-size:.875rem;line-height:1.35;color:inherit;overflow-wrap:anywhere;}
+
+.partial-print-panel{margin:12px 0}
+.partial-print-panel ul{padding-inline-start:1.4em}
+.partial-print-panel li{margin:4px 0;overflow-wrap:anywhere}
