@@ -102,7 +102,28 @@ export function detectAutomaticNumbering(input:NumberingWord[],options:Numbering
   if(!firstProse)return false;
   const center=box.top+box.height/2,proseCenter=firstProse.box.top+firstProse.box.height/2;
   if(center>proseCenter+Math.max(box.height,firstProse.box.height)*.75)return false;
-  const proseLeft=Math.min(...prose.map(item=>item.box.left));
+  // A graph's axis label can sit in the same gutter as the printed question
+  // number. Ignore only isolated axis labels below an independently established
+  // opening paragraph; prose and numbers within the diagram are not mask targets.
+  const followingRows=bodyRows.slice(bodyRows.indexOf(row)+1,bodyRows.indexOf(row)+3);
+  const alignedOpening=!!footer&&word.confidence>=80&&next.confidence>=80&&/^[A-Z][a-z]+$/.test(clean(next.text))&&
+   row.words.includes(firstProse)&&others.length>=4&&followingRows.length===2&&followingRows.every((r,i)=>{
+    const leading=r.words[0];
+    return leading.confidence>=80&&/^[A-Za-z]{3,}$/.test(clean(leading.text))&&
+     Math.abs(leading.box.left-next.box.left)<=box.height*.35&&
+     r.words.filter(w=>/[a-z]{2}/i.test(clean(w.text))&&w.confidence>=60).length>=4&&
+     r.top-(i===0?row.bottom:followingRows[0].bottom)<=box.height*2.1;
+   });
+  const axisWords=(item:NumberingWord)=>{
+   if(!alignedOpening||item.box.top<=followingRows[1].bottom+box.height*2)return false;
+   const axisRow=bodyRows.find(r=>r.words.includes(item));
+   if(!axisRow)return false;
+   const labels=axisRow.words.filter(w=>/[a-z]/i.test(clean(w.text)));
+   if(labels.length!==1||labels[0]!==item||item.confidence<80)return false;
+   return /^(?:Distance|\((?:metres|meters)\))$/i.test(clean(item.text));
+  };
+  const supportingProse=prose.filter(item=>!axisWords(item));
+  const proseLeft=Math.min(...supportingProse.map(item=>item.box.left));
   if(proseLeft-right(box)<Math.max(1,box.height*.25))return false;
   if(!/^(?:\([a-z](?:[ivx]+)?\)|[A-Za-z]{2,})/i.test(clean(next.text))&&proseLeft-right(box)<box.height*.6)return false;
   const gaps=others.slice(1).map((item,index)=>item.box.left-right(others[index].box)).filter(value=>value>0);
@@ -114,7 +135,7 @@ export function detectAutomaticNumbering(input:NumberingWord[],options:Numbering
   if(!multipartLabel&&gaps.length>=3&&gap<median(gaps)*1.25)return false;
   // A source number occupies its own leading gutter. A leading quantity in
   // body prose usually shares a left edge with another line of body text.
-  const alignedOther=prose.some(item=>item!==next&&Math.abs(item.box.left-box.left)<box.height*.35&&Math.abs(item.box.top-box.top)>box.height);
+  const alignedOther=supportingProse.some(item=>item!==next&&Math.abs(item.box.left-box.left)<box.height*.35&&Math.abs(item.box.top-box.top)>box.height);
   if(alignedOther)return false;
   return true;
  });
