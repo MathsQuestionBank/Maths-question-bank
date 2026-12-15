@@ -23,7 +23,7 @@ const original=(id:string,index:number):Row=>({
 });
 
 /** Every request is intercepted; tests never read or write the production bank. */
-async function openSavedFixture(page:Page,rows:Row[],ids:string[],configuration:Record<string,unknown>={},failImages=false,unsupportedImage=false){
+async function openSavedFixture(page:Page,rows:Row[],ids:string[],configuration:Record<string,unknown>={},failImages:boolean|string=false,unsupportedImage=false){
  const cloudId="33333333-3333-4333-8333-333333333333";
  let saved={id:cloudId,title:"Export regression assessment",created_at:"2026-11-15T10:00:00Z",revision:1,configuration:{id:"fixture-assessment",folder:"Unfiled",minutes:30,cover:false,nameBox:false,renumberStudentQuestions:false,...configuration}};
  let links=ids.map((question_id,position)=>({assessment_id:cloudId,question_id,position}));
@@ -57,8 +57,8 @@ async function openSavedFixture(page:Page,rows:Row[],ids:string[],configuration:
   return route.fulfill({status:404,contentType:"application/json",body:"{}"});
  });
  await page.route("**/export-fixture.svg?**",async route=>{
-  if(failImages)return route.fulfill({status:404,body:"Missing image"});
   const asset=decodeURIComponent(new URL(route.request().url()).searchParams.get("asset")||"");
+  if(failImages===true||typeof failImages==="string"&&asset===failImages)return route.fulfill({status:404,body:"Missing image"});
   const row=rows.find(row=>row.question_storage_path===asset||row.mark_scheme_storage_path===asset);
   const originalNumber=Number(String(row?.question_number||"Q17").match(/\d+/)?.[0]||17);
   const sourceMarks=(row?.metadata.numbering_positions as {question?:{totalRects?:{marks:number}[]}}|undefined)?.question?.totalRects?.[0]?.marks||row?.marks||2;
@@ -106,7 +106,7 @@ async function inspectPdf(page:Page,testInfo:TestInfo,name:string){
 }
 
 // Run PDF assertions once on desktop; the existing builder suite covers mobile layout.
-test.beforeEach(async({},testInfo)=>test.skip(testInfo.project.name!=="chromium","PDF regression runs on desktop Chromium"));
+test.beforeEach(async({},testInfo)=>test.skip(testInfo.project.name!=="chromium"&&!testInfo.title.startsWith("Print the rest"),"PDF regression runs on desktop Chromium"));
 
 test("matching student, teacher and marking PDFs preserve grouped content, sources and saved order",async({page},testInfo)=>{
  test.setTimeout(90000);
@@ -287,3 +287,63 @@ async function openBuilderMenu(page:import("@playwright/test").Page, selector:st
  await summary.waitFor({state:"visible"});
  if(await page.locator(selector).getAttribute("open")===null)await summary.click();
 }
+
+test("Print the rest discloses an entire multipart omission and preserves the saved assessment",async({page},testInfo)=>{
+ const brokenA=exam("broken-a","DEMO-EXAM-Q17A","Q17a","1H",1,3);
+ const brokenB=exam("broken-b","DEMO-EXAM-Q17B","Q17b","1H",2,3);
+ const ids=["left","broken-a","broken-b","right"];
+ const saved=await openSavedFixture(page,[original("left",1),brokenA,brokenB,original("right",3)],ids,{renumberStudentQuestions:true,exportMode:"both"}, "marks/broken-b.svg");
+ const preview=page.locator("#assessment-preview");
+ await expect(preview.locator(".paper-question")).toHaveCount(3);
+ await expect(page.getByText("PDF not ready")).toBeVisible();
+ await page.getByRole("button",{name:"Print the rest",exact:true}).click();
+ const review=page.getByRole("region",{name:"Review questions to leave out"});
+ await expect(review).toContainText("Q17");
+ await expect(review.getByRole("listitem")).toHaveCount(1);
+ await review.getByRole("button",{name:"Cancel",exact:true}).click();
+ await expect(preview.locator(".paper-question")).toHaveCount(3);
+ await page.getByRole("button",{name:"Print the rest",exact:true}).click();
+ await review.getByRole("button",{name:"Preview without these questions"}).click();
+ const partial=page.getByRole("region",{name:"Partial print preview"});
+ await expect(partial).toContainText("2 questions · 4 marks");
+ await expect(page.getByRole("complementary",{name:"Question order"}).locator(".assessment-order-row")).toHaveCount(3);
+ await expect(preview.locator(".paper-question .assessment-question-number")).toHaveText(["Question 1","Question 2"]);
+ await expect(preview.locator(".mark-scheme-item .assessment-question-number")).toHaveText(["Question 1","Question 2"]);
+ await expect(partial.getByRole("button",{name:"Print partial copy",exact:true})).toBeEnabled();
+ await page.evaluate(()=>{window.print=()=>{document.body.dataset.didPrint="yes"}});
+ await partial.getByRole("button",{name:"Print partial copy",exact:true}).click();
+ await expect(page.locator("body")).toHaveAttribute("data-did-print","yes");
+ if(testInfo.project.name==="chromium"){
+  const text=(await inspectPdf(page,testInfo,"explicit-partial-copy")).text;
+  expect(text).toContain("(partial copy)");
+  expect(text).toContain("Total marks: 4");
+  expect(text).not.toContain("Question 3");
+ }
+ expect(saved.getIds()).toEqual(ids);
+ await partial.getByRole("button",{name:"Return to full assessment"}).click();
+ await expect(preview.locator(".paper-question")).toHaveCount(3);
+ await expect(page.getByText("PDF not ready")).toBeVisible();
+});
+test("Print the rest is not offered when it would omit every question",async({page})=>{
+ await openSavedFixture(page,[exam("only-bad","DEMO-EXAM-Q17","Q17","1H",3)],["only-bad"],{exportMode:"both"},"marks/only-bad.svg");
+ await expect(page.getByText("Image failed to load.",{exact:false})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Print the rest",exact:true})).toHaveCount(0);
+});
+
+test("Print the rest handles an unresolved number without changing numbering settings",async({page})=>{
+ test.setTimeout(90000);
+ const row=exam("overlap","DEMO-EXAM-Q17","Q17","1H",3);
+ delete row.metadata.numbering_positions;
+ await openSavedFixture(page,[row,original("available",2)],[row.id,"available"],{renumberStudentQuestions:true},false,true);
+ await page.getByRole("button",{name:"Print the rest",exact:true}).click({timeout:60000});
+ const review=page.getByRole("region",{name:"Review questions to leave out"});
+ await expect(review).toContainText("Automatic numbering needs review");
+ await review.getByRole("button",{name:"Preview without these questions"}).click();
+ await expect(page.getByRole("button",{name:"Print partial copy",exact:true})).toBeEnabled();
+ await expect(page.locator("#assessment-preview .assessment-question-number")).toHaveText(["Question 1"]);
+ await openBuilderMenu(page,".builder-clean-settings");
+ await expect(page.getByRole("checkbox",{name:/Hide original question numbers/})).toBeChecked();
+ await page.getByRole("checkbox",{name:/Hide original question numbers/}).uncheck();
+ await expect(page.getByRole("region",{name:"Partial print preview"})).toHaveCount(0);
+ await expect(page.locator("#assessment-preview .paper-question")).toHaveCount(2);
+});

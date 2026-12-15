@@ -79,6 +79,7 @@ const [additionalQuestions,setAdditionalQuestions]=useState<Question[]>([]);
 const [initialQuestions,setInitialQuestions]=useState<Question[]>([]);
 const questions=useMemo(()=>[...mathsQuestions,...additionalQuestions],[mathsQuestions,additionalQuestions]);
 const [loadingQuestions,setLoadingQuestions]=useState(true);
+const [signingImages,setSigningImages]=useState<Record<string,boolean>>({});
 const [questionError,setQuestionError]=useState("");
 const [loadStatus,setLoadStatus]=useState("Not started");
 const [diagnostics,setDiagnostics]=useState("");
@@ -90,17 +91,18 @@ const reloadQuestions=async()=>{
  if(questionLoadInFlight.current)return;
  questionLoadInFlight.current=true;
  const version=++requestVersion.current;
+ setSigningImages(old=>({...old,"GCSE Mathematics":true}));
  try{
  setQuestionError("");setInitialQuestions([]);setLoadingQuestions(true);setLoadStatus("Loading records…");
  for(let attempt=0;attempt<5;attempt++){
   try{
-   const data=await loadBankQuestions(withImages=>{if(version===requestVersion.current)setQuestions(withImages)},isOwner?3600:900,first=>{if(version===requestVersion.current&&!mathsQuestions.length)setInitialQuestions(first)});
+   const data=await loadBankQuestions(withImages=>{if(version===requestVersion.current)setQuestions(withImages)},isOwner?3600:900,first=>{if(version===requestVersion.current&&!mathsQuestions.length)setInitialQuestions(first)},"GCSE Mathematics",()=>{if(version===requestVersion.current)setSigningImages(old=>({...old,"GCSE Mathematics":false}));});
    if(version!==requestVersion.current)return;
    if(data.length>0){lastQuestionRefreshAt.current=Date.now();setInitialQuestions([]);setQuestions(data);setQuestionError("");setLoadStatus(`${data.length} records loaded`);setLoadingQuestions(false);return;}
    if(attempt===4){setQuestionError("No question records returned from the database. Please check the connection.");setLoadStatus("No visible records");setLoadingQuestions(false);return;}
   }catch(e){
    if(version!==requestVersion.current)return;
-   if(attempt===4){setInitialQuestions([]);setQuestionError(e instanceof Error?e.message:"Could not load questions");setLoadStatus("Request failed");setLoadingQuestions(false);return;}
+   if(attempt===4){setInitialQuestions([]);setQuestionError(e instanceof Error?e.message:"Could not load questions");setLoadStatus("Request failed");setLoadingQuestions(false);setSigningImages(old=>({...old,"GCSE Mathematics":false}));return;}
   }
   await new Promise<void>(resolve=>window.setTimeout(resolve,500*(attempt+1)));
  }
@@ -122,9 +124,11 @@ const loadQualification=(target:string)=>{
  if(pending)return pending;
  if(Date.now()-(qualificationFreshAt.current.get(target)??0)<11*60*1000)return Promise.resolve();
  const accept=(rows:Question[])=>setAdditionalQuestions(old=>[...old.filter(q=>q.qualification!==target),...rows]);
- const job=loadBankQuestions(accept,isOwner?3600:900,first=>setQualificationFirstPages(old=>({...old,[target]:first})),target).then(rows=>{
+ setSigningImages(old=>({...old,[target]:true}));
+ const imagesSettled=()=>setSigningImages(old=>({...old,[target]:false}));
+ const job=loadBankQuestions(accept,isOwner?3600:900,first=>setQualificationFirstPages(old=>({...old,[target]:first})),target,imagesSettled).then(rows=>{
   accept(rows);qualificationFreshAt.current.set(target,Date.now());
- }).finally(()=>{
+ }).catch(error=>{imagesSettled();throw error;}).finally(()=>{
   qualificationPending.current.delete(target);
   setQualificationFirstPages(old=>({...old,[target]:[]}));
  });
@@ -210,7 +214,9 @@ const [maskEditorGroupKey,setMaskEditorGroupKey]=useState<string|null>(null);
 const [exportMode,setExportMode]=useState<ExportMode>("questions");
 const [teacherSourceMode,setTeacherSourceMode]=useState<TeacherSourceMode>("inline");
 const [printing,setPrinting]=useState(false);
-const [paperImagesReady,setPaperImagesReady]=useState(false);
+const [paperStatus,setPaperStatus]=useState<{identity:string;ready:boolean;failed:string[]}|null>(null);
+const [partialPrint,setPartialPrint]=useState<{scope:string;omitted:{key:string;label:string;reason:string}[]}|null>(null);
+const [partialPrintReview,setPartialPrintReview]=useState<string|null>(null);
 const [printError,setPrintError]=useState("");
 const [includeName,setIncludeName]=useState(true);
 const [includeClass,setIncludeClass]=useState(false);
@@ -527,8 +533,15 @@ const generateTargeted=(result:{ids:string[];info:TargetedShadowInfo;totalMarks:
  setExportMode("both");setPrintTeacherStats(false);setPrintError("");setCloudWriteStatus("");setTargetedOpen(false);setShadowMessage("");navigate("builder");
 };
 const total=calculateAssessmentMarks(chosen);
-const exportReadiness=checkAssessmentExport(chosen,exportMode);
-const printAssets=assessmentPrintAssets(chosen,exportMode,renumberStudentQuestions);
+// This is an export-only view. Editing and saving always use the unfiltered selection.
+const printScope=JSON.stringify([currentAssessmentId,assessmentTitle,selected,chosen.map(g=>g.key),exportMode,renumberStudentQuestions,replaceSourceTotals]);
+const printOmissions=partialPrint?.scope===printScope?partialPrint.omitted:[];
+const omittedKeys=new Set(printOmissions.map(item=>item.key));
+const paperGroups=omittedKeys.size?chosen.filter(g=>!omittedKeys.has(g.key)):chosen;
+const paperTotal=omittedKeys.size?calculateAssessmentMarks(paperGroups):total;
+const exportReadiness=checkAssessmentExport(paperGroups,exportMode);
+const printAssets=assessmentPrintAssets(paperGroups,exportMode,renumberStudentQuestions);
+useEffect(()=>{setPartialPrint(null);setPartialPrintReview(null)},[printScope,page]);
 const numbering=useAutomaticNumbering(printAssets,numberingMasks,replaceSourceTotals);
 const pendingPrintReviews=numbering.unsupported.filter(asset=>asset.kind==="question");
 const markNumberingFallbacks=numbering.unsupported.filter(asset=>asset.kind==="mark");
@@ -539,18 +552,44 @@ useEffect(()=>{
  return()=>cancelAnimationFrame(frame);
 },[maskEditorGroupKey]);
 const unavailableSelected=selected.filter(id=>!questions.some(question=>question.id===id));
-const printAssetIdentity=printAssets.map(asset=>asset.key+asset.src).join("|");
+const printAssetIdentity=JSON.stringify([printScope,paperGroups.map(g=>g.key),printAssets.map(a=>[a.maskKey,a.src])]);
+const paperImagesReady=paperStatus?.identity===printAssetIdentity&&paperStatus.ready;
+const failedImageKeys=paperStatus?.identity===printAssetIdentity?paperStatus.failed:[];
 useEffect(()=>{
  if(page!=="builder")return;
  const paper=document.querySelector<HTMLElement>("#assessment-preview .paper");
  if(!paper)return;
- const update=()=>setPaperImagesReady(!paper.querySelector('[data-image-state="loading"],[data-image-state="error"],[data-numbering-state="invalid"],[data-pagination-state="loading"]')&&paper.querySelectorAll('.assessment-image-block').length===printAssets.length);
+ const unavailable='[data-image-state="error"],[data-numbering-state="invalid"]';
+ const update=()=>{
+  const blocks=Array.from(paper.querySelectorAll<HTMLElement>('.assessment-image-block'));
+  const failed=[...new Set(blocks.filter(block=>block.querySelector(unavailable)).flatMap(block=>block.dataset.printGroupKey?[block.dataset.printGroupKey]:[]))];
+  const ready=blocks.length===printAssets.length&&!paper.querySelector(unavailable+', [data-image-state="loading"],[data-pagination-state="loading"]');
+  setPaperStatus(old=>old?.identity===printAssetIdentity&&old.ready===ready&&old.failed.join("|")===failed.join("|")?old:{identity:printAssetIdentity,ready,failed});
+ };
  update();
  const observer=new MutationObserver(update);
  observer.observe(paper,{subtree:true,childList:true,attributes:true,attributeFilter:["data-image-state","data-numbering-state","data-pagination-state"]});
  return()=>observer.disconnect();
 },[page,printAssetIdentity]);
 const exportReady=exportReadiness.ready&&pendingPrintReviews.length===0&&numbering.pending.length===0&&unavailableSelected.length===0&&paperImagesReady;
+const printBlockers=paperGroups.flatMap(group=>{
+ const availability=checkAssessmentExport([group],exportMode);
+ const reasons=[
+  ...(availability.missingQuestions.length?["Question image unavailable"]:[]),
+  ...(availability.missingMarks.length?["Mark scheme unavailable"]:[]),
+  ...(failedImageKeys.includes(group.key)?["Image could not be prepared for printing"]:[]),
+  ...(pendingPrintReviews.some(asset=>asset.groupKey===group.key)?["Automatic numbering needs review"]:[]),
+ ];
+ return reasons.length?[{key:group.key,label:group.label,reason:reasons.join("; ")}]:[];
+});
+const canPrintRest=printBlockers.length>0&&printBlockers.length<paperGroups.length&&!unavailableSelected.length&&!loadingQuestions&&!paperGroups.some(g=>signingImages[g.question.qualification||"GCSE Mathematics"]);
+const printBlockerSignature=JSON.stringify([printScope,printBlockers]);
+const reviewingRest=canPrintRest&&partialPrintReview===printBlockerSignature;
+const previewPrintRest=()=>{
+ if(!reviewingRest)return;
+ setPartialPrint({scope:printScope,omitted:[...printOmissions,...printBlockers]});
+ setPartialPrintReview(null);setMaskEditorGroupKey(null);setPrintError("");
+};
 const printAssessment=async()=>{
  if(!exportReady||printing)return;
  setPrinting(true);setPrintError("");
@@ -587,7 +626,7 @@ const navigate=(p:Page)=>{
  setPage(p);window.scrollTo(0,0);
 };
 const openSavedAssessment=(item:SavedAssessment)=>{
- setTargetedOpen(false);setTargetedInfo(item.targetedShadow);
+ setPartialPrint(null);setPartialPrintReview(null);setTargetedOpen(false);setTargetedInfo(item.targetedShadow);
  setCurrentAssessmentId(item.id);setAssessmentTitle(item.name);setSelected([...item.ids]);setMinutes(item.minutes);
  setIncludeName(item.nameBox??true);setIncludeClass(item.classBox??false);
  setBuilderTier(item.paperTier==="Higher"||item.paperTier==="Foundation"||item.paperTier==="Crossover"?item.paperTier:"Any");
@@ -652,7 +691,7 @@ const historicalSkills=skillFrequencies?historicalSkillFrequenciesFor(q,skillFre
  {cloudWriteStatus&&<p role="status" className="builder-save-status">{cloudWriteStatus}</p>}
  <button className="secondary builder-new-button" onClick={()=>{setTargetedOpen(false);setTargetedInfo(undefined);setOriginalTargetedDraft(null);setEditingCloud(null);setCurrentAssessmentId(null);setAssessmentTitle("Mathematics Assessment");setSelected([]);setMinutes(45);setIncludeName(true);setIncludeClass(false);setBuilderTier("Any");setBuilderCalc("Any");setCover(false);setRenumberStudentQuestions(false);setReplaceSourceTotals(true);setNumberingMasks({});setMaskEditorGroupKey(null);setExportMode("questions");setTeacherSourceMode("inline");setPrintError("");setPerformanceGrade("All grades");setPrintTeacherStats(false);setShadowParentId(null);setShadowAssessmentSet(null);setShadowMessage("")}}>Start new assessment</button><details className="builder-clean-export"><summary>Export ▾</summary><div className="builder-section"><h3>Print & export</h3><fieldset className="builder-choice"><legend>Export format</legend><div className="builder-choice-options export-mode-options">{([{id:"questions",label:"Questions only"},{id:"teacher",label:"Teacher copy"},{id:"marks",label:"Mark scheme only"},{id:"both",label:"Questions + mark scheme"}] as const).map(mode=><button type="button" key={mode.id} className={exportMode===mode.id?"primary small":"secondary small"} aria-pressed={exportMode===mode.id} onClick={()=>setExportMode(mode.id)}>{mode.label}</button>)}</div></fieldset><p className="hint">Questions only creates a student paper. Questions + mark scheme places the matching marking pages after the student paper.</p>
  {exportMode==="teacher"&&<label>Teacher source references<select aria-label="Teacher source references" value={teacherSourceMode} onChange={event=>setTeacherSourceMode(event.target.value as TeacherSourceMode)}><option value="inline">With each question</option><option value="sheet">Separate reference sheet</option><option value="none">Exclude source references</option></select></label>}
- <BoundaryWorkbookExport groups={chosen} allQuestions={questions} paperTier={builderTier} title={assessmentTitle}/><button className="primary full" disabled={!exportReady||printing} onClick={()=>void printAssessment()}>{printing?"Preparing PDF…":exportMode==="teacher"?"Print teacher copy / save PDF":exportMode==="questions"?"Print questions / save PDF":exportMode==="marks"?"Print mark scheme / save PDF":"Print questions + mark scheme / save PDF"}</button></div></details></div></div>
+ {!printOmissions.length&&<BoundaryWorkbookExport groups={chosen} allQuestions={questions} paperTier={builderTier} title={assessmentTitle}/>}<button className="primary full" disabled={!exportReady||printing} onClick={()=>void printAssessment()}>{printing?"Preparing PDF…":printOmissions.length?"Print partial copy / save PDF":exportMode==="teacher"?"Print teacher copy / save PDF":exportMode==="questions"?"Print questions / save PDF":exportMode==="marks"?"Print mark scheme / save PDF":"Print questions + mark scheme / save PDF"}</button></div></details></div></div>
 <div className="panel builder-clean-options print-hide"><fieldset className="builder-choice"><legend>Paper tier</legend><div className="builder-choice-options">{(["Any","Higher","Foundation","Crossover"] as const).map(value=><button type="button" key={value} className={builderTier===value?"primary small":"secondary small"} aria-pressed={builderTier===value} onClick={()=>setBuilderTier(value)}>{value==="Any"?"Mixed":value}</button>)}</div></fieldset><fieldset className="builder-choice"><legend>Calculator requirement</legend><div className="builder-choice-options">{(["Any","Calculator","Non-calculator"] as const).map(value=><button type="button" key={value} className={builderCalc===value?"primary small":"secondary small"} aria-pressed={builderCalc===value} onClick={()=>setBuilderCalc(value)}>{value==="Any"?"Mixed":value}</button>)}</div></fieldset><label>Time allowance (minutes)<input type="number" min="1" value={minutes} onChange={e=>setMinutes(Math.max(1,Number(e.target.value)||1))}/></label></div>
 {targetedInfo&&<section className="panel targeted-origin-banner print-hide"><h3>Targeted shadow of {targetedInfo.originalTitle}</h3><p>{targetedInfo.replacements.length} replacement questions · {targetedInfo.difficulty} difficulty. {targetedInfo.targetStudentGrade?`Historical marks for final Grade ${targetedInfo.targetStudentGrade} students. `:"Legacy selection: no target student grade recorded. "}Original assessment preserved.{shadowParentId?" Linked to the original assessment.":" Original account link unavailable because the original was not saved."}</p><details><summary>Original and replacement references</summary>{targetedInfo.replacements.map(choice=><p key={choice.originalKey}>{choice.originalIds.map(id=>questions.find(q=>q.id===id)?.sourceId||id).join(", ")} → {choice.replacementIds.map(id=>questions.find(q=>q.id===id)?.sourceId||id).join(", ")} · {choice.method==="official"?"Official shadow":"Smart alternative"}</p>)}</details></section>}
 {originalTargetedDraft&&<button type="button" className="secondary print-hide targeted-return" onClick={()=>{const original=originalTargetedDraft;openSavedAssessment(original.item);setEditingCloud(original.editing);setOriginalTargetedDraft(null)}}>Return to original assessment</button>}
@@ -690,7 +729,7 @@ const historicalSkills=skillFrequencies?historicalSkillFrequenciesFor(q,skillFre
  </li>})}
  </ol>
  {!chosenAll.length&&<div className="builder-order-empty"><p>Add questions from the Question Bank to arrange your paper.</p><button className="primary" onClick={()=>navigate("bank")}>Browse questions</button></div>}</aside><aside className="panel builder-clean-summary"><h3>Paper overview</h3><p>Questions <strong>{chosen.length}</strong></p><p>Total marks <strong>{total}</strong></p><hr/><h4>Topic breakdown</h4>{Array.from(new Set(chosen.map(g=>g.question.topic))).map(topic=><p key={topic}>{topic}<strong>{chosen.filter(g=>g.question.topic===topic).reduce((sum,g)=>sum+g.marks,0)} marks</strong></p>)}{!chosen.length&&<p className="hint">Add questions to see topic coverage.</p>}</aside></div>
-<EstimatedGradeBoundaries groups={chosen} allQuestions={questions} paperTier={builderTier}/>
+<EstimatedGradeBoundaries groups={paperGroups} allQuestions={questions} paperTier={builderTier}/>
 <div className="panel builder-clean-tools print-hide"><details className="builder-clean-settings"><summary>Paper settings ▾</summary><div className="builder-clean-settings-grid"><div className="builder-section"><h3>Teacher information</h3>{readyShadowSets.length>0&&<div className="shadow-builder-actions print-hide"><label>Official shadow set<select value={readyShadowSets.includes(shadowSetChoice)?shadowSetChoice:readyShadowSets[0]} onChange={e=>setShadowSetChoice(e.target.value)}>{readyShadowSets.map(name=><option key={name} value={name}>{name}</option>)}</select></label><button className="secondary full" type="button" disabled={!chosenAll.length} onClick={createShadowCopy}>Create Shadow Assessment</button><p className="hint">Creates a separate editable copy and preserves the original. Only fully reviewed linked shadow questions are substituted.</p>{shadowMessage&&<p role="status">{shadowMessage}</p>}</div>}
 <label className="print-hide">Historic performance by final student GCSE grade<select value={performanceGrade} onChange={e=>setPerformanceGrade(e.target.value)}>{options(["All grades",...Array.from({length:9},(_,i)=>String(i+1))])}</select></label><label className="check print-hide"><input type="checkbox" checked={printTeacherStats} onChange={e=>setPrintTeacherStats(e.target.checked)}/> Include historic performance on teacher printout</label><details className="builder-info-help print-hide"><summary>About the grade statistics</summary><p>Off by default. When enabled, historic performance prints on the teacher copy or marking pages. Student question pages stay clean.</p><p>Percentages show average available marks earned by pupils who achieved that final grade, not the proportion achieving full marks.</p></details></div><div className="builder-section"><h3>Student paper</h3><label className="check"><input type="checkbox" checked={includeName} onChange={e=>setIncludeName(e.target.checked)}/> Include student name box</label><label className="check"><input type="checkbox" checked={includeClass} onChange={e=>setIncludeClass(e.target.checked)}/> Include class box</label><label className="check"><input type="checkbox" checked={cover} onChange={e=>setCover(e.target.checked)}/> Include cover page</label>
  <div className="builder-numbering-options"><h4>Question numbering</h4>
@@ -704,9 +743,24 @@ const historicalSkills=skillFrequencies?historicalSkillFrequenciesFor(q,skillFre
  {exportReadiness.missingQuestions.length>0&&<p>Missing question images: {exportReadiness.missingQuestions.join("; ")}</p>}{exportReadiness.missingMarks.length>0&&<p>Missing mark schemes: {exportReadiness.missingMarks.join("; ")}</p>}
  {unavailableSelected.length>0&&<p>{unavailableSelected.length} saved question reference(s) are unavailable. Refresh the Question Bank before exporting. The saved selection is retained.</p>}
  {pendingPrintReviews.length>0&&<><p>Automatic numbering could not safely identify original print on {pendingPrintReviews.length} image(s). Use original numbering or adjust this layout once; the correction will be reused.</p>{pendingPrintReviews.map(asset=><p key={asset.maskKey}>{asset.label}: {numbering.results[asset.maskKey].status==="unsupported"?(numbering.results[asset.maskKey] as {reason:string}).reason:""}</p>)}<button className="secondary small" onClick={()=>setMaskEditorGroupKey(pendingPrintReviews[0].maskKey)}>Advanced numbering adjustment</button></>}
- </div>}</div>
+ </div>}
+ {canPrintRest&&!reviewingRest&&<button type="button" className="secondary small" onClick={()=>setPartialPrintReview(printBlockerSignature)}>Print the rest</button>}
+ {reviewingRest&&<section className="panel partial-print-panel" aria-label="Review questions to leave out">
+  <h3>Review questions to leave out</h3>
+  <ul>{printBlockers.map(item=><li key={item.key}><strong>{item.label}</strong> · {item.reason}</li>)}</ul>
+  <p>These whole questions and their mark schemes will be left out of this copy only. Your assessment will stay unchanged.</p>
+  <button type="button" className="primary small" onClick={previewPrintRest}>Preview without these questions</button>{" "}
+  <button type="button" className="secondary small" onClick={()=>setPartialPrintReview(null)}>Cancel</button>
+ </section>}
+ {printOmissions.length>0&&<section className="panel partial-print-panel" aria-label="Partial print preview">
+  <h3>Partial print preview</h3><p>{paperGroups.length} {paperGroups.length===1?"question":"questions"} · {paperTotal} marks. Your assessment is unchanged.</p>
+  <ul>{printOmissions.map(item=><li key={item.key}>Left out: {item.label}</li>)}</ul>
+  <button type="button" className="primary small" disabled={!exportReady||printing} onClick={()=>void printAssessment()}>{printing?"Preparing PDF…":"Print partial copy"}</button>{" "}
+  <button type="button" className="secondary small" disabled={printing} onClick={()=>{setPartialPrint(null);setPartialPrintReview(null);setPrintError("")}}>Return to full assessment</button>
+ </section>}
+ </div>
  {editingMaskAsset&&<AssessmentMaskEditor key={editingMaskAsset.maskKey+editingMaskAsset.src} asset={{...editingMaskAsset,key:editingMaskAsset.maskKey}} mask={numberingMasks[editingMaskAsset.maskKey]||numberingMaskProposal(editingMaskAsset,numbering.results[editingMaskAsset.maskKey])} replaceSourceTotals={replaceSourceTotals&&editingMaskAsset.kind==="question"} onChange={mask=>{const corrected=numbering.acceptManual(editingMaskAsset,mask);setNumberingMasks(previous=>({...previous,[editingMaskAsset.maskKey]:corrected}))}} onClose={()=>setMaskEditorGroupKey(null)}/>}
-<div className="layout builder-layout"><section className="results builder-preview-section" id="assessment-preview"><div className="section-heading builder-preview-head print-hide"><div><span className="builder-eyebrow">LIVE PAPER PREVIEW</span><h2>Assessment preview</h2><p>{chosen.length} distinct questions · {total} marks · {builderTier==="Any"?"Mixed tiers":builderTier} · {builderCalc==="Any"?"Mixed calculator":builderCalc}</p></div><button className="secondary small" onClick={()=>navigate("bank")}>+ Add questions</button></div> <AssessmentPaper groups={chosen} allQuestions={questions} mode={exportMode} sequential={renumberStudentQuestions} cover={cover} title={assessmentTitle} minutes={minutes} total={total} tier={builderTier} calculator={builderCalc} includeName={includeName} includeClass={includeClass} replaceSourceTotals={replaceSourceTotals} numberingResults={numbering.results} masks={numberingMasks} onReview={asset=>setMaskEditorGroupKey(asset.maskKey)} onRemove={removeGroup} teacherSourceMode={teacherSourceMode} performanceGrade={performanceGrade} printTeacherStats={printTeacherStats}/>
+<div className="layout builder-layout"><section className="results builder-preview-section" id="assessment-preview"><div className="section-heading builder-preview-head print-hide"><div><span className="builder-eyebrow">LIVE PAPER PREVIEW</span><h2>Assessment preview</h2><p>{paperGroups.length} distinct questions · {paperTotal} marks · {builderTier==="Any"?"Mixed tiers":builderTier} · {builderCalc==="Any"?"Mixed calculator":builderCalc}</p></div><button className="secondary small" onClick={()=>navigate("bank")}>+ Add questions</button></div> <AssessmentPaper groups={paperGroups} allQuestions={questions} mode={exportMode} sequential={renumberStudentQuestions} cover={cover} title={printOmissions.length?assessmentTitle+" (partial copy)":assessmentTitle} minutes={minutes} total={paperTotal} tier={builderTier} calculator={builderCalc} includeName={includeName} includeClass={includeClass} replaceSourceTotals={replaceSourceTotals} numberingResults={numbering.results} masks={numberingMasks} onReview={asset=>setMaskEditorGroupKey(asset.maskKey)} onRemove={printOmissions.length?undefined:removeGroup} teacherSourceMode={teacherSourceMode} performanceGrade={performanceGrade} printTeacherStats={printTeacherStats}/>
 </section></div></div>}
 {page==="saved"&&<>
  <PersonalResourceExplorer title="KS4 Assessments" label="assessments" folders={assessmentFolderCards} active={libraryFolder} onSelect={setLibraryFolder}

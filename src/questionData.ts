@@ -15,7 +15,7 @@ function sourceCalculator(paper:Row["exam_papers"], explicit:unknown):boolean|un
   return paper.paper_code[0]!=="1";
  }
 }
-export async function loadBankQuestions(onImageUrls?: (questions:BankQuestion[])=>void,imageUrlLifetimeSeconds=3600,onFirstPage?: (questions:BankQuestion[])=>void,qualification="GCSE Mathematics"):Promise<BankQuestion[]> {
+export async function loadBankQuestions(onImageUrls?: (questions:BankQuestion[])=>void,imageUrlLifetimeSeconds=3600,onFirstPage?: (questions:BankQuestion[])=>void,qualification="GCSE Mathematics",onImagesSettled?:()=>void):Promise<BankQuestion[]> {
  const {data:{session},error:sessionError}=await supabase.auth.getSession();
  if(sessionError)throw new Error("Authentication unavailable: "+sessionError.message);
  if(!session)throw new Error("Your session is not ready. Please sign in again.");
@@ -108,7 +108,7 @@ export async function loadBankQuestions(onImageUrls?: (questions:BankQuestion[])
    console.info("[MQB startup]",qualification,"asset signing",Math.round(performance.now()-signingStarted),"ms",signed.size,"links");
    // Reuse parsed metadata rather than rebuilding the entire catalogue after signing.
    onImageUrls(questions.map(q=>({...q,questionUrl:q.questionPath?signed.get(q.questionPath):undefined,markSchemeUrl:q.markSchemePath?signed.get(q.markSchemePath):undefined})));
-  })().catch(err=>console.warn("Image URLs unavailable; question metadata remains visible",err));
- }
+  })().catch(err=>console.warn("Image URLs unavailable; question metadata remains visible",err)).finally(()=>onImagesSettled?.());
+ }else onImagesSettled?.();
  return questions;
 }
