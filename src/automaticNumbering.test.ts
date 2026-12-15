@@ -42,6 +42,23 @@ describe("source-derived assessment numbering",()=>{
   const text=[word("14",110,25,16),word("students",132,25,60),word("are",198,25,24),word("present",228,25,56),word("Calculate",110,70,70),word("the",186,70,24),word("total",216,70,38),...footer];
   expect(detectAutomaticNumbering(text,options).status).toBe("unsupported");
  });
+ it("separates an isolated graph axis label from the numbered opening paragraph",()=>{
+  const rows=[
+   word("14",22,25,29,88,22),word("An",68,25,35,88,21),word("object",112,25,54),word("moves",177,25,52),word("from",237,25,43),word("rest.",288,25,46),
+   word("Here",70,81,42),word("is",120,81,14),word("the",142,81,27),word("distance",178,81,55),word("graph",241,81,48),word("shown",298,81,44),
+   word("after",69,113,45),word("the",123,113,28),word("object",159,113,53),word("starts",222,113,47),word("moving.",274,113,62),
+   word("Distance",24,390,80),word("(metres)",24,423,75),word("15",145,406,16),...footer
+  ];
+  const layout=ready(rows);
+  expect(layout.numberRects).toEqual([{left:.021,top:.03,width:.031,height:.03}]);
+  // A graph word in the gutter can't override nearby text or other body prose.
+  for(const altered of [
+   rows.map(w=>w.text==="Here"?{...w,box:{...w.box,left:25}}:w),
+   rows.map(w=>w.text==="Distance"?{...w,text:"Calculate"}:w),
+   rows.map(w=>w.text==="Distance"?{...w,box:{...w.box,top:136}}:w),
+   rows.map(w=>w.text==="14"&&w.box.top===25?{...w,confidence:60}:w),
+  ])expect(detectAutomaticNumbering(altered,options).status).toBe("unsupported");
+ });
  it("preserves multipart labels when a combined token supplies exact digit symbols",()=>{
   const number=word("14(a)",70,25,45);number.symbols=[{text:"1",box:{left:70,top:25,width:7,height:16}},{text:"4",box:{left:78,top:25,width:8,height:16}},{text:"(",box:{left:88,top:25,width:4,height:16}},{text:"a",box:{left:92,top:25,width:7,height:16}}];
   const layout=ready([number,word("Work",125,25,32),...footer]);
