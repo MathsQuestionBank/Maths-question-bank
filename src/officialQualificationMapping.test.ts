@@ -12,4 +12,9 @@ describe("official qualification mapping",()=>{
  expect(result.rows[0]).toMatchObject({series:"June 2025",tier:"Untiered",calculator:false,topic:"Algebra",strands:"Algebra; Calculus",gradePercent:{9:84.25,8:null,3:null}});
  });
  it("rejects unexpected headers",()=>expect(()=>parseOfficialMapping([[],[],[]],"statistics")).toThrow());
+ it("retains the official June 2024 2H Q8 skill but flags its broad primary classification",()=>{
+  const result=parseOfficialMapping([[],row({1:"Series",2:"Paper",3:"Question",11:"Skill",14:"Total Marks available"}),row({19:"9 (%)"}),row({1:"June 2024",2:"2H",3:"Q08",4:"Probability",5:"1d.02",6:"3",8:"3",11:"Characteristics of a normal distribution",12:"Probability",14:"6"})],"statistics");
+  expect(result.rows[0]).toMatchObject({question:"8",topic:"Probability",skills:"Characteristics of a normal distribution"});
+  expect(result.rows[0].review).toContain("Confirm primary topic and skill");
+ });
 });

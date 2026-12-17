@@ -48,7 +48,8 @@ export function parseOfficialMapping(cells:string[][],format:OfficialFormat){
  const meanPct=pct(cell(r,stats?15:13));
  const badStatsAllocation=stats&&(Object.values(assessmentObjectiveMarks).some(n=>!Number.isInteger(n)||n<0)||Object.values(assessmentObjectiveMarks).reduce((a,b)=>a+b,0)!==marks);
  const unexpectedInterviewLabel=interviewQuestion&&!correction&&!(topic==="Collecting data"&&skills==="Advantages of face-to-face interviews");
- const review=!topic||!skills||!ao?"Review missing classification":badStatsAllocation?"Review assessment-objective allocation":unexpectedInterviewLabel?"Review unexpected source classification for June 2024 1H Q5(e)":"";
+ const broadInvestigation=stats&&series==="June 2024"&&paper==="2H"&&question==="8"&&sourceSubtopic==="Probability"&&sourceSkill==="Characteristics of a normal distribution";
+ const review=!topic||!skills||!ao?"Review missing classification":badStatsAllocation?"Review assessment-objective allocation":unexpectedInterviewLabel?"Review unexpected source classification for June 2024 1H Q5(e)":broadInvestigation?"Confirm primary topic and skill: the six-mark Q8 assesses data collection and presentation as well as normality":"";
  if(review)issues.push(id+": "+review);
  rows.push({id,board,qualification,tier,series,paper,question,topic:topic||"Unmapped",strands:stats?sourceTopic:categories.join("; "),skills,review,excelRow:i+1,marks,ao,spec,gradePercent,meanPct,ungradedPct:pct(cell(r,stats?33:27),stats?100:1),calculator:stats||paper==="2",sourceTopic,sourceSkill,sourceSubtopic,assessmentObjectiveMarks,correction});
  const key=series+" "+paper;totals.set(key,(totals.get(key)||0)+marks);
