@@ -1,3 +1,4 @@
+import JSZip from "jszip";
 import {digest,validateQualificationSeries} from "./qualificationPilotIntake";
 import {pilotPublicationPlan} from "./qualificationPilotPublicationPlan";
 
@@ -11,6 +12,7 @@ export const qualificationPaperKey=(p:QualificationPaperIdentity)=>
 
 export type QualificationBatchEntry={
  filename:string;bundleSha256:string|null;paperKeys:string[];
+ skippedPaperKeys:string[];reviewPaperKeys:string[];
  groups:number;parts:number;marks:number;images:number;
  issues:string[];status:"validated"|"review-required"|"blocked"|"already-published";
 };
@@ -26,7 +28,7 @@ export async function validateQualificationBatch(
  const existing=new Set(published.map(qualificationPaperKey));
  const entries:QualificationBatchEntry[]=[];
  for(const file of files){
-  const entry:QualificationBatchEntry={filename:file.name,bundleSha256:null,paperKeys:[],groups:0,parts:0,marks:0,images:0,issues:[],status:"blocked"};
+  const entry:QualificationBatchEntry={filename:file.name,bundleSha256:null,paperKeys:[],skippedPaperKeys:[],reviewPaperKeys:[],groups:0,parts:0,marks:0,images:0,issues:[],status:"blocked"};
   try{
    if(file.size>40*1024*1024)throw Error("ZIP exceeds 40 MB.");
    entry.bundleSha256=await digest(new Uint8Array(await file.arrayBuffer()));
@@ -35,10 +37,11 @@ export async function validateQualificationBatch(
    entry.groups=checked.groups;entry.parts=checked.parts;entry.marks=checked.marks;entry.images=checked.assets.size;
    const plan=pilotPublicationPlan(checked.manifest);
    entry.issues=plan.flatMap(p=>p.issues);
-   const already=entry.paperKeys.filter(k=>existing.has(k));
-   if(already.length){
-    entry.issues.push(already.length===entry.paperKeys.length?"All papers already published.":"Archive overlaps published papers; rebuild using only unpublished papers.");
-    entry.status=already.length===entry.paperKeys.length?"already-published":"blocked";
+   entry.skippedPaperKeys=entry.paperKeys.filter(k=>existing.has(k));
+   entry.reviewPaperKeys=entry.paperKeys.filter(k=>!existing.has(k));
+   if(entry.skippedPaperKeys.length){
+    entry.issues.push(entry.reviewPaperKeys.length?"Published papers will be skipped; only new papers can enter review.":"All papers already published.");
+    entry.status=entry.reviewPaperKeys.length?"review-required":"already-published";
    }else entry.status=entry.issues.length?"review-required":"validated";
   }catch(error){entry.issues.push(error instanceof Error?error.message:String(error));}
   entries.push(entry);
@@ -60,4 +63,24 @@ export async function validateQualificationBatch(
   entry.status="blocked";if(!entry.issues.includes("Duplicate paper in batch."))entry.issues.push("Duplicate paper in batch.");
  }
  return entries;
+}
+
+/** Derive an unapproved review ZIP from one mixed archive. Published paper
+ * images and mappings are omitted byte-for-byte; no Storage or DB writes. */
+export async function selectUnpublishedQualificationPapers(file:File,published:readonly QualificationPaperIdentity[]){
+ const [entry]=await validateQualificationBatch([file],published);
+ if(entry.status==="blocked"||entry.status==="already-published")throw Error(entry.issues.join("; "));
+ const checked=await validateQualificationSeries(file);
+ const selected=new Set(entry.reviewPaperKeys);
+ const papers=checked.manifest.papers.filter(p=>selected.has(qualificationPaperKey(p)));
+ const zip=new JSZip();
+ for(const paper of papers)for(const question of paper.questions)for(const asset of [question.question_asset,question.mark_asset]){
+  const bytes=checked.assets.get(asset.path);
+  if(!bytes)throw Error("Missing validated image: "+asset.path);
+  zip.file(asset.path,bytes);
+ }
+ zip.file("intake-manifest.json",JSON.stringify({...checked.manifest,papers},null,2));
+ const output=new File([await zip.generateAsync({type:"arraybuffer",compression:"DEFLATE"})],file.name.replace(/\.zip$/i,"")+"-unpublished-review.zip",{type:"application/zip"});
+ await validateQualificationSeries(output);
+ return {file:output,skippedPaperKeys:entry.skippedPaperKeys,reviewPaperKeys:entry.reviewPaperKeys};
 }

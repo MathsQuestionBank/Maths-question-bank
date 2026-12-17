@@ -1,6 +1,6 @@
 import {supabase} from "./supabase";
 import {digest} from "./qualificationPilotIntake";
-import {PILOT_2025_ARCHIVE,validateQualificationForReview} from "./qualificationPublicationProfile";
+import {assertQualificationPublicationEnabled,PILOT_2025_ARCHIVE,validateQualificationForReview} from "./qualificationPublicationProfile";
 import {prepareApprovedPilotPublication} from "./prepareApprovedPilotPublication";
 
 /** Read-only publication preflight. Never infer an approval from a ZIP or
@@ -10,6 +10,7 @@ export async function preflightApprovedPilot(file:File){
  const {data:owner,error:roleError}=await supabase.rpc("is_approved_owner");
  if(authError||!user||roleError||owner!==true)throw Error("An approved owner session is required.");
  const validated=await validateQualificationForReview(file);
+ assertQualificationPublicationEnabled(validated.profile);
  const hash=await digest(new Uint8Array(await file.arrayBuffer()));
  if(validated.profile==="pilot-2025"&&hash!==PILOT_2025_ARCHIVE)throw Error("Select the corrected June 2025 pilot archive. The older staged bundle cannot be published.");
  const base="qualification-pilot-intake/"+user.id+"/"+hash+"/";

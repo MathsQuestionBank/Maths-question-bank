@@ -7,7 +7,7 @@ import {digest,validateQualificationPilot,validateQualificationSeries,type Pilot
 import {pilotPublicationPlan} from "../src/qualificationPilotPublicationPlan";
 import {buildPilotReview} from "../src/qualificationPilotReviewState";
 import {prepareApprovedPilotPublication} from "../src/prepareApprovedPilotPublication";
-import {qualificationPublicationProfile,statisticsReviewFingerprint,validateQualificationForReview} from "../src/qualificationPublicationProfile";
+import {assertQualificationPublicationEnabled,qualificationPublicationProfile,statisticsReviewFingerprint,validateQualificationForReview} from "../src/qualificationPublicationProfile";
 
 const sha=(b:Buffer|string)=>createHash("sha256").update(b).digest("hex");
 const md5=(b:Buffer|string)=>createHash("md5").update(b).digest("hex");
@@ -41,7 +41,8 @@ it("publishes only the audited June 2024 1H content after an explicit owner revi
  const {manifest,assets}=validated;
  expect(qualificationPublicationProfile(manifest)).toBe("statistics-2024-1h");
  const other=structuredClone(manifest);other.papers[0].paper_code="2H";
- expect(()=>qualificationPublicationProfile(other)).toThrow("only supports");
+ expect(qualificationPublicationProfile(other)).toBe("batch-review");
+ expect(()=>assertQualificationPublicationEnabled("batch-review")).toThrow("review-only");
  other.papers[0].series="June 2025";
  expect(qualificationPublicationProfile(other)).toBe("pilot-2025");
  await expect(validateQualificationPilot(file)).rejects.toThrow("Unsupported intake series");
@@ -96,7 +97,7 @@ it("publishes only the audited June 2024 1H content after an explicit owner revi
    // CI never contains exam material. In this disposable synthetic run only,
    // substitute its audit evidence; the real archive run uses the migration as-is.
    const hash=await db.query<{sha:string}>("select encode(sha256(convert_to(($1::jsonb)::text,'UTF8')),'hex') sha",[JSON.stringify(review.entries)]);
-   sql=sql.replace(/is distinct from '[a-f0-9]{64}' then\n    raise exception 'Review differs/, `is distinct from '${hash.rows[0].sha}' then\n    raise exception 'Review differs`)
+   sql=sql.replace(/is distinct from '[a-f0-9]{64}' then\r?\n\s+raise exception 'Review differs/, `is distinct from '${hash.rows[0].sha}' then\n    raise exception 'Review differs`)
     .replace(/asset_evidence jsonb := '\[[\s\S]*?\]'::jsonb;/,`asset_evidence jsonb := '${JSON.stringify(evidence)}'::jsonb;`);
   }
   await db.exec(sql);
