@@ -44,7 +44,7 @@ import { CroppedImage, type NumberingMask, type Crop } from "./CropEditor";
 import ZipImporter from "./ZipImporter";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./styles.css";
-import YearFolderSelect, {type YearFolder} from "./YearFolderSelect";
+import YearFolderSelect, {isYearFolder} from "./YearFolderSelect";
 import { isDirectOriginalAsset, loadBankQuestions, type BankQuestion } from "./questionData";
 import {shadowIsReady,shadowOptionsForOriginal,convertToShadowAssessment} from "./shadowAssessments";
 import { supabase } from "./supabase";
@@ -254,16 +254,33 @@ const [currentAssessmentId,setCurrentAssessmentId]=useState<string|null>(null);
 const [cloudItems,setCloudItems]=useState<CloudAssessment[]>([]);
 const [editingCloud,setEditingCloud]=useState<EditingAssessment|null>(null);
 const [cloudWriteStatus,setCloudWriteStatus]=useState("");
-const [saveYearFolder,setSaveYearFolder]=useState<YearFolder|"">("");
+const [saveYearFolder,setSaveYearFolder]=useState("");
+const [saveFolderOptions,setSaveFolderOptions]=useState<string[]>([]);
+useEffect(()=>{
+ if(page!=="builder")return;
+ let active=true;
+ void Promise.allSettled([loadAccountFolders(),getCloudAssessments()]).then(([dirs,items])=>{
+  if(active)setSaveFolderOptions([...(dirs.status==="fulfilled"?dirs.value:[]),...(items.status==="fulfilled"?items.value.map(entry=>entry.item.folder):[])]);
+ });
+ return()=>{active=false};
+},[page]);
 const currentDraft=():SavedAssessment=>({id:currentAssessmentId||"assessment-"+Date.now(),folder:editingCloud?editingCloud.folder??cloudItems.find(x=>x.cloudId===editingCloud.cloudId)?.item.folder??"Unfiled":saved.find(x=>x.id===currentAssessmentId)?.folder||"Unfiled",name:assessmentTitle.trim()||"Untitled assessment",ids:appendAssessmentGroupIds(questions,selected,[]),minutes,nameBox:includeName,classBox:includeClass,paperTier:builderTier,paperCalc:builderCalc,cover,answers:exportMode==="marks"||exportMode==="both",exportMode,teacherSourceMode,performanceGrade,printTeacherStats,renumberStudentQuestions,replaceSourceTotals,numberingMasks,linkedOriginalAssessmentId:shadowParentId||undefined,shadowSet:shadowAssessmentSet||undefined,targetedShadow:targetedInfo});
 const saveToAccount=async(asNew=false)=>{
  if(cloudBusy)return;
  const item=currentDraft();if(asNew)item.id="assessment-"+Date.now();
  setCloudBusy(true);setCloudWriteStatus("Saving to your account…");
  try{
-  if(saveYearFolder)item.folder=await ensureAccountYearFolder(saveYearFolder);
+  if(saveYearFolder){
+   if(isYearFolder(saveYearFolder))item.folder=await ensureAccountYearFolder(saveYearFolder);
+   else{
+    const names=await loadAccountFolders();
+    const existing=names.find(name=>name===saveYearFolder)??(await getCloudAssessments()).find(entry=>entry.item.folder===saveYearFolder)?.item.folder;
+    if(!existing)throw new Error("That personal folder is no longer available. Choose a different folder.");
+    item.folder=existing;
+   }
+  }
   const result=await saveVersionedAssessment(item,asNew?undefined:editingCloud??undefined);
-  setEditingCloud({...result,folder:item.folder});setSaveYearFolder("");
+  setEditingCloud({...result,folder:item.folder});setSaveYearFolder("");if(saveYearFolder)setSaveFolderOptions(old=>[...old,item.folder]);
   setCloudWriteStatus(saveYearFolder?"Saved to your account · "+item.folder:"Saved to your account");await refreshCloud()
  }
  catch(e){setCloudWriteStatus(e instanceof Error?e.message:"Save failed. Your open assessment has not been discarded.")}
@@ -697,7 +714,7 @@ const historicalSkills=skillFrequencies?historicalSkillFrequenciesFor(q,skillFre
  </section>}
  {page==="builder"&&<div className="builder-workspace builder-clean">
 <div className="panel builder-clean-title print-hide"><label>Assessment title<input value={assessmentTitle} onChange={e=>setAssessmentTitle(e.target.value)}/></label><div className="builder-clean-actions"> <button className="secondary builder-save-button" disabled={!chosen.length||cloudBusy} onClick={()=>void saveToAccount()}>{cloudBusy?"Saving…":editingCloud?"Save changes to my account":"Save to my account"}</button>
- <YearFolderSelect value={saveYearFolder} onChange={setSaveYearFolder} disabled={!chosen.length||cloudBusy} editing={!!(editingCloud||currentAssessmentId)}/>
+ <YearFolderSelect existing={[...saveFolderOptions,...folders,...cloudItems.map(entry=>entry.item.folder)]} value={saveYearFolder} onChange={setSaveYearFolder} disabled={!chosen.length||cloudBusy} editing={!!(editingCloud||currentAssessmentId)}/>
  {(editingCloud||currentAssessmentId)&&<button className="secondary" disabled={cloudBusy||!chosen.length} onClick={()=>void saveToAccount(true)}>Save as new assessment</button>}
  {cloudWriteStatus&&<p role="status" className="builder-save-status">{cloudWriteStatus}</p>}
  <button className="secondary builder-new-button" onClick={()=>{setTargetedOpen(false);setTargetedInfo(undefined);setOriginalTargetedDraft(null);setEditingCloud(null);setSaveYearFolder("");setCurrentAssessmentId(null);setAssessmentTitle("Mathematics Assessment");setSelected([]);setMinutes(45);setIncludeName(true);setIncludeClass(false);setBuilderTier("Any");setBuilderCalc("Any");setCover(false);setRenumberStudentQuestions(false);setReplaceSourceTotals(true);setNumberingMasks({});setMaskEditorGroupKey(null);setExportMode("questions");setTeacherSourceMode("inline");setPrintError("");setPerformanceGrade("All grades");setPrintTeacherStats(false);setShadowParentId(null);setShadowAssessmentSet(null);setShadowMessage("")}}>Start new assessment</button><details className="builder-clean-export"><summary>Export ▾</summary><div className="builder-section"><h3>Print & export</h3><fieldset className="builder-choice"><legend>Export format</legend><div className="builder-choice-options export-mode-options">{([{id:"questions",label:"Questions only"},{id:"teacher",label:"Teacher copy"},{id:"marks",label:"Mark scheme only"},{id:"both",label:"Questions + mark scheme"}] as const).map(mode=><button type="button" key={mode.id} className={exportMode===mode.id?"primary small":"secondary small"} aria-pressed={exportMode===mode.id} onClick={()=>setExportMode(mode.id)}>{mode.label}</button>)}</div></fieldset><p className="hint">Questions only creates a student paper. Questions + mark scheme places the matching marking pages after the student paper.</p>

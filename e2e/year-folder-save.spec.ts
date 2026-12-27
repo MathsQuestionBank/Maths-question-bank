@@ -12,8 +12,8 @@ async function fixture(page:Page){
  const other="11111111-1111-4111-8111-111111111111";
  const assessments:any[]=[{id:other,created_by:uid,title:"Existing root assessment",configuration:{folder:"Unfiled",minutes:45},created_at:date,revision:1}];
  const links:any[]=[{assessment_id:other,question_id:qid,position:0}];
- const folders:{name:string}[]=[];
- const ks3folders:{id:string;name:string}[]=[];
+ const folders:{name:string}[]=[{name:"Revision"},{name:"year 9"}];
+ const ks3folders:{id:string;name:string}[]=[{id:"99999999-9999-4999-8999-999999999999",name:"Homework"}];
  const worksheets:any[]=[{id:other,created_by:uid,title:"Existing root worksheet",year_group:7,question_ids:["ks3-original-7-1-1"],include_scaffolds:false,folder_id:null,created_at:date,updated_at:date}];
  const ks3Writes:any[]=[];
  await page.addInitScript(({token,user})=>localStorage.setItem("sb-ljisttslifnyrbuybfud-auth-token",JSON.stringify({access_token:token,refresh_token:"dummy",expires_at:4102444800,expires_in:999999999,token_type:"bearer",user})),{token:token(),user});
@@ -60,20 +60,20 @@ test("approved teacher can opt into a KS4 personal year folder without moving ot
  await page.getByRole("button",{name:"+ Add",exact:true}).click();
  await page.getByRole("button",{name:"Open assessment builder →"}).click();
  await expect(selector(page)).toHaveValue("");
- await expect(selector(page).locator("option")).toHaveText(["Folder (optional)","Year 7","Year 8","Year 9","Year 10","Year 11"]);
+ await expect(selector(page).locator("option")).toHaveText(["Folder (optional)","Year 7","Year 8","Year 9","Year 10","Year 11","Revision"]);
  await page.getByLabel("Assessment title").fill("Default root save");
  await page.getByRole("button",{name:"Save to my account",exact:true}).click();
  await expect(page.locator(".builder-save-status")).toHaveText("Saved to your account");
  await expect.poll(()=>data.assessments.length).toBe(2);
  expect(data.assessments[1].configuration.folder).toBe("Unfiled");
- expect(data.folders).toEqual([]);
+ expect(data.folders).toEqual([{name:"Revision"},{name:"year 9"}]);
  await selector(page).selectOption("Year 10");
- expect(data.folders).toEqual([]); // selecting alone has no side effects
+ expect(data.folders).toEqual([{name:"Revision"},{name:"year 9"}]); // selecting alone has no side effects
  await page.getByLabel("Assessment title").fill("Year 10 practice");
  await page.getByRole("button",{name:"Save as new assessment",exact:true}).click();
  await expect(page.locator(".builder-save-status")).toHaveText("Saved to your account · Year 10");
  await expect(selector(page)).toHaveValue("");
- expect(data.folders).toEqual([{name:"Year 10"}]);
+ expect(data.folders).toEqual([{name:"Revision"},{name:"year 9"},{name:"Year 10"}]);
  expect(data.assessments[2].configuration.folder).toBe("Year 10");
  expect(data.assessments.slice(0,2).map(a=>a.configuration.folder)).toEqual(["Unfiled","Unfiled"]);
  await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Assessments",exact:true}).click();
@@ -87,7 +87,19 @@ test("approved teacher can opt into a KS4 personal year folder without moving ot
  await page.getByRole("button",{name:"Save changes to my account",exact:true}).click();
  await expect(page.locator(".builder-save-status")).toHaveText("Saved to your account");
  expect(data.assessments[2].configuration.folder).toBe("Year 10");
- expect(data.folders.length).toBe(1);
+ expect(data.folders.length).toBe(3);
+ await selector(page).selectOption("Year 9");
+ await page.getByLabel("Assessment title").fill("Existing year folder");
+ await page.getByRole("button",{name:"Save as new assessment",exact:true}).click();
+ await expect(page.locator(".builder-save-status")).toHaveText("Saved to your account · year 9");
+ expect(data.assessments[3].configuration.folder).toBe("year 9");
+ expect(data.folders.length).toBe(3);
+ await selector(page).selectOption("Revision");
+ await page.getByLabel("Assessment title").fill("Revision folder assessment");
+ await page.getByRole("button",{name:"Save as new assessment",exact:true}).click();
+ await expect(page.locator(".builder-save-status")).toHaveText("Saved to your account · Revision");
+ expect(data.assessments[4].configuration.folder).toBe("Revision");
+ expect(data.folders.length).toBe(3);
 });
 
 test("KS3 optional year folders save the worksheet to the chosen private folder",async({page})=>{
@@ -98,17 +110,18 @@ test("KS3 optional year folders save the worksheet to the chosen private folder"
  await page.getByLabel("KS3 worksheet title").fill("Year 7 folder worksheet");
  await expect(selector(page)).toHaveValue("");
  await selector(page).selectOption("Year 7");
- expect(data.ks3folders).toEqual([]);
+ await expect(selector(page).locator("option",{hasText:"Homework"})).toHaveCount(1);
+ expect(data.ks3folders.map(f=>f.name)).toEqual(["Homework"]);
  await page.getByRole("button",{name:"Save to KS3 Worksheets",exact:true}).click();
  await expect(page.getByRole("status").filter({hasText:"Saved to KS3 Worksheets · Year 7."})).toBeVisible();
- expect(data.ks3folders.map(f=>f.name)).toEqual(["Year 7"]);
- expect(data.worksheets[1].folder_id).toBe(data.ks3folders[0].id);
+ expect(data.ks3folders.map(f=>f.name)).toEqual(["Homework","Year 7"]);
+ expect(data.worksheets[1].folder_id).toBe(data.ks3folders[1].id);
  expect(data.worksheets[0].folder_id).toBeNull();
  await expect(selector(page)).toHaveValue("");
  await page.getByRole("button",{name:"Update KS3 worksheet",exact:true}).click();
  await expect(page.getByRole("status").filter({hasText:"You can reopen it from the KS3 Worksheets tab."})).toBeVisible();
  expect(data.ks3Writes[1]).not.toHaveProperty("folder_id");
- expect(data.worksheets[1].folder_id).toBe(data.ks3folders[0].id);
+ expect(data.worksheets[1].folder_id).toBe(data.ks3folders[1].id);
  await page.goto("/ks3worksheets");
  await expect(page.getByRole("button",{name:"Existing root worksheet",exact:true})).toBeVisible();
  await page.getByRole("button",{name:"Year 7 (1 item)",exact:true}).click();
@@ -121,5 +134,10 @@ test("KS3 optional year folders save the worksheet to the chosen private folder"
  await page.getByRole("button",{name:"Save to KS3 Worksheets",exact:true}).click();
  await expect(page.getByRole("status").filter({hasText:"You can reopen it from the KS3 Worksheets tab."})).toBeVisible();
  expect(data.worksheets[2].folder_id).toBeNull();
- expect(data.ks3folders.length).toBe(1);
+ expect(data.ks3folders.length).toBe(2);
+ await selector(page).selectOption("Homework");
+ await page.getByRole("button",{name:"Update KS3 worksheet",exact:true}).click();
+ await expect(page.getByRole("status").filter({hasText:"Saved to KS3 Worksheets · Homework."})).toBeVisible();
+ expect(data.worksheets[2].folder_id).toBe(data.ks3folders[0].id);
+ expect(data.ks3folders.length).toBe(2);
 });
