@@ -88,27 +88,75 @@ export async function loadBankQuestions(onImageUrls?: (questions:BankQuestion[])
  const questions=mapRows(rows,new Map());
  console.info("[MQB startup] Complete catalogue",qualification,questions.length,"records",Math.round(performance.now()-started),"ms");
  if(onImageUrls&&rows.length){
-  const paths=[...new Set(rows.flatMap(r=>[r.question_storage_path,r.mark_scheme_storage_path]
-   .filter((p):p is string=>isDirectOriginalAsset(p,r.shadow_paper_id,r.shadow_publication_state))))];
   void (async()=>{
    const signingStarted=performance.now();
-   const signed=new Map<string,string>();
-   for(let i=0;i<paths.length;i+=100){
-    const {data:urls,error:signError}=await supabase.storage.from("exam-materials-private").createSignedUrls(paths.slice(i,i+100),imageUrlLifetimeSeconds);
-    if(signError){console.warn("Some private image links could not be refreshed",signError.message);continue;}
-    for(const u of urls||[])if(u.signedUrl&&u.path)signed.set(u.path,u.signedUrl);
-   }
-   const publishedIds=rows.filter(r=>r.shadow_publication_state==="published").map(r=>r.id);
-   for(let i=0;i<publishedIds.length;i+=100){
-    const {data,error}=await supabase.functions.invoke<{assets:{path:string;signedUrl:string}[]}>(
-     "shadow-publication-assets",{body:{ids:publishedIds.slice(i,i+100)}});
-    if(error || !data){console.warn("Published shadow image links could not be refreshed");continue;}
-    for(const asset of data.assets)signed.set(asset.path,asset.signedUrl);
-   }
+   const signed=await signQuestionAssets(questions,imageUrlLifetimeSeconds);
    console.info("[MQB startup]",qualification,"asset signing",Math.round(performance.now()-signingStarted),"ms",signed.size,"links");
    // Reuse parsed metadata rather than rebuilding the entire catalogue after signing.
    onImageUrls(questions.map(q=>({...q,questionUrl:q.questionPath?signed.get(q.questionPath):undefined,markSchemeUrl:q.markSchemePath?signed.get(q.markSchemePath):undefined})));
   })().catch(err=>console.warn("Image URLs unavailable; question metadata remains visible",err)).finally(()=>onImagesSettled?.());
  }else onImagesSettled?.();
  return questions;
+}
+
+
+// Refresh signed links independently of catalogue metadata. Published shadows
+// must always use the authorised edge function, not direct storage signing.
+export async function signQuestionAssets(questions:BankQuestion[],lifetime:number):Promise<Map<string,string>> {
+ const signed=new Map<string,string>();
+ const paths=[...new Set(questions.flatMap(q=>[q.questionPath,q.markSchemePath]
+  .filter((p):p is string=>isDirectOriginalAsset(p,q.shadowPaperId,q.shadowPublicationState))))];
+ for(let i=0;i<paths.length;i+=100){
+  const {data,error}=await supabase.storage.from("exam-materials-private").createSignedUrls(paths.slice(i,i+100),lifetime);
+  if(error){console.warn("Some private image links could not be refreshed",error.message);continue;}
+  for(const u of data||[])if(u.signedUrl&&u.path)signed.set(u.path,u.signedUrl);
+ }
+ const publishedIds=questions.filter(q=>q.shadowPublicationState==="published").map(q=>q.id);
+ for(let i=0;i<publishedIds.length;i+=100){
+  const {data,error}=await supabase.functions.invoke<{assets:{path:string;signedUrl:string}[]}>(
+   "shadow-publication-assets",{body:{ids:publishedIds.slice(i,i+100)}});
+  if(error || !data){console.warn("Published shadow image links could not be refreshed");continue;}
+  for(const asset of data.assets)signed.set(asset.path,asset.signedUrl);
+ }
+ return signed;
+}
+
+// Preserve valid links while renewing only the needed rows. Shadow links have
+// shorter validity and can never be extended by a direct-original refresh.
+export function questionsNeedingAssetRefresh(questions:BankQuestion[],refreshed:ReadonlyMap<string,number>,now:number,isOwner:boolean,selected?:ReadonlySet<string>,retryAfter:ReadonlyMap<string,number>=new Map()):BankQuestion[]{
+ return questions.filter(q=>{
+  if((retryAfter.get(q.id)??0)>now||!q.questionPath&&!q.markSchemePath)return false;
+  const shadow=q.shadowPublicationState==="published";
+  if(!shadow&&!isDirectOriginalAsset(q.questionPath,q.shadowPaperId,q.shadowPublicationState)&&!isDirectOriginalAsset(q.markSchemePath,q.shadowPaperId,q.shadowPublicationState))return false;
+  if(selected&&!selected.has(q.id)&&!shadow)return false;
+  const age=now-(refreshed.get(q.id)??0);
+  return age>=assetRenewalInterval(q,isOwner);
+ });
+}
+
+/** Only retain still-authorised links when refreshed metadata has the same asset identity. */
+export function retainQuestionAssetLinks(next:BankQuestion[],previous:BankQuestion[],refreshed:Map<string,number>):BankQuestion[]{
+ const byId=new Map(previous.map(q=>[q.id,q]));
+ const ids=new Set(next.map(q=>q.id));
+ for(const id of refreshed.keys())if(!ids.has(id))refreshed.delete(id);
+ return next.map(q=>{
+  const old=byId.get(q.id);
+  if(!old||old.questionPath!==q.questionPath||old.markSchemePath!==q.markSchemePath||
+    old.shadowPublicationState!==q.shadowPublicationState||old.shadowPaperId!==q.shadowPaperId){
+   refreshed.delete(q.id);
+   return q;
+  }
+  return {...q,questionUrl:old.questionUrl,markSchemeUrl:old.markSchemeUrl};
+ });
+}
+
+export const assetRenewalInterval=(q:BankQuestion,isOwner:boolean)=>(q.shadowPublicationState==="published"?3:isOwner?45:11)*60*1000;
+/** Confirm a renewal only when all actual asset paths were authorised. */
+export function hasRenewedAssets(q:BankQuestion,signed:ReadonlyMap<string,string>):boolean{
+ return (!q.questionPath||signed.has(q.questionPath))&&(!q.markSchemePath||signed.has(q.markSchemePath));
+}
+export function mergeRenewedAssetLinks(q:BankQuestion,signed:ReadonlyMap<string,string>,expired:boolean):BankQuestion{
+ const preserve=!expired&&q.shadowPublicationState!=="published";
+ return {...q,questionUrl:q.questionPath?signed.get(q.questionPath)??(preserve?q.questionUrl:undefined):undefined,
+  markSchemeUrl:q.markSchemePath?signed.get(q.markSchemePath)??(preserve?q.markSchemeUrl:undefined):undefined};
 }

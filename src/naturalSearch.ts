@@ -3,7 +3,7 @@ export type SearchFilterKey="tier"|"calc"|"grade"|"ao"|"marks"|"series"|"paper"|
 export type SearchFilter={key:SearchFilterKey;value:string;label:string;start:number;end:number};
 const rules:{key:SearchFilterKey;pattern:RegExp;value:(m:RegExpMatchArray)=>string;label?:(v:string)=>string}[]=[
  {key:"crossover",pattern:/\bcross[\s-]*over(?:\s+skills?)?\b/gi,value:()=>"shared",label:()=>"Crossover skills"},
- {key:"frequency",pattern:/\b(?:most[\s-]+frequent|most[\s-]+common|frequently[\s-]+tested)\b/gi,value:()=>"most-frequent",label:()=>"Most frequent"},
+ {key:"frequency",pattern:/\b(?:most[\s-]+frequent(?:ly(?:[\s-]+tested)?)?|most[\s-]+common|frequently[\s-]+tested)\b/gi,value:()=>"most-frequent",label:()=>"Most frequent"},
  {key:"tier",pattern:/\b(foundation|higher)(?:\s+tier)?\b/gi,value:m=>m[1][0].toUpperCase()+m[1].slice(1).toLowerCase()},
  {key:"calc",pattern:/\b(non[\s-]*calc(?:ulator)?|no\s+calculator|calculator(?:\s+allowed)?|calc)\b/gi,value:m=>/^(non|no)/i.test(m[0])?"Non-calculator":"Calculator"},
  {key:"grade",pattern:/\b(?:target\s+)?grade\s*([1-9])\b/gi,value:m=>m[1],label:v=>"Target grade "+v},

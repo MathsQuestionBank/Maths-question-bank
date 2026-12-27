@@ -6,12 +6,12 @@ import "./personalResourceExplorer.css";
 type Folder={key:string;title:string;count:number;manage?:boolean};
 type FileItem={id:string;title:string;folder:string;details:string[];open:()=>void;rename:()=>void;remove:()=>void};
 type Menu={target:HTMLElement;file?:FileItem;folder?:Folder;x:number;y:number};
-type Pending={kind:"create"}|{kind:"detail"|"move";file:FileItem};
+type Pending={kind:"create"}|{kind:"detail"|"move";file:FileItem}|{kind:"bulkMove";files:FileItem[]};
 type Props={
  title:string;label:"worksheets"|"assessments";folders:Folder[];active:string;onSelect:(key:string)=>void;
  entries:FileItem[];busy:boolean;empty:string;status?:ReactNode;
  onCreate:(name:string)=>void;onRenameFolder:(key:string)=>void;onRemoveFolder:(key:string)=>void;onRefresh:()=>void;
- onOpenDepartment:()=>void;onShare:(draft:ShareDraft)=>void;onShareSaved:(id:string)=>void;onMove:(id:string,key:string)=>void;
+ onOpenDepartment:()=>void;onShare:(draft:ShareDraft)=>void;onShareSaved:(id:string)=>void;onMove:(id:string,key:string)=>void;onMoveMany:(ids:string[],key:string)=>void;
 };
 const privateDrag="application/x-mqb-saved-resource";
 function Icon({kind}:{kind:"folder"|"shared"|"file"}){
@@ -22,15 +22,37 @@ function Icon({kind}:{kind:"folder"|"shared"|"file"}){
  </svg>;
 }
 
-export default function PersonalResourceExplorer({title,label,folders,active,onSelect,entries,busy,empty,status,onCreate,onRenameFolder,onRemoveFolder,onRefresh,onOpenDepartment,onShare,onShareSaved,onMove}:Props){
- const [query,setQuery]=useState(""),[selected,setSelected]=useState(""),[menu,setMenu]=useState<Menu|null>(null),[pending,setPending]=useState<Pending|null>(null);
+export default function PersonalResourceExplorer({title,label,folders,active,onSelect,entries,busy,empty,status,onCreate,onRenameFolder,onRemoveFolder,onRefresh,onOpenDepartment,onShare,onShareSaved,onMove,onMoveMany}:Props){
+ const [query,setQuery]=useState(""),[menu,setMenu]=useState<Menu|null>(null),[pending,setPending]=useState<Pending|null>(null);
  const [over,setOver]=useState("");
- const drag=useRef<string|null>(null),menuRef=useRef<HTMLDivElement>(null),dialog=useRef<HTMLDialogElement>(null),area=useRef<HTMLElement>(null),restore=useRef<HTMLElement|null>(null);
+ const [selection,setSelection]=useState<string[]>([]),[selectMode,setSelectMode]=useState(false);const anchor=useRef<string|null>(null);
+ const drag=useRef<string|null>(null),dragged=useRef<string[]>([]),menuRef=useRef<HTMLDivElement>(null),dialog=useRef<HTMLDialogElement>(null),area=useRef<HTMLElement>(null),restore=useRef<HTMLElement|null>(null);
  const id=useId();
  const current=folders.find(folder=>folder.key===active);
  const root=active==="Unfiled";
  const sorted=useMemo(()=>[...entries].sort((a,b)=>a.title.localeCompare(b.title,"en-GB",{numeric:true})),[entries]);
- const visible=sorted.filter(item=>(active==="All"||active===item.folder)&&item.title.toLowerCase().includes(query.trim().toLowerCase()));
+ const searching=!!query.trim();
+ const visible=sorted.filter(item=>(searching||active==="All"||active===item.folder)&&item.title.toLowerCase().includes(query.trim().toLowerCase()));
+ const selectedFiles=visible.filter(item=>selection.includes(item.id));
+ const clearSelection=()=>{setSelection([]);anchor.current=null;};
+ const changeQuery=(value:string)=>{setQuery(value);clearSelection();};
+ const folderName=(key:string)=>key==="Unfiled"?"Personal resources":folders.find(folder=>folder.key===key)?.title??key;
+ function selectFile(e:MouseEvent<HTMLButtonElement>,entry:FileItem){
+  setMenu(null);
+  if(e.shiftKey&&anchor.current){
+   const start=visible.findIndex(item=>item.id===anchor.current),end=visible.findIndex(item=>item.id===entry.id);
+   if(start>=0&&end>=0){const range=visible.slice(Math.min(start,end),Math.max(start,end)+1).map(item=>item.id);setSelection(previous=>e.ctrlKey||e.metaKey?[...new Set([...previous,...range])]:range);return;}
+  }
+  anchor.current=entry.id;
+  if(selectMode||e.ctrlKey||e.metaKey||e.shiftKey){setSelection(previous=>previous.includes(entry.id)?previous.filter(id=>id!==entry.id):[...previous,entry.id]);return;}
+  setSelection([entry.id]);
+  if(e.detail===0||("pointerType" in e.nativeEvent&&e.nativeEvent.pointerType==="touch")||window.matchMedia("(pointer: coarse)").matches)entry.open();
+ }
+ function moveFiles(files:string[],key:string){
+  const ids=files.filter(id=>entries.some(item=>item.id===id&&item.folder!==key));
+  if(ids.length===1)onMove(ids[0],key);else if(ids.length>1)onMoveMany(ids,key);
+  if(ids.length)clearSelection();
+ }
  const privateFolders=folders.filter(x=>x.key!=="Unfiled").sort((a,b)=>a.title.localeCompare(b.title,"en-GB",{numeric:true}));
  useEffect(()=>{
   if(!menu)return;
@@ -51,13 +73,13 @@ export default function PersonalResourceExplorer({title,label,folders,active,onS
  },[pending]);
  function enter(key:string){
   if(busy)return;
-  setMenu(null);setQuery("");setSelected("");onSelect(key);
+  setMenu(null);setQuery("");clearSelection();setSelectMode(false);onSelect(key);
   requestAnimationFrame(()=>area.current?.focus());
  }
  function showOptions(target:HTMLElement,entry?:FileItem,folder?:Folder,point?:{x:number;y:number}){
   if(busy||pending)return;
   const box=target.getBoundingClientRect();
-  const count=entry?6:folder?3:(current?.manage?5:3);
+  const count=entry?(selection.includes(entry.id)&&selectedFiles.length>1?2:6):folder?3:(current?.manage?5:3);
   setMenu({target,file:entry,folder,x:Math.max(6,Math.min(point?.x??box.left,innerWidth-207)),y:Math.max(6,Math.min(point?.y??box.bottom+4,innerHeight-count*42-12))});
  }
  function context(e:MouseEvent<HTMLElement>,entry?:FileItem,folder?:Folder){
@@ -86,10 +108,14 @@ export default function PersonalResourceExplorer({title,label,folders,active,onS
   if(pending.kind==="create"){
    const name=String(values.get("name")??"").trim();
    if(!name)return;onCreate(name);setQuery("");
+  }else if(pending.kind==="bulkMove"){
+   const key=String(values.get("folder")??"");
+   if(!folders.some(folder=>folder.key===key))return;
+   moveFiles(pending.files.map(file=>file.id),key);
   }else if(pending.kind==="move"){
    const key=String(values.get("folder")??"");
    if(!folders.some(folder=>folder.key===key))return;
-   if(key!==pending.file.folder)onMove(pending.file.id,key);
+   if(key!==pending.file.folder)moveFiles([pending.file.id],key);
   }
   finishDialog();
  }
@@ -121,7 +147,7 @@ export default function PersonalResourceExplorer({title,label,folders,active,onS
    if(files.length===1)onShare(shareDraftForFile(files[0]));
    else if(files.length>1)onShare({title:"",files});
   }else{
-   const fileId=dragId(e);if(fileId)onShareSaved(fileId);
+   const fileId=dragId(e);if(fileId&&dragged.current.length===1)onShareSaved(fileId);
   }
  }
  return <div className="resource-explorer personal-resource-explorer panel">
@@ -129,41 +155,44 @@ export default function PersonalResourceExplorer({title,label,folders,active,onS
   <div className="resource-explorer-toolbar">
    {root?<h2>Personal resources</h2>:<nav aria-label="Personal resource folder">
     <button type="button" className={`secondary small${over==="unfiled"?" resource-explorer-drop":""}`} onClick={()=>enter("Unfiled")}
-     {...dropHandlers("unfiled",personalDrop,e=>{const fileId=dragId(e);if(fileId)onMove(fileId,"Unfiled")})}>← Personal resources</button>
+     {...dropHandlers("unfiled",personalDrop,e=>{const fileId=dragId(e);if(fileId)moveFiles(dragged.current,"Unfiled")})}>← Personal resources</button>
     <h2>{active==="All"?"All "+label:current?.title??"Personal resources"}</h2>
    </nav>}
    <div className="resource-explorer-tools">
-    <input type="search" value={query} aria-label={"Find saved "+label} placeholder={label==="assessments"?"Find an assessment…":"Find a worksheet…"} onChange={e=>setQuery(e.target.value)}/>
+    <input type="search" value={query} aria-label={"Find saved "+label} placeholder={label==="assessments"?"Find an assessment…":"Find a worksheet…"} onChange={e=>changeQuery(e.target.value)}/>
+    <button type="button" className="secondary small" aria-pressed={selectMode} disabled={busy} onClick={()=>{if(selectMode)clearSelection();setSelectMode(value=>!value);}}>{selectMode?"Done selecting":"Select files"}</button>
     <button type="button" className="secondary small resource-ellipsis" title="Folder options" aria-label="Personal folder options" aria-expanded={!!menu&&!menu.file&&!menu.folder} disabled={busy}
      onClick={e=>menu&&!menu.file&&!menu.folder?setMenu(null):showOptions(e.currentTarget)}>⋯</button>
    </div>
   </div>
+  {searching&&<p className="personal-search-scope" role="status">Searching all personal folders · {visible.length} {visible.length===1?"result":"results"}</p>}
+  {(selectMode||selectedFiles.length>1)&&<div className="resource-explorer-selection"><span aria-live="polite">{selectedFiles.length} selected</span><button type="button" className="secondary small" disabled={busy||!selectedFiles.length} onClick={()=>showDialog({kind:"bulkMove",files:selectedFiles})}>Move selected…</button><button type="button" className="secondary small" disabled={busy||!selectedFiles.length} onClick={clearSelection}>Clear selection</button></div>}
   {status&&<div className="resource-explorer-message personal-resource-status">{status}</div>}
   <section ref={area} tabIndex={0} className="resource-explorer-area" aria-label="Personal folder contents" onContextMenu={context} onKeyDown={keys}
    onDragOver={e=>{if(externalFiles(e))e.preventDefault()}} onDrop={e=>{if(externalFiles(e))e.preventDefault()}}>
    <ul className="resource-explorer-grid">
-    <li data-resource-tile><button type="button" className={`resource-tile personal-shared-tile${over==="shared"?" resource-explorer-drop":""}`}
+    {!searching&&<li data-resource-tile><button type="button" className={`resource-tile personal-shared-tile${over==="shared"?" resource-explorer-drop":""}`}
      aria-label="Department Resources Shared with the department" title="Department Resources (shared)" onClick={onOpenDepartment}
-     {...dropHandlers("shared",e=>externalFiles(e)||personalDrop(e),toShared)}>
+     {...dropHandlers("shared",e=>externalFiles(e)||(personalDrop(e)&&dragged.current.length===1),toShared)}>
      <Icon kind="shared"/><span>Department Resources</span><small>Shared</small>
-    </button></li>
-    {root&&privateFolders.map(folder=><li key={folder.key} data-resource-tile>
+    </button></li>}
+    {root&&!searching&&privateFolders.map(folder=><li key={folder.key} data-resource-tile>
      <button type="button" className={`resource-tile${over===folder.key?" resource-explorer-drop":""}`} disabled={busy}
       aria-label={folder.title+" ("+folder.count+" "+(folder.count===1?"item":"items")+")"} title={folder.title}
       onClick={()=>enter(folder.key)} onContextMenu={e=>context(e,undefined,folder)} onKeyDown={e=>keys(e,undefined,folder)}
-      {...dropHandlers(folder.key,personalDrop,e=>{const fileId=dragId(e);if(fileId)onMove(fileId,folder.key)})}>
+      {...dropHandlers(folder.key,personalDrop,e=>{const fileId=dragId(e);if(fileId)moveFiles(dragged.current,folder.key)})}>
       <Icon kind="folder"/><span>{folder.title}</span>
      </button>
      {folder.manage&&<button type="button" className="secondary small resource-ellipsis resource-tile-more" aria-label={"Folder options for "+folder.title}
       aria-expanded={menu?.folder?.key===folder.key} title={"Folder options for "+folder.title} onClick={e=>showOptions(e.currentTarget,undefined,folder)} disabled={busy}>⋯</button>}
     </li>)}
     {visible.map(entry=><li key={entry.id} data-resource-tile>
-     <button type="button" className={`resource-tile personal-file-open${selected===entry.id?" resource-tile-selected":""}`} disabled={busy} title={entry.title}
-      aria-label={entry.title} draggable={!busy}
-      onClick={e=>{setSelected(entry.id);setMenu(null);if(e.detail===0||("pointerType" in e.nativeEvent&&e.nativeEvent.pointerType==="touch")||window.matchMedia("(pointer: coarse)").matches)entry.open()}}
-      onDoubleClick={entry.open} onContextMenu={e=>context(e,entry)} onKeyDown={e=>keys(e,entry)}
-      onDragStart={e=>{drag.current=entry.id;e.dataTransfer.effectAllowed="copyMove";e.dataTransfer.setData(privateDrag,entry.id)}} onDragEnd={()=>{drag.current=null;setOver("")}}>
-      <Icon kind="file"/><span>{entry.title}</span>
+     <button type="button" className={`resource-tile personal-file-open${selection.includes(entry.id)?" resource-tile-selected":""}`} disabled={busy} title={entry.title}
+      aria-label={entry.title} aria-pressed={selection.includes(entry.id)} draggable={!busy}
+      onClick={e=>selectFile(e,entry)}
+      onDoubleClick={e=>{if(!selectMode&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey)entry.open()}} onContextMenu={e=>context(e,entry)} onKeyDown={e=>keys(e,entry)}
+      onDragStart={e=>{drag.current=entry.id;dragged.current=selection.includes(entry.id)?selectedFiles.map(file=>file.id):[entry.id];e.dataTransfer.effectAllowed=dragged.current.length>1?"move":"copyMove";e.dataTransfer.setData(privateDrag,entry.id)}} onDragEnd={()=>{drag.current=null;dragged.current=[];setOver("")}}>
+      <Icon kind="file"/><span>{entry.title}</span>{(searching||active==="All")&&<small className="personal-file-location">{folderName(entry.folder)}</small>}
      </button>
      <button type="button" className="secondary small resource-ellipsis resource-tile-more" aria-label={"Options for "+entry.title} title={"Options for "+entry.title}
       disabled={busy} aria-expanded={menu?.file?.id===entry.id} onClick={e=>menu?.file?.id===entry.id?setMenu(null):showOptions(e.currentTarget,entry)}>⋯</button>
@@ -182,14 +211,17 @@ export default function PersonalResourceExplorer({title,label,folders,active,onS
      e.preventDefault();buttons[(idx+(e.key==="ArrowDown"?1:buttons.length-1))%buttons.length]?.focus();
     }
    }}>
-   {menu.file?<>
+   {menu.file?(selectedFiles.length>1&&selection.includes(menu.file.id)?<>
+    <button type="button" onClick={()=>showDialog({kind:"bulkMove",files:selectedFiles})}>Move selected…</button>
+    <button type="button" onClick={()=>activate(clearSelection)}>Clear selection</button>
+   </>:<>
     <button type="button" onClick={()=>activate(menu.file!.open,false)}>Open / Edit</button>
     <button type="button" onClick={()=>showDialog({kind:"move",file:menu.file!})}>Move to folder…</button>
     <button type="button" onClick={()=>activate(menu.file!.rename)}>Rename…</button>
     <button type="button" onClick={()=>showDialog({kind:"detail",file:menu.file!})}>File details</button>
     <button type="button" onClick={()=>activate(()=>onShareSaved(menu.file!.id),false)}>Share a copy…</button>
     <button type="button" className="resource-delete" onClick={()=>activate(menu.file!.remove)}>Delete…</button>
-   </>:menu.folder?<>
+   </>):menu.folder?<>
     <button type="button" onClick={()=>enter(menu.folder!.key)}>Open folder</button>
     {menu.folder.manage&&<>
      <button type="button" onClick={()=>activate(()=>onRenameFolder(menu.folder!.key))}>Rename folder…</button>
@@ -206,7 +238,7 @@ export default function PersonalResourceExplorer({title,label,folders,active,onS
    </>}
   </div>}
   {pending&&<dialog ref={dialog} aria-labelledby={id} className="resource-dialog" onCancel={e=>{e.preventDefault();finishDialog()}}>
-   <header><h2 id={id}>{pending.kind==="create"?"New folder":pending.kind==="move"?"Move to folder":pending.file.title}</h2><div><button className="secondary small" type="button" aria-label="Close" onClick={finishDialog}>×</button></div></header>
+   <header><h2 id={id}>{pending.kind==="create"?"New folder":pending.kind==="move"?"Move to folder":pending.kind==="bulkMove"?"Move selected files":pending.file.title}</h2><div><button className="secondary small" type="button" aria-label="Close" onClick={finishDialog}>×</button></div></header>
    <div className="resource-dialog-body">
     {pending.kind==="create"?<form className="resource-action-form" onSubmit={submit}>
      <label>Folder name<input name="name" maxLength={100} required/></label><button type="submit" className="primary small" disabled={busy}>Create folder</button>
@@ -214,6 +246,10 @@ export default function PersonalResourceExplorer({title,label,folders,active,onS
      <p>{pending.file.title}</p><label>Destination<select name="folder" defaultValue={pending.file.folder}>
       <option value="Unfiled">Unfiled (main folder)</option>{privateFolders.map(folder=><option key={folder.key} value={folder.key}>{folder.title}</option>)}
      </select></label><button type="submit" className="primary small" disabled={busy}>Move file</button>
+    </form>:pending.kind==="bulkMove"?<form className="resource-action-form" onSubmit={submit}>
+     <p>{pending.files.length} {pending.files.length===1?"file":"files"} selected. Your files remain private.</p>
+     <label>Destination<select name="folder" required defaultValue=""><option value="" disabled>Choose a folder</option><option value="Unfiled">Personal resources (main folder)</option>{privateFolders.map(folder=><option key={folder.key} value={folder.key}>{folder.title}</option>)}</select></label>
+     <button type="submit" className="primary small" disabled={busy}>Move selected files</button>
     </form>:pending.file.details.filter(Boolean).map((detail,i)=><p key={i}>{detail}</p>)}
    </div>
   </dialog>}

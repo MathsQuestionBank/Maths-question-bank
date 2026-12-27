@@ -38,6 +38,22 @@ export default function KS3SavedList({onOpen,onOpenDepartment,onShare}:{onOpen:(
   if(!row||target===undefined||(row.folder_id??null)===target)return;
   void run(()=>moveKS3Worksheet(id,target),"Worksheet moved to "+(target?folders.find(folder=>folder.id===target)?.name:"Unfiled")+".");
  };
+ const moveMany=async(ids:string[],key:string)=>{
+  const target=key==="Unfiled"?null:folders.find(folder=>folder.id===key)?.id;
+  if(busy||target===undefined)return;
+  const items=rows.filter(row=>ids.includes(row.id)&&(row.folder_id??null)!==target);
+  if(!items.length)return;
+  setBusy(true);setError("");setMessage("");
+  const failed:string[]=[];let moved=0;
+  try{
+   for(const item of items){
+    try{await moveKS3Worksheet(item.id,target);moved++}catch(e){failed.push(item.title+": "+(e instanceof Error?e.message:String(e)))}
+   }
+   await reload();
+   setMessage(moved+" worksheet(s) moved.");
+   if(failed.length)setError("Could not move "+failed.length+": "+failed.join("; "));
+  }finally{setBusy(false)}
+ };
  const shareSaved=(id:string)=>{
   const row=rows.find(item=>item.id===id);
   if(row)onShare({title:row.title,category:"Worksheet",stage:"KS3",savedCopy:true});
@@ -55,7 +71,7 @@ export default function KS3SavedList({onOpen,onOpenDepartment,onShare}:{onOpen:(
    void run(()=>deleteKS3Folder(id),"Folder deleted. Worksheets are in Unfiled.");
  };
  return <PersonalResourceExplorer title="KS3 Worksheets" label="worksheets" folders={views} active={active} onSelect={setActive}
-  onOpenDepartment={onOpenDepartment} onShare={onShare} onShareSaved={shareSaved} busy={busy} onMove={move}
+  onOpenDepartment={onOpenDepartment} onShare={onShare} onShareSaved={shareSaved} busy={busy} onMove={move} onMoveMany={(ids,key)=>void moveMany(ids,key)}
   empty={rows.length?"No worksheets in this folder.":"No KS3 worksheets saved yet. Select questions in KS3 Resources and choose Save to My Worksheets."}
   status={error||message?<>{error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}</>:undefined}
   onCreate={name=>void run(async()=>{const folder=await writeKS3Folder(name);setActive(folder.id)},"Folder created.")}

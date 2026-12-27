@@ -172,3 +172,21 @@ test("crossover Insights compares both tiers and calculator coverage",async({pag
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  expect(counts().writes).toBe(0);
 });
+
+test("quick searches replace previous filters without leaving the worksheet basket",async({page})=>{
+ await openBracketFixture(page,false);
+ const input=page.getByRole("combobox",{name:"Search questions, topics or skills"});
+ await input.fill("most frequently non calc questions");
+ await expect(page.getByRole("button",{name:"Remove search filter Most frequent",exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Remove search filter Non-calculator",exact:true})).toBeVisible();
+ await input.fill("Foundation double brackets");
+ await page.locator(".v62-result-card").first().getByRole("button",{name:"+ Add",exact:true}).click();
+ await expect(page.locator(".v62-basket .count")).toHaveText("1");
+ await page.locator(".cb-quick-searches summary").click();
+ await page.getByRole("button",{name:"Higher grade 9 problem solving",exact:true}).click();
+ await expect(input).toHaveValue("Higher grade 9 problem solving");
+ await expect(page.getByRole("group",{name:"Tier",exact:true}).getByRole("button",{name:"Higher",exact:true})).toHaveAttribute("aria-pressed","true");
+ await expect(page.getByRole("button",{name:"Remove search filter Target grade 9",exact:true})).toBeVisible();
+ await expect(page.locator(".cb-quick-searches")).not.toHaveAttribute("open","");
+ await expect(page.locator(".v62-basket .count")).toHaveText("1");
+});

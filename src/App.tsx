@@ -45,7 +45,7 @@ import ZipImporter from "./ZipImporter";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./styles.css";
 import YearFolderSelect, {isYearFolder} from "./YearFolderSelect";
-import { isDirectOriginalAsset, loadBankQuestions, type BankQuestion } from "./questionData";
+import { isDirectOriginalAsset, loadBankQuestions, questionsNeedingAssetRefresh, signQuestionAssets, retainQuestionAssetLinks, hasRenewedAssets, mergeRenewedAssetLinks, type BankQuestion } from "./questionData";
 import {shadowIsReady,shadowOptionsForOriginal,convertToShadowAssessment} from "./shadowAssessments";
 import { supabase } from "./supabase";
 import { getCloudAssessments, type CloudAssessment } from "./cloudAssessments";
@@ -90,26 +90,48 @@ const [checking,setChecking]=useState(false);
 const requestVersion=useRef(0);
 const lastQuestionRefreshAt=useRef(0);
 const questionLoadInFlight=useRef(false);
+const initialAssetSigning=useRef(false);
+const assetRefreshInFlight=useRef(false);
+const assetRefreshTimes=useRef(new Map<string,number>());
+const assetRetryAfter=useRef(new Map<string,number>());
 const reloadQuestions=async()=>{
  if(questionLoadInFlight.current)return;
  questionLoadInFlight.current=true;
  const version=++requestVersion.current;
+ const signingStarted=Date.now();initialAssetSigning.current=true;
  setSigningImages(old=>({...old,"GCSE Mathematics":true}));
  try{
  setQuestionError("");setInitialQuestions([]);setLoadingQuestions(true);setLoadStatus("Loading records…");
  for(let attempt=0;attempt<5;attempt++){
   try{
-   const data=await loadBankQuestions(withImages=>{if(version===requestVersion.current)setQuestions(withImages)},isOwner?3600:900,first=>{if(version===requestVersion.current&&!mathsQuestions.length)setInitialQuestions(first)},"GCSE Mathematics",()=>{if(version===requestVersion.current)setSigningImages(old=>({...old,"GCSE Mathematics":false}));});
+   const data=await loadBankQuestions(withImages=>{if(version===requestVersion.current){assetRefreshTimes.current=new Map();assetRetryAfter.current=new Map();for(const q of withImages){if((!q.questionPath||q.questionUrl)&&(!q.markSchemePath||q.markSchemeUrl))assetRefreshTimes.current.set(q.id,signingStarted);else assetRetryAfter.current.set(q.id,Date.now()+60_000);}setQuestions(withImages)}},isOwner?3600:900,first=>{if(version===requestVersion.current&&!mathsQuestions.length)setInitialQuestions(first)},"GCSE Mathematics",()=>{if(version===requestVersion.current){initialAssetSigning.current=false;setSigningImages(old=>({...old,"GCSE Mathematics":false}));}});
    if(version!==requestVersion.current)return;
    if(data.length>0){lastQuestionRefreshAt.current=Date.now();setInitialQuestions([]);setQuestions(data);setQuestionError("");setLoadStatus(`${data.length} records loaded`);setLoadingQuestions(false);return;}
-   if(attempt===4){setQuestionError("No question records returned from the database. Please check the connection.");setLoadStatus("No visible records");setLoadingQuestions(false);return;}
+   if(attempt===4){initialAssetSigning.current=false;setQuestionError("No question records returned from the database. Please check the connection.");setLoadStatus("No visible records");setLoadingQuestions(false);return;}
   }catch(e){
    if(version!==requestVersion.current)return;
-   if(attempt===4){setInitialQuestions([]);setQuestionError(e instanceof Error?e.message:"Could not load questions");setLoadStatus("Request failed");setLoadingQuestions(false);setSigningImages(old=>({...old,"GCSE Mathematics":false}));return;}
+   if(attempt===4){initialAssetSigning.current=false;setInitialQuestions([]);setQuestionError(e instanceof Error?e.message:"Could not load questions");setLoadStatus("Request failed");setLoadingQuestions(false);setSigningImages(old=>({...old,"GCSE Mathematics":false}));return;}
   }
   await new Promise<void>(resolve=>window.setTimeout(resolve,500*(attempt+1)));
  }
  }finally{if(version===requestVersion.current)questionLoadInFlight.current=false;}
+};
+// Periodic metadata-only revalidation keeps withdrawn or changed entries
+// from lingering indefinitely but does not clear the already usable bank.
+const revalidateQuestions=async()=>{
+ if(questionLoadInFlight.current||initialAssetSigning.current||assetRefreshInFlight.current)return;
+ questionLoadInFlight.current=true;
+ const version=++requestVersion.current;
+ try{
+  const data=await loadBankQuestions(undefined,isOwner?3600:900,undefined,"GCSE Mathematics");
+  if(version!==requestVersion.current)return;
+  lastQuestionRefreshAt.current=Date.now();
+  const next=retainQuestionAssetLinks(data,mathsQuestions,assetRefreshTimes.current);
+  for(const id of assetRetryAfter.current.keys())if(!assetRefreshTimes.current.has(id))assetRetryAfter.current.delete(id);
+  setQuestions(next);
+  setLoadStatus(next.length+" records loaded");setQuestionError("");
+ }catch(e){console.warn("Question catalogue refresh failed",e);}
+ finally{if(version===requestVersion.current)questionLoadInFlight.current=false;}
 };
 const checkDatabase=async()=>{setChecking(true);try{const [{data:{user},error:authError},{data:owner,error:ownerError},{count,error:countError}]=await Promise.all([supabase.auth.getUser(),supabase.rpc("is_approved_owner"),supabase.from("questions").select("id",{count:"exact",head:true})]);setDiagnostics(`Session: ${user?"signed in":"missing"}${authError?" ("+authError.message+")":""}; owner permission: ${ownerError?"error "+ownerError.message:String(owner)}; visible database rows: ${countError?"error "+countError.message:String(count)}; displayed rows: ${questions.length}`);}catch(e){setDiagnostics(e instanceof Error?e.message:String(e))}finally{setChecking(false)}};
 
@@ -141,24 +163,22 @@ const loadQualification=(target:string)=>{
 const [ks3OpenRequest,setKs3OpenRequest]=useState<SavedKS3Worksheet|null>(null);
 useEffect(()=>{if(window.location.pathname.replace(/\/+$/,"")==="/ks3")window.history.replaceState(null,"","/ks3resources");
  if(window.location.pathname.replace(/\/+$/,"")==="/myworksheets")window.history.replaceState(null,"","/ks4assessments");},[]);
-const hasPublishedShadow=questions.some(q=>q.shadowPublicationState==="published");
+// Metadata refresh is independent of the short-lived URLs. Reopening the builder
+// reuses the loaded catalogue; revalidate metadata periodically without signing all images.
 useEffect(()=>{
- const maxAge=(hasPublishedShadow?3:isOwner?45:11)*60*1000;
- if((page==="bank"||page==="builder"||page==="targetedshadow"||page==="saved"||(isOwner&&(page==="review"||page==="insights")))&&Date.now()-lastQuestionRefreshAt.current>maxAge)void reloadQuestions();
-},[page,isOwner,hasPublishedShadow]);
-useEffect(()=>()=>{requestVersion.current++;questionLoadInFlight.current=false},[]);
-// Published shadow links expire in five minutes. Refresh before expiry.
-// Revoked accounts cannot obtain new links because both the database and storage enforce RLS.
-useEffect(()=>{
- if(!["bank","builder","targetedshadow","saved"].includes(page)||(isOwner&&!hasPublishedShadow))return;
- const refreshAfter=(hasPublishedShadow?3:11)*60*1000;
- const maybeRefresh=()=>{
-  if(document.visibilityState==="visible" && Date.now()-lastQuestionRefreshAt.current>refreshAfter)void reloadQuestions();
+ const needsCatalogue=["bank","builder","targetedshadow","saved"].includes(page)||(isOwner&&(page==="review"||page==="insights"));
+ if(!needsCatalogue)return;
+ const refresh=()=>{
+  if(document.visibilityState!=="visible")return;
+  if(!lastQuestionRefreshAt.current)void reloadQuestions();
+  else if(Date.now()-lastQuestionRefreshAt.current>(isOwner?45:11)*60*1000)void revalidateQuestions();
  };
- const timer=window.setInterval(maybeRefresh,60*1000);
- document.addEventListener("visibilitychange",maybeRefresh);
- return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",maybeRefresh)};
-},[page,isOwner,hasPublishedShadow]);
+ refresh();
+ const timer=window.setInterval(refresh,60*1000);
+ document.addEventListener("visibilitychange",refresh);
+ return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",refresh)};
+},[page,isOwner,mathsQuestions]);
+useEffect(()=>()=>{requestVersion.current++;questionLoadInFlight.current=false},[]);
 const [moreFilters,setMoreFilters]=useState(false);
 const [tier,setTier]=useState("All");
 const [topic,setTopic]=useState("All");
@@ -174,6 +194,48 @@ const [match,setMatch]=useState("Any selected topic");
 const [query,setQuery]=useState("");
 const [sort,setSort]=useState("Automatic");
 const [selected,setSelected]=useState<string[]>([]);
+// Keep all shadows refreshed to respect their five-minute lifetime. Ordinary
+// original assets are renewed only for selected questions in the builder.
+useEffect(()=>{
+ if(!["bank","builder","targetedshadow","saved","review","insights"].includes(page))return;
+ const refresh=async()=>{
+  if(document.visibilityState!=="visible"||initialAssetSigning.current||questionLoadInFlight.current||assetRefreshInFlight.current)return;
+  const started=Date.now();
+  const needed=questionsNeedingAssetRefresh(mathsQuestions,assetRefreshTimes.current,started,isOwner,
+   page==="builder"||page==="saved"?new Set(selected):undefined,assetRetryAfter.current);
+  if(!needed.length)return;
+  assetRefreshInFlight.current=true;
+  const version=requestVersion.current;
+  const ids=new Set(needed.map(q=>q.id));
+  setSigningImages(old=>({...old,"GCSE Mathematics":true}));
+  // A tab may have slept beyond expiry. Clear expired links before attempting
+  // renewal so the export and preview cannot treat them as ready.
+  const expired=new Set(needed.filter(q=>started-(assetRefreshTimes.current.get(q.id)??0)>=(q.shadowPublicationState==="published"?5:isOwner?60:15)*60*1000).map(q=>q.id));
+  if(expired.size)setQuestions(old=>old.map(q=>expired.has(q.id)?{...q,questionUrl:undefined,markSchemeUrl:undefined}:q));
+  try{
+   const signed=await signQuestionAssets(needed,isOwner?3600:900);
+   if(requestVersion.current!==version)return;
+   for(const q of needed){
+    if(hasRenewedAssets(q,signed)){assetRefreshTimes.current.set(q.id,started);assetRetryAfter.current.delete(q.id);}
+    else assetRetryAfter.current.set(q.id,Date.now()+60_000);
+   }
+   setQuestions(old=>old.map(q=>ids.has(q.id)?mergeRenewedAssetLinks(q,signed,expired.has(q.id)):q));
+  }catch(e){
+   if(version===requestVersion.current){
+    // Failed renewal must not leave a short-lived shadow URL presented as current.
+    setQuestions(old=>old.map(q=>ids.has(q.id)?mergeRenewedAssetLinks(q,new Map(),expired.has(q.id)):q));
+    for(const q of needed)assetRetryAfter.current.set(q.id,Date.now()+60_000);
+   }
+  }finally{
+   assetRefreshInFlight.current=false;
+   if(version===requestVersion.current)setSigningImages(old=>({...old,"GCSE Mathematics":false}));
+  }
+ };
+ void refresh();
+ const timer=window.setInterval(refresh,60*1000);
+ document.addEventListener("visibilitychange",refresh);
+ return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",refresh)};
+},[page,isOwner,mathsQuestions,selected]);
 const missingQualificationSelection=useMemo(()=>selected.some(id=>!questions.some(q=>q.id===id)),[selected,questions]);
 const selectedAdditionalQualifications=useMemo(()=>[...new Set(additionalQuestions.filter(q=>selected.includes(q.id)).map(q=>q.qualification).filter((q):q is string=>!!q))].sort().join("|"),[additionalQuestions,selected]);
 useEffect(()=>{
@@ -302,6 +364,26 @@ const modifyCloudEntry=async(entry:CloudAssessment,patch:Partial<SavedAssessment
   setCloudWriteStatus("Changes saved to your account.");
  }catch(e){setCloudWriteStatus(e instanceof Error?e.message:"Unable to save changes.");}
  finally{setCloudBusy(false)}
+};
+const moveCloudEntries=async(ids:string[],name:string)=>{
+ if(cloudBusy||!assessmentFolderNames.includes(name))return;
+ const entries=cloudItems.filter(entry=>ids.includes(entry.cloudId)&&entry.item.folder!==name);
+ if(!entries.length)return;
+ setCloudBusy(true);setCloudWriteStatus("Moving selected assessments…");
+ const failed:string[]=[];let moved=0;
+ try{
+  for(const entry of entries){
+   try{
+    if(entry.revision===undefined)throw new Error("Cloud revision unavailable");
+    const next={...entry.item,folder:name};
+    const result=await saveVersionedAssessment(next,{cloudId:entry.cloudId,revision:entry.revision});
+    if(editingCloud?.cloudId===entry.cloudId)setEditingCloud({...result,folder:name});
+    moved++;
+   }catch(e){failed.push(entry.item.name+": "+(e instanceof Error?e.message:String(e)))}
+  }
+  await refreshCloud();
+  setCloudWriteStatus(moved+" assessment(s) moved."+ (failed.length?" Could not move "+failed.length+": "+failed.join("; "):""));
+ }finally{setCloudBusy(false)}
 };
 const deleteCloudEntry=async(entry:CloudAssessment)=>{
  if(entry.revision===undefined){setCloudWriteStatus("Reload cloud assessments before deleting.");return}
@@ -639,15 +721,16 @@ useEffect(()=>{
  const onPopState=()=>{
   const next=pageFromPath(window.location.pathname,isOwner);
   setTargetedOpen(false);setDepartmentDraft(undefined);
-  if(next==="builder"&&page!=="builder"){setEditingCloud(null);setSaveYearFolder("");}
+  // History changes only the visible page, not the active assessment draft.
   setPage(next);
  };
  window.addEventListener("popstate",onPopState);
  return()=>window.removeEventListener("popstate",onPopState);
-},[page,isOwner]);
+},[isOwner]);
 const navigate=(p:Page)=>{
  setTargetedOpen(false);setDepartmentDraft(undefined);
- if(p==="builder"&&page!=="builder"&&page!=="targetedshadow"){setEditingCloud(null);setSaveYearFolder("");}
+ // Preserve the active draft while teachers browse for more questions.
+ // Opening or starting an assessment owns any editing-state reset.
  if(window.location.pathname!==pagePaths[p])window.history.pushState(null,"",pagePaths[p]);
  setPage(p);window.scrollTo(0,0);
 };
@@ -691,6 +774,7 @@ return <div className="site">
 <>{!bankPage&&!departmentParent&&!["builder","saved","ks3saved","teacher-insights","teacher-guide"].includes(page)&&<div className="page-top"><button className="back-link" onClick={()=>navigate("bank")}>← KS4 Question Bank</button><h1>{page==="ks3"?"KS3 Resources":page==="qualifications"?"More Qualifications":page==="account"?"Account":page==="import"?"Import Exam Papers":page==="review"?"Review image crops":page==="audit-export"?"Multipart audit export":"Question Bank Insights"}</h1></div>}
 {bankPage&&<><div className="panel wide-filters compact-bank-filters" aria-label="Find questions">
 <div className="cb-search"><QuestionSearchInput value={query} suggestionQuery={natural.keyword} onChoose={label=>{setQuery(old=>replaceSearchKeyword(old,label));setSkill("All")}} onChange={value=>{setQuery(value);setSkill("All")}} index={questionSkillIndex}/><button type="button" className="cb-problem" aria-pressed={effectiveAo==="AO3"} onClick={()=>{setQuery(old=>removeSearchFilter(old,"ao"));setAo(effectiveAo==="AO3"?"All":"AO3")}}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M9 18h6m-5 3h4M8 15c0-2-3-3-3-7a7 7 0 0 1 14 0c0 4-3 5-3 7l-1 1H9z"/></svg>Problem solving</button></div>
+{qualification==="GCSE Mathematics"&&<details className="cb-quick-searches"><summary>Quick searches</summary><div className="cb-quick-search-options"><p className="hint">Start a new search with these filters. Your basket stays as it is.</p>{["Higher grade 9 problem solving","Most frequent non-calculator","Most frequent calculator","Higher grade 7 reasoning","Crossover skills"].map(preset=><button type="button" className="secondary small" key={preset} onClick={e=>{reset();setQuery(preset);const details=e.currentTarget.closest("details");if(details){details.open=false;details.querySelector("summary")?.focus()}}}>{preset}</button>)}</div></details>}
 {natural.filters.length>0&&<div className="cb-natural-filters" aria-label="Recognised search filters"><span>From search:</span>{natural.filters.filter((f,i,all)=>all.findIndex(x=>x.key===f.key)===i).map(f=><button type="button" key={f.key} aria-label={"Remove search filter "+f.label} onClick={()=>{setQuery(old=>removeSearchFilter(old,f.key));if(f.key==="tier")setTier("All");if(f.key==="grade"){setGrade("Any");setChallenge("Any")}if(f.key==="calc")setCalc("All");if(f.key==="ao")setAo("All");if(f.key==="series")setSeries("All");if(f.key==="paper")setPaperNumber("All")}}>{f.label} ×</button>)}</div>}{natural.conflicts.length>0&&<p role="status" className="hint">Conflicting search filters. Use one value per filter.</p>}
 <div className="cb-main"><div className="cb-group"><span className="cb-label" id="cb-tier">Tier</span><div className="cb-tier" role="group" aria-labelledby="cb-tier">{(qualification==="GCSE Mathematics"?["All","Foundation","Higher"]:["All"]).map(t=><button type="button" key={t} aria-pressed={effectiveTier===t} onClick={()=>{setQuery(old=>removeSearchFilter(old,"tier"));setTier(t)}}>{t}</button>)}</div></div>
 <div className="cb-group cb-topic-group"><span className="cb-label" id="cb-topic">Topic</span><div className="cb-topics" role="group" aria-labelledby="cb-topic">{bankTopics.map(t=><button type="button" key={t} aria-pressed={tags.includes(t)} onClick={()=>{setTopic("All");setTags(old=>old.includes(t)?old.filter(x=>x!==t):[...old,t])}}>{t}</button>)}</div>{tags.length>1&&<label className="cb-match">Match<select value={match} onChange={e=>setMatch(e.target.value)}>{options(["Any selected topic","All selected topics"])}</select></label>}</div></div>
@@ -703,7 +787,7 @@ return <div className="site">
 <label>Original exam paper<select value={effectivePaper} onChange={e=>{setQuery(old=>removeSearchFilter(old,"paper"));setPaperNumber(e.target.value)}}><option value="All">All papers</option><option value="1">Paper 1</option><option value="2">Paper 2</option><option value="3">Paper 3</option></select></label>
 <label>Question versions<select value={versionFilter} onChange={e=>setVersionFilter(e.target.value)}>{options(["Original questions","Shadow questions","All versions"])}</select></label>
 <label>Skill<select value={skill} onChange={e=>setSkill(e.target.value)}><option value="All">All</option><optgroup label="Canonical and retained skills">{questionSkillIndex.labels.map(label=><option key={label} value={label}>{label}</option>)}</optgroup><optgroup label="Original stored labels (exact)">{[...new Set(questions.map(q=>q.skill))].sort().map(raw=><option key={raw} value={"original:"+raw}>{raw}</option>)}</optgroup></select></label>
-<p className="hint cb-help">Skill search uses canonical classifications and original labels. Explicit double-bracket searches exclude single-bracket categories. Topic matching uses verified tags; unreviewed additional topics are not treated as verified.</p></div>}</div><div className="v62-bank-layout"><section className="v62-results"><div className="section-heading results-heading"><div><h2>Results</h2><p>{bankLoading?"Loading questions…":`${filtered.length} question records match your filters`}</p>{natural.values.frequency&&<p className="hint">Historical Edexcel GCSE Maths skill frequency, calculated separately by tier using original papers and the selected calculator scope. Not a prediction of future exams.</p>}</div><div className="cb-sort"><label>Sort results<select value={sort} onChange={e=>setSort(e.target.value)}>{options(["Automatic","Relevance","Selected grade: highest % first","Selected grade: lowest % first","Question marks: highest first","Original paper question: lowest first","Original paper question: highest first","Topic A–Z"])}</select></label></div></div><div className="v62-bulk"><button className="secondary small" disabled={bankLoading} onClick={()=>setSelected(old=>appendAssessmentGroupIds(questions,old,filtered.filter(q=>!q.imagePending).map(q=>q.id)))}>Add all filtered results</button><button className="secondary small" onClick={()=>setSelected([])}>Clear basket</button></div>{bankError&&<div className="panel empty" role="alert">Could not load questions: {bankError}</div>}{qualification==="GCSE Mathematics"&&!bankLoading&&bankQuestions.length===0&&<div className="panel"><p>The database returned no visible questions. This may be a session or access-permission issue. Status: {loadStatus}</p><button className="secondary" onClick={checkDatabase} disabled={checking}>{checking?"Checking…":"Check database connection"}</button>{diagnostics&&<p role="status" className="hint">{diagnostics}</p>}</div>}{bankLoading&&!bankQuestions.length&&earlyBankQuestions.length>0&&<section aria-label="Early question previews"><p role="status" className="hint">First questions ready to preview. Full-bank search, filters and worksheet selection become available when the catalogue finishes loading.</p>{earlyBankQuestions.filter(q=>!q.shadowPaperId).slice(0,25).map(q=><article className="v62-result-card" key={q.id}><div><h3>{compactQuestionTitle(q)}</h3><p className="v62-meta">{q.topic} · {q.marks} {q.marks===1?"mark":"marks"} · {q.tier}</p></div><div className="v62-card-actions"><button className="secondary small" disabled={!q.originalContent&&!q.questionPath&&!q.markSchemePath} onClick={()=>{setPreviewId(q.id);setPreviewKind("question")}}>Preview</button></div></article>)}</section>}{visibleResults.map(q=>{const skills=displayedQuestionSkills(q,questionSkillIndex);
+<p className="hint cb-help">Skill search uses canonical classifications and original labels. Explicit double-bracket searches exclude single-bracket categories. Topic matching uses verified tags; unreviewed additional topics are not treated as verified.</p></div>}</div>{chosenAll.length>0&&<div className="mobile-worksheet-basket" role="region" aria-label="Worksheet basket shortcut"><div role="status" aria-live="polite"><strong>{chosenAll.length} {chosenAll.length===1?"question":"questions"}</strong><span>{calculateAssessmentMarks(chosenAll)} marks</span></div><button className="primary small" onClick={()=>navigate("builder")}>Open assessment builder →</button></div>}<div className="v62-bank-layout"><section className="v62-results"><div className="section-heading results-heading"><div><h2>Results</h2><p>{bankLoading?"Loading questions…":`${filtered.length} question records match your filters`}</p>{natural.values.frequency&&<p className="hint">Historical Edexcel GCSE Maths skill frequency, calculated separately by tier using original papers and the selected calculator scope. Not a prediction of future exams.</p>}</div><div className="cb-sort"><label>Sort results<select value={sort} onChange={e=>setSort(e.target.value)}>{options(["Automatic","Relevance","Selected grade: highest % first","Selected grade: lowest % first","Question marks: highest first","Original paper question: lowest first","Original paper question: highest first","Topic A–Z"])}</select></label></div></div><div className="v62-bulk"><button className="secondary small" disabled={bankLoading} onClick={()=>setSelected(old=>appendAssessmentGroupIds(questions,old,filtered.filter(q=>!q.imagePending).map(q=>q.id)))}>Add all filtered results</button><button className="secondary small" onClick={()=>setSelected([])}>Clear basket</button></div>{bankError&&<div className="panel empty" role="alert">Could not load questions: {bankError}</div>}{qualification==="GCSE Mathematics"&&!bankLoading&&bankQuestions.length===0&&<div className="panel"><p>The database returned no visible questions. This may be a session or access-permission issue. Status: {loadStatus}</p><button className="secondary" onClick={checkDatabase} disabled={checking}>{checking?"Checking…":"Check database connection"}</button>{diagnostics&&<p role="status" className="hint">{diagnostics}</p>}</div>}{bankLoading&&!bankQuestions.length&&earlyBankQuestions.length>0&&<section aria-label="Early question previews"><p role="status" className="hint">First questions ready to preview. Full-bank search, filters and worksheet selection become available when the catalogue finishes loading.</p>{earlyBankQuestions.filter(q=>!q.shadowPaperId).slice(0,25).map(q=><article className="v62-result-card" key={q.id}><div><h3>{compactQuestionTitle(q)}</h3><p className="v62-meta">{q.topic} · {q.marks} {q.marks===1?"mark":"marks"} · {q.tier}</p></div><div className="v62-card-actions"><button className="secondary small" disabled={!q.originalContent&&!q.questionPath&&!q.markSchemePath} onClick={()=>{setPreviewId(q.id);setPreviewKind("question")}}>Preview</button></div></article>)}</section>}{visibleResults.map(q=>{const skills=displayedQuestionSkills(q,questionSkillIndex);
 const extraSkillLabels=additionalQuestionSkillLabels(q.skill,skills.map(s=>s.label));
 const bracketReview=bracketReviewFor(q);
 const historicalSkills=skillFrequencies?historicalSkillFrequenciesFor(q,skillFrequencies,skills):[];const taskDescription=qualification==="GCSE Mathematics"?questionTaskDescription(q):undefined;return <article className="v62-result-card" key={q.id}><div><h3>{compactQuestionTitle(q)}</h3>{taskDescription&&<p className="v62-question-task">{taskDescription}</p>}<p className="v62-meta">{q.topic} · {q.ao} · {q.marks} {q.marks===1?"mark":"marks"} · {q.calculator?"Calculator":"Non-calculator"}</p>{(extraSkillLabels.length>0||!!bracketReview?.skills.length)&&<p className="v62-canonical-skills">{extraSkillLabels.length>0&&`Skills: ${extraSkillLabels.join(" · ")}`}{!!bracketReview?.skills.length&&(extraSkillLabels.length?" · bracket source content checked":"Bracket source content checked")}</p>}{(bracketReview?.needsTeacherReview||skills.some(s=>s.reviewReason?.startsWith("Bracket content")))&&<p className="v62-skill-review">Bracket classification needs teacher review; original labels retained.</p>}{(natural.values.frequency||natural.values.crossover)&&frequencyRank(q)&&<p className="hint">Historical skill frequency: {frequencyRank(q)!.paperCount}/{frequencyRank(q)!.totalPapers} {q.tier} papers ({Math.round(frequencyRank(q)!.frequency*100)}%) · {frequencyRank(q)!.marks.toFixed(1)} average marks per paper{natural.values.crossover&&` · ${q.tier==="Foundation"?"Higher":"Foundation"}: ${Math.round((frequencyRank(q)!.otherFrequency??0)*100)}% of papers`}</p>}<div className="v62-pills"><span>{q.sourceTier||q.tier}</span>{q.examBoard&&<span>{q.examBoard}</span>}{historicalSkills.length>0&&<HistoricalSkillFrequencyBadge entries={historicalSkills}/>} {q.originalContent?<span>Original practice</span>:q.imagePending&&<span>Question image pending</span>}</div><div className="v62-performance" aria-label="Historical average marks by final student grade">{performanceGrades([q],q.tier).map(n=><span key={n} className={Number(effectiveGrade)===n?"target":""}>G{n}: {performanceAtGrade(q,n)===null?"—":`${performanceAtGrade(q,n)}%`}</span>)}</div></div><div className="v62-card-actions"><button className="secondary small" disabled={!q.originalContent&&!q.questionPath&&!q.markSchemePath&&!q.questionUrl&&!q.markSchemeUrl} onClick={()=>{setPreviewId(q.id);setPreviewKind("question")}}>Preview</button><button className={includedIds.has(q.id)?"added small":"primary small"} disabled={q.imagePending} onClick={()=>toggle(q.id)}>{includedIds.has(q.id)?"✓ Added — remove":"+ Add"}</button><button type="button" className="secondary small" onClick={()=>setSimilarId(q.id)}>Find Similar</button><ShadowQuestionActions original={q} questions={questions} onPreview={id=>{setPreviewId(id);setPreviewKind("question")}} onAdd={toggle}/></div></article>})}{filtered.length>resultPageSize&&<nav aria-label="Question results pagination" className="v62-bulk"><button className="secondary small" disabled={visibleResultPage===1} onClick={()=>setResultPage(visibleResultPage-1)}>Previous</button><span role="status">Showing {(visibleResultPage-1)*resultPageSize+1}–{Math.min(visibleResultPage*resultPageSize,filtered.length)} of {filtered.length} · Page {visibleResultPage} of {resultPageCount}</span><button className="secondary small" disabled={visibleResultPage===resultPageCount} onClick={()=>setResultPage(visibleResultPage+1)}>Next</button></nav>}{bankLoading?<div className="panel empty" role="status">Loading question bank…</div>:!filtered.length&&<div className="panel empty">{bankError?`Unable to load question records: ${bankError}`:bankQuestions.length===0?"No questions loaded. Try Reset.":"No questions match these filters. Try Reset."}</div>}</section><aside className="panel v62-basket"><h2>Worksheet basket <span className="count">{chosenAll.length}</span></h2><p className="hint">{calculateAssessmentMarks(chosenAll)} marks · {chosenAll.length} distinct exam questions</p>{chosenAll.length?chosenAll.map(g=><div className="v62-basket-item" key={g.key}><span>{g.label} — {g.marks} marks</span><button aria-label={`Remove ${g.label}`} onClick={()=>removeGroup(g.key)}>×</button></div>):<p className="hint">Add questions from the results to build a worksheet.</p>}<button className="primary full" disabled={!chosenAll.length} onClick={()=>navigate("builder")}>Open assessment builder →</button></aside></div>{similarId&&<SimilarQuestionsDialog questions={questions} originalId={similarId} initialStudentGrade={/^[1-9]$/.test(effectiveGrade)?Number(effectiveGrade):null} includedIds={includedIds} basketCount={chosenAll.length} basketMarks={calculateAssessmentMarks(chosenAll)} loading={bankLoading} onAdd={id=>setSelected(current=>appendAssessmentGroupIds(questions,current,[id]))} onClose={()=>setSimilarId(null)}/>}{previewQuestion&&<div className="v62-modal" role="presentation" onClick={()=>setPreviewId(null)}><div className="v62-modal-dialog" role="dialog" aria-modal="true" aria-label="Question preview" onClick={e=>e.stopPropagation()}><div className="v62-modal-heading"><h2>{compactQuestionTitle(previewQuestion)}</h2><button className="secondary small" onClick={()=>setPreviewId(null)}>Close ×</button></div><div className="v62-preview-tabs"><button className={previewKind==="question"?"primary small":"secondary small"} onClick={()=>setPreviewKind("question")}>Question</button><button className={previewKind==="mark"?"primary small":"secondary small"} onClick={()=>setPreviewKind("mark")}>Mark scheme</button></div>{previewUrl?<CroppedImage key={previewQuestion.id+previewKind} src={previewUrl} crop={previewQuestion.imageCrops[previewKind]} alt={`${previewQuestion.sourceId||previewQuestion.id} ${previewKind}`}/>:previewQuestion.originalContent?<div className="original-preview"><p>{previewKind==="question"?previewQuestion.prompt:previewQuestion.answer}</p><p className="hint">Original practice question · {previewQuestion.marks} marks</p></div>:previewPath?<div role="status" className="hint">{priorityPreview?.path===previewPath&&priorityPreview.error?<>{priorityPreview.error} <button type="button" className="secondary small" onClick={()=>setPreviewRetry(n=>n+1)}>Retry preview</button></>:"Loading image…"}</div>:<p className="hint">Image not yet available.</p>}</div></div>}</>}
@@ -796,6 +880,7 @@ const historicalSkills=skillFrequencies?historicalSkillFrequenciesFor(q,skillFre
   empty={cloudItems.length?"No assessments in this folder.":"No assessments saved yet. Build an assessment and save it to your account."}
   status={cloudWriteStatus||cloudMessage?<>{cloudWriteStatus&&<p role="status">{cloudWriteStatus}</p>}{cloudMessage&&<p role="alert">{cloudMessage}</p>}</>:undefined}
   onRefresh={()=>void refreshCloud()} onCreate={name=>void addFolder(name)} onRenameFolder={folder=>void changeFolderName(folder)} onRemoveFolder={folder=>void removeFolder(folder)}
+  onMoveMany={(ids,name)=>void moveCloudEntries(ids,name)}
   onMove={(id,name)=>{
    const entry=cloudItems.find(row=>row.cloudId===id);
    if(!cloudBusy&&entry&&name!==entry.item.folder&&assessmentFolderNames.includes(name))void modifyCloudEntry(entry,{folder:name});

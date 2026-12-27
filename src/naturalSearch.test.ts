@@ -4,6 +4,9 @@ describe("natural language question filters",()=>{
  it.each([
  ["Foundation non-calculator fractions","fractions",{tier:"Foundation",calc:"Non-calculator"}],
  ["Most frequent non-calculator","",{frequency:"most-frequent",calc:"Non-calculator"}],
+ ["most frequently non calc questions","",{frequency:"most-frequent",calc:"Non-calculator"}],
+ ["Most frequently tested calculator","",{frequency:"most-frequent",calc:"Calculator"}],
+ ["Higher grade 9 problem solving","",{tier:"Higher",grade:"9",ao:"AO3"}],
  ["Most frequent calculator skills","",{frequency:"most-frequent",calc:"Calculator"}],
  ["Higher most frequent algebra","algebra",{frequency:"most-frequent",tier:"Higher"}],
  ["Most common Foundation","",{frequency:"most-frequent",tier:"Foundation"}],

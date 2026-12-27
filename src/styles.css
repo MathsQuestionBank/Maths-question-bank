@@ -1178,3 +1178,19 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
 /* Optional destination sits beside the existing confirm/save button. */
 .site select.save-year-folder{width:auto;max-width:100%;min-height:39px;border:1px solid #b9c9d2;border-radius:6px;padding:7px 10px;background:#fff;font-size:14px;color:inherit}
 .site select.save-year-folder:disabled{opacity:.65}
+
+/* Compact shortcuts when requested; collapse the presets after choosing one. */
+.cb-quick-searches{font-size:13px;color:#315c6c}
+.cb-quick-searches summary{cursor:pointer;font-weight:650;min-height:24px}
+.cb-quick-search-options{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.cb-quick-search-options .hint{margin:0;flex-basis:100%}
+.mobile-worksheet-basket{display:none}
+@media(max-width:900px){
+ .site .mobile-worksheet-basket{position:fixed;inset:auto 0 0;display:flex;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;background:#fff;box-shadow:0 -3px 12px #263c4b20;border-top:1px solid #dce5eb;padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));z-index:10}
+ .mobile-worksheet-basket div{display:flex;flex-direction:column;min-width:0;line-height:1.35;font-size:13px;color:#283542}
+ .mobile-worksheet-basket button{min-height:44px;max-width:65%;line-height:1.25}
+ .mobile-worksheet-basket+.v62-bank-layout{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+ .mobile-worksheet-basket+.v62-bank-layout .v62-basket>.primary{display:none}
+ html:has(.mobile-worksheet-basket){scroll-padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+}
+@media print{.site .mobile-worksheet-basket{display:none!important}}
