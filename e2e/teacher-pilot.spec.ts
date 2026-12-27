@@ -93,3 +93,23 @@ async function openBuilderMenu(page:import("@playwright/test").Page, selector:st
  await page.goBack();await expect(nav.getByRole("button",{name:"KS4 Assessment Builder",exact:true})).toHaveAttribute("aria-current","page");
  await page.goForward();await expect(nav.getByRole("button",{name:"KS4 Assessments",exact:true})).toHaveAttribute("aria-current","page");
  });
+
+test("mobile basket is immediately available while browsing questions",async({page,isMobile})=>{
+ await signInAsFixture(page,true);
+ await page.goto("/");
+ await expect(page.getByText("1 question records match your filters")).toBeVisible();
+ const shortcut=page.getByRole("region",{name:"Worksheet basket shortcut"});
+ await expect(shortcut).toHaveCount(0);
+ await page.getByRole("button",{name:"+ Add",exact:true}).click();
+ if(isMobile){
+  await expect(shortcut).toBeVisible();
+  await expect(shortcut).toContainText("1 question");
+  await expect(shortcut).toContainText("2 marks");
+  await expect(shortcut).toHaveCSS("position","fixed");
+  await page.getByRole("button",{name:"Open assessment builder →",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"Assessment preview"})).toBeVisible();
+ }else{
+  await expect(shortcut).toHaveCount(0); // CSS-hidden, not exposed to assistive technology.
+  await expect(page.locator(".v62-basket").getByRole("button",{name:"Open assessment builder →"})).toBeVisible();
+ }
+});

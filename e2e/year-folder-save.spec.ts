@@ -3,12 +3,13 @@ import {openSavedResource} from "./open-saved-resource";
 
 const uid="22222222-2222-4222-8222-222222222222";
 const qid="33333333-3333-4333-8333-333333333333";
+const secondQid="44444444-4444-4444-8444-444444444444";
 const user={id:uid,aud:"authenticated",role:"authenticated",email:"teacher@example.test",app_metadata:{provider:"email",providers:["email"]},user_metadata:{},created_at:"2026-11-01T00:00:00Z"};
 const date="2026-12-20T12:00:00Z";
 const token=()=>{const b64=(o:object)=>Buffer.from(JSON.stringify(o)).toString("base64url");return b64({alg:"HS256",typ:"JWT"})+"."+b64({exp:4102444800,sub:uid,role:"authenticated",aud:"authenticated"})+".fixture"};
 const selector=(page:Page)=>page.getByRole("combobox",{name:"Save to year folder (optional)"});
 
-async function fixture(page:Page){
+async function fixture(page:Page,extraQuestion=false){
  const other="11111111-1111-4111-8111-111111111111";
  const assessments:any[]=[{id:other,created_by:uid,title:"Existing root assessment",configuration:{folder:"Unfiled",minutes:45},created_at:date,revision:1}];
  const links:any[]=[{assessment_id:other,question_id:qid,position:0}];
@@ -22,7 +23,10 @@ async function fixture(page:Page){
   const reply=(data:unknown,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(data)});
   if(path==="/auth/v1/user")return reply(user);
   if(path==="/rest/v1/profiles")return reply([{role:"member",approved:true}]);
-  if(path==="/rest/v1/questions")return reply([{id:qid,question_number:"1",topic:"Algebra",skill:"Solving linear equations",assessment_objective:"AO1",marks:2,question_storage_path:null,mark_scheme_storage_path:null,metadata:{content_rights:"original",demo:true,id:"ORIGINAL-PRACTICE-01",tier:"Foundation",series:"Original practice",prompt:"Solve 3x + 7 = 25.",answer:"x = 6",calculator:false,tags:["Algebra"]}}]);
+  if(path==="/rest/v1/questions"){
+   const first={id:qid,question_number:"1",topic:"Algebra",skill:"Solving linear equations",assessment_objective:"AO1",marks:2,question_storage_path:null,mark_scheme_storage_path:null,metadata:{content_rights:"original",demo:true,id:"ORIGINAL-PRACTICE-01",tier:"Foundation",series:"Original practice",prompt:"Solve 3x + 7 = 25.",answer:"x = 6",calculator:false,tags:["Algebra"]}};
+   return reply(extraQuestion?[first,{...first,id:secondQid,question_number:"2",metadata:{...first.metadata,id:"ORIGINAL-PRACTICE-02",prompt:"Solve 2x + 5 = 13.",answer:"x = 4"}}]:[first]);
+  }
   if(path==="/rest/v1/assessment_folders"){
    if(req.method()==="POST"){const p=req.postDataJSON();expect(p.owner_id).toBe(uid);folders.push({name:p.name});return reply([],201);}
    return reply(folders);
@@ -32,6 +36,7 @@ async function fixture(page:Page){
   if(path==="/rest/v1/rpc/save_owned_assessment"){
    const p=req.postDataJSON();
    const existing=assessments.find(a=>a.id===p.p_id);
+   if(existing)expect(p.p_expected_revision).toBe(existing.revision);
    const id=existing?.id??"aaaaaaaa-aaaa-4aaa-8aaa-"+String(assessments.length).padStart(12,"0");
    const record={id,created_by:uid,title:p.p_title,configuration:p.p_configuration,created_at:date,revision:(existing?.revision??0)+1};
    if(existing){Object.assign(existing,record);for(let i=links.length-1;i>=0;i--)if(links[i].assessment_id===id)links.splice(i,1);}
@@ -50,7 +55,7 @@ async function fixture(page:Page){
   }
   return reply([]);
  });
- return {assessments,folders,worksheets,ks3folders,ks3Writes};
+ return {assessments,links,folders,worksheets,ks3folders,ks3Writes};
 }
 
 test("approved teacher can opt into a KS4 personal year folder without moving other assessments",async({page})=>{
@@ -140,4 +145,63 @@ test("KS3 optional year folders save the worksheet to the chosen private folder"
  await expect(page.getByRole("status").filter({hasText:"Saved to KS3 Worksheets · Homework."})).toBeVisible();
  expect(data.worksheets[2].folder_id).toBe(data.ks3folders[0].id);
  expect(data.ks3folders.length).toBe(2);
+});
+
+test("returning to a saved draft through navigation and history updates the same assessment",async({page})=>{
+ const data=await fixture(page,true);
+ const original=data.assessments[0];
+ original.configuration.folder="Revision";
+ await page.goto("/ks4assessments");
+ const nav=page.getByRole("navigation",{name:"Main navigation"});
+ await page.getByRole("button",{name:"Revision (1 item)",exact:true}).click();
+ await openSavedResource(page,"Existing root assessment");
+ await expect(page.getByRole("button",{name:"Save changes to my account",exact:true})).toBeEnabled();
+ await page.getByLabel("Assessment title").fill("Updated assessment");
+ await selector(page).selectOption("Year 9");
+ await nav.getByRole("button",{name:"KS4 Question Bank",exact:true}).click();
+ await expect(page.getByText("2 question records match your filters")).toBeVisible();
+ await page.getByRole("button",{name:"+ Add",exact:true}).click();
+ // Back and forward must retain the title, new question and intended destination.
+ await page.goBack();
+ await expect(page.getByLabel("Assessment title")).toHaveValue("Updated assessment");
+ await expect(selector(page)).toHaveValue("Year 9");
+ await expect(page.getByRole("button",{name:"Save changes to my account",exact:true})).toBeEnabled();
+ await page.goForward();
+ await expect(page.getByText("2 question records match your filters")).toBeVisible();
+ await page.getByRole("button",{name:"Open assessment builder →"}).click();
+ await expect(page.getByLabel("Assessment title")).toHaveValue("Updated assessment");
+ await expect(selector(page)).toHaveValue("Year 9");
+ await page.getByRole("button",{name:"Save changes to my account",exact:true}).click();
+ await expect(page.locator(".builder-save-status")).toHaveText("Saved to your account · year 9");
+ expect(data.assessments).toHaveLength(1);
+ expect(original.revision).toBe(2);
+ expect(original.title).toBe("Updated assessment");
+ expect(original.configuration.folder).toBe("year 9");
+ expect(data.links.map(link=>link.question_id)).toEqual([qid,secondQid]);
+ // Starting a fresh assessment explicitly clears the previous identity.
+ await page.getByRole("button",{name:"Start new assessment",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Save to my account",exact:true})).toBeDisabled();
+ await nav.getByRole("button",{name:"KS4 Question Bank",exact:true}).click();
+ await page.getByRole("button",{name:"+ Add",exact:true}).first().click();
+ await page.getByRole("button",{name:"Open assessment builder →"}).click();
+ await page.getByLabel("Assessment title").fill("Separate assessment");
+ await page.getByRole("button",{name:"Save to my account",exact:true}).click();
+ await expect(page.locator(".builder-save-status")).toHaveText("Saved to your account");
+ expect(data.assessments).toHaveLength(2);
+ expect(original.revision).toBe(2);
+ // Opening another saved assessment also replaces the active identity.
+ await nav.getByRole("button",{name:"KS4 Assessments",exact:true}).click();
+ await page.getByRole("button",{name:"← Personal resources",exact:true}).click();
+ await page.getByRole("button",{name:"year 9 (1 item)",exact:true}).click();
+ await openSavedResource(page,"Updated assessment");
+ await page.getByLabel("Assessment title").fill("Updated again");
+ await nav.getByRole("button",{name:"KS4 Question Bank",exact:true}).click();
+ await nav.getByRole("button",{name:"KS4 Assessment Builder",exact:true}).click();
+ await expect(selector(page)).toHaveValue("");
+ await page.getByRole("button",{name:"Save changes to my account",exact:true}).click();
+ await expect(page.locator(".builder-save-status")).toHaveText("Saved to your account");
+ expect(data.assessments).toHaveLength(2);
+ expect(original.revision).toBe(3);
+ expect(data.assessments[1].revision).toBe(1);
+ expect(original.configuration.folder).toBe("year 9");
 });
