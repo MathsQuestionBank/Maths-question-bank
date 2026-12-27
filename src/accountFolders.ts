@@ -18,3 +18,12 @@ export async function changeAccountFolder(oldName:string,newName:string):Promise
  if(error)throw new Error(error.message);
  return Number(data)||0;
 }
+
+// Only create a personal year folder after an explicit destination choice.
+export async function ensureAccountYearFolder(name:import("./YearFolderSelect").YearFolder):Promise<string>{
+ const matching=(names:string[])=>names.find(folder=>folder.toLowerCase()===name.toLowerCase());
+ const existing=matching(await loadAccountFolders());
+ if(existing)return existing;
+ try{await createAccountFolder(name);return name}
+ catch(error){const raced=matching(await loadAccountFolders());if(raced)return raced;throw error}
+}

@@ -1171,3 +1171,7 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
 .partial-print-panel{margin:12px 0}
 .partial-print-panel ul{padding-inline-start:1.4em}
 .partial-print-panel li{margin:4px 0;overflow-wrap:anywhere}
+
+/* Optional destination sits beside the existing confirm/save button. */
+.site select.save-year-folder{width:auto;max-width:100%;min-height:39px;border:1px solid #b9c9d2;border-radius:6px;padding:7px 10px;background:#fff;font-size:14px;color:inherit}
+.site select.save-year-folder:disabled{opacity:.65}

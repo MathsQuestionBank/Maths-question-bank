@@ -1,0 +1,125 @@
+import {expect,test,type Page} from "@playwright/test";
+import {openSavedResource} from "./open-saved-resource";
+
+const uid="22222222-2222-4222-8222-222222222222";
+const qid="33333333-3333-4333-8333-333333333333";
+const user={id:uid,aud:"authenticated",role:"authenticated",email:"teacher@example.test",app_metadata:{provider:"email",providers:["email"]},user_metadata:{},created_at:"2026-11-01T00:00:00Z"};
+const date="2026-12-20T12:00:00Z";
+const token=()=>{const b64=(o:object)=>Buffer.from(JSON.stringify(o)).toString("base64url");return b64({alg:"HS256",typ:"JWT"})+"."+b64({exp:4102444800,sub:uid,role:"authenticated",aud:"authenticated"})+".fixture"};
+const selector=(page:Page)=>page.getByRole("combobox",{name:"Save to year folder (optional)"});
+
+async function fixture(page:Page){
+ const other="11111111-1111-4111-8111-111111111111";
+ const assessments:any[]=[{id:other,created_by:uid,title:"Existing root assessment",configuration:{folder:"Unfiled",minutes:45},created_at:date,revision:1}];
+ const links:any[]=[{assessment_id:other,question_id:qid,position:0}];
+ const folders:{name:string}[]=[];
+ const ks3folders:{id:string;name:string}[]=[];
+ const worksheets:any[]=[{id:other,created_by:uid,title:"Existing root worksheet",year_group:7,question_ids:["ks3-original-7-1-1"],include_scaffolds:false,folder_id:null,created_at:date,updated_at:date}];
+ const ks3Writes:any[]=[];
+ await page.addInitScript(({token,user})=>localStorage.setItem("sb-ljisttslifnyrbuybfud-auth-token",JSON.stringify({access_token:token,refresh_token:"dummy",expires_at:4102444800,expires_in:999999999,token_type:"bearer",user})),{token:token(),user});
+ await page.route("https://ljisttslifnyrbuybfud.supabase.co/**",async route=>{
+  const req=route.request(),url=new URL(req.url()),path=url.pathname;
+  const reply=(data:unknown,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(data)});
+  if(path==="/auth/v1/user")return reply(user);
+  if(path==="/rest/v1/profiles")return reply([{role:"member",approved:true}]);
+  if(path==="/rest/v1/questions")return reply([{id:qid,question_number:"1",topic:"Algebra",skill:"Solving linear equations",assessment_objective:"AO1",marks:2,question_storage_path:null,mark_scheme_storage_path:null,metadata:{content_rights:"original",demo:true,id:"ORIGINAL-PRACTICE-01",tier:"Foundation",series:"Original practice",prompt:"Solve 3x + 7 = 25.",answer:"x = 6",calculator:false,tags:["Algebra"]}}]);
+  if(path==="/rest/v1/assessment_folders"){
+   if(req.method()==="POST"){const p=req.postDataJSON();expect(p.owner_id).toBe(uid);folders.push({name:p.name});return reply([],201);}
+   return reply(folders);
+  }
+  if(path==="/rest/v1/assessments")return reply(assessments);
+  if(path==="/rest/v1/assessment_questions")return reply(links);
+  if(path==="/rest/v1/rpc/save_owned_assessment"){
+   const p=req.postDataJSON();
+   const existing=assessments.find(a=>a.id===p.p_id);
+   const id=existing?.id??"aaaaaaaa-aaaa-4aaa-8aaa-"+String(assessments.length).padStart(12,"0");
+   const record={id,created_by:uid,title:p.p_title,configuration:p.p_configuration,created_at:date,revision:(existing?.revision??0)+1};
+   if(existing){Object.assign(existing,record);for(let i=links.length-1;i>=0;i--)if(links[i].assessment_id===id)links.splice(i,1);}
+   else assessments.push(record);
+   links.push(...p.p_question_ids.map((question_id:string,position:number)=>({assessment_id:id,question_id,position})));
+   return reply([{saved_id:id,saved_revision:record.revision}]);
+  }
+  if(path==="/rest/v1/ks3_worksheet_folders"){
+   if(req.method()==="POST"){const p=req.postDataJSON();expect(p.owner_id).toBe(uid);const folder={id:"bbbbbbbb-bbbb-4bbb-8bbb-"+String(ks3folders.length).padStart(12,"0"),name:p.name};ks3folders.push(folder);return reply(folder,201);}
+   return reply(ks3folders);
+  }
+  if(path==="/rest/v1/ks3_saved_worksheets"){
+   if(req.method()==="POST"){const p=req.postDataJSON();ks3Writes.push(p);const row={...p,id:"cccccccc-cccc-4ccc-8ccc-"+String(worksheets.length).padStart(12,"0"),folder_id:p.folder_id??null,created_at:date,updated_at:date};worksheets.push(row);return reply(row,201);}
+   if(req.method()==="PATCH"){const p=req.postDataJSON();ks3Writes.push(p);const row=worksheets.find(r=>"eq."+r.id===url.searchParams.get("id"));if(!row)return reply({},404);Object.assign(row,p);return reply(row);}
+   return reply(worksheets);
+  }
+  return reply([]);
+ });
+ return {assessments,folders,worksheets,ks3folders,ks3Writes};
+}
+
+test("approved teacher can opt into a KS4 personal year folder without moving other assessments",async({page})=>{
+ const data=await fixture(page);
+ await page.goto("/");
+ await expect(page.getByText("1 question records match your filters")).toBeVisible();
+ await page.getByRole("button",{name:"+ Add",exact:true}).click();
+ await page.getByRole("button",{name:"Open assessment builder →"}).click();
+ await expect(selector(page)).toHaveValue("");
+ await expect(selector(page).locator("option")).toHaveText(["Folder (optional)","Year 7","Year 8","Year 9","Year 10","Year 11"]);
+ await page.getByLabel("Assessment title").fill("Default root save");
+ await page.getByRole("button",{name:"Save to my account",exact:true}).click();
+ await expect(page.locator(".builder-save-status")).toHaveText("Saved to your account");
+ await expect.poll(()=>data.assessments.length).toBe(2);
+ expect(data.assessments[1].configuration.folder).toBe("Unfiled");
+ expect(data.folders).toEqual([]);
+ await selector(page).selectOption("Year 10");
+ expect(data.folders).toEqual([]); // selecting alone has no side effects
+ await page.getByLabel("Assessment title").fill("Year 10 practice");
+ await page.getByRole("button",{name:"Save as new assessment",exact:true}).click();
+ await expect(page.locator(".builder-save-status")).toHaveText("Saved to your account · Year 10");
+ await expect(selector(page)).toHaveValue("");
+ expect(data.folders).toEqual([{name:"Year 10"}]);
+ expect(data.assessments[2].configuration.folder).toBe("Year 10");
+ expect(data.assessments.slice(0,2).map(a=>a.configuration.folder)).toEqual(["Unfiled","Unfiled"]);
+ await page.getByRole("navigation",{name:"Main navigation"}).getByRole("button",{name:"KS4 Assessments",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Existing root assessment",exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Default root save",exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Year 10 (1 item)",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Year 10 practice",exact:true})).toBeVisible();
+ await openSavedResource(page,"Year 10 practice");
+ await expect(selector(page)).toHaveValue("");
+ await page.getByLabel("Assessment title").fill("Year 10 practice updated");
+ await page.getByRole("button",{name:"Save changes to my account",exact:true}).click();
+ await expect(page.locator(".builder-save-status")).toHaveText("Saved to your account");
+ expect(data.assessments[2].configuration.folder).toBe("Year 10");
+ expect(data.folders.length).toBe(1);
+});
+
+test("KS3 optional year folders save the worksheet to the chosen private folder",async({page})=>{
+ const data=await fixture(page);
+ await page.goto("/ks3resources");
+ await page.getByRole("checkbox",{name:"Include in worksheet"}).first().check();
+ await page.getByRole("button",{name:"Preview worksheet",exact:true}).click();
+ await page.getByLabel("KS3 worksheet title").fill("Year 7 folder worksheet");
+ await expect(selector(page)).toHaveValue("");
+ await selector(page).selectOption("Year 7");
+ expect(data.ks3folders).toEqual([]);
+ await page.getByRole("button",{name:"Save to KS3 Worksheets",exact:true}).click();
+ await expect(page.getByRole("status").filter({hasText:"Saved to KS3 Worksheets · Year 7."})).toBeVisible();
+ expect(data.ks3folders.map(f=>f.name)).toEqual(["Year 7"]);
+ expect(data.worksheets[1].folder_id).toBe(data.ks3folders[0].id);
+ expect(data.worksheets[0].folder_id).toBeNull();
+ await expect(selector(page)).toHaveValue("");
+ await page.getByRole("button",{name:"Update KS3 worksheet",exact:true}).click();
+ await expect(page.getByRole("status").filter({hasText:"You can reopen it from the KS3 Worksheets tab."})).toBeVisible();
+ expect(data.ks3Writes[1]).not.toHaveProperty("folder_id");
+ expect(data.worksheets[1].folder_id).toBe(data.ks3folders[0].id);
+ await page.goto("/ks3worksheets");
+ await expect(page.getByRole("button",{name:"Existing root worksheet",exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Year 7 (1 item)",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Year 7 folder worksheet",exact:true})).toBeVisible();
+ await page.goto("/ks3resources");
+ await page.getByRole("checkbox",{name:"Include in worksheet"}).first().check();
+ await page.getByRole("button",{name:"Preview worksheet",exact:true}).click();
+ await page.getByLabel("KS3 worksheet title").fill("Default worksheet");
+ await expect(selector(page)).toHaveValue("");
+ await page.getByRole("button",{name:"Save to KS3 Worksheets",exact:true}).click();
+ await expect(page.getByRole("status").filter({hasText:"You can reopen it from the KS3 Worksheets tab."})).toBeVisible();
+ expect(data.worksheets[2].folder_id).toBeNull();
+ expect(data.ks3folders.length).toBe(1);
+});
