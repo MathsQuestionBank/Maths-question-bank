@@ -16,12 +16,12 @@ async function fixture(page:Page,failAssessment=false){
  const ks3folders:{id:string;name:string}[]=[{id:"99999999-9999-4999-8999-999999999999",name:"Homework"}];
  const worksheets:any[]=[{id:other,created_by:uid,title:"Existing root worksheet",year_group:7,question_ids:["ks3-original-7-1-1"],include_scaffolds:false,folder_id:null,created_at:date,updated_at:date}];
  for(let index=1;index<=3;index++){
-  const id="11111111-1111-4111-8111-11111111111"+index;
+  const id="11111111-1111-4111-8111-11111111112"+index;
   assessments.push({id,created_by:uid,title:"Practice "+index,configuration:{folder:index===1?"Revision":"year 9",minutes:45},created_at:date,revision:1});
   links.push({assessment_id:id,question_id:qid,position:0});
   worksheets.push({...worksheets[0],id,title:"Practice "+index,folder_id:index===1?null:ks3folders[0].id});
  }
- const ks3Writes:any[]=[];let assessmentReads=0,worksheetReads=0;
+ const ks3Writes:any[]=[];const assessmentWrites:any[]=[];let assessmentReads=0,worksheetReads=0;
  await page.addInitScript(({token,user})=>localStorage.setItem("sb-ljisttslifnyrbuybfud-auth-token",JSON.stringify({access_token:token,refresh_token:"dummy",expires_at:4102444800,expires_in:999999999,token_type:"bearer",user})),{token:token(),user});
  await page.route("https://ljisttslifnyrbuybfud.supabase.co/**",async route=>{
   const req=route.request(),url=new URL(req.url()),path=url.pathname;
@@ -36,7 +36,7 @@ async function fixture(page:Page,failAssessment=false){
   if(path==="/rest/v1/assessments"){assessmentReads++;return reply(assessments);}
   if(path==="/rest/v1/assessment_questions")return reply(links);
   if(path==="/rest/v1/rpc/save_owned_assessment"){
-   const p=req.postDataJSON();
+   const p=req.postDataJSON();assessmentWrites.push(p);
    const existing=assessments.find(a=>a.id===p.p_id);
    if(failAssessment&&existing?.title==="Practice 2")return reply({code:"40001",message:"Concurrent change"},409);
    const id=existing?.id??"aaaaaaaa-aaaa-4aaa-8aaa-"+String(assessments.length).padStart(12,"0");
@@ -57,7 +57,7 @@ async function fixture(page:Page,failAssessment=false){
   }
   return reply([]);
  });
- return {assessments,folders,worksheets,ks3folders,ks3Writes,get assessmentReads(){return assessmentReads},get worksheetReads(){return worksheetReads}};
+ return {assessments,folders,worksheets,ks3folders,ks3Writes,assessmentWrites,get assessmentReads(){return assessmentReads},get worksheetReads(){return worksheetReads}};
 }
 
 
@@ -74,16 +74,24 @@ test("teacher searches across KS4 folders and moves multiple selected private as
   await page.getByRole("button",{name:"Select files",exact:true}).click();
   await items.nth(0).click();await items.nth(1).click();await items.nth(2).click();
  }else{
-  await items.nth(0).click();await items.nth(1).click({modifiers:["Control"]});await items.nth(2).click({modifiers:["Shift"]});
+  await items.nth(0).click();await items.nth(2).click({modifiers:["Shift"]});
+  await expect(items.nth(1)).toHaveAttribute("aria-pressed","true");
+  await items.nth(1).click({modifiers:["Control"]});
+  await expect(items.nth(1)).toHaveAttribute("aria-pressed","false");
+  await expect(page.getByText("2 selected",{exact:true})).toBeVisible();
+  await items.nth(1).click({modifiers:["Control"]});
  }
  await expect(page.getByText("3 selected",{exact:true})).toBeVisible();
+ for(const item of await items.all())await expect(item).toHaveAttribute("aria-pressed","true");
  await page.getByRole("button",{name:"Move selected…",exact:true}).click();
  await page.getByLabel("Destination").selectOption("Unfiled");
  const reads=data.assessmentReads;
  await page.getByRole("button",{name:"Move selected files",exact:true}).click();
  await expect(page.getByText("3 assessment(s) moved.",{exact:true})).toBeVisible();
  expect(data.assessments.every(item=>item.configuration.folder==="Unfiled")).toBeTruthy();
- expect(data.assessments[0].revision).toBe(1);
+ expect(data.assessments.map(item=>item.revision)).toEqual([1,2,2,2]);
+ expect(data.assessments.map(item=>item.title)).toEqual(["Existing root assessment","Practice 1","Practice 2","Practice 3"]);
+ expect(data.assessmentWrites.map(write=>({id:write.p_id,revision:write.p_expected_revision,folder:write.p_configuration.folder,questions:write.p_question_ids}))).toEqual(data.assessments.slice(1).map(item=>({id:item.id,revision:1,folder:"Unfiled",questions:[qid]})));
  expect(data.assessmentReads).toBe(reads+1);
 });
 test("teacher selects KS3 worksheets from search across personal folders and moves private copies",async({page})=>{
@@ -118,5 +126,8 @@ test("a failed assessment move does not stop the rest or silently overwrite",asy
  await page.getByRole("button",{name:"Move selected files",exact:true}).click();
  await expect(page.getByText(/2 assessment\(s\) moved\. Could not move 1: Practice 2/)).toBeVisible();
  expect(data.assessments.slice(1).map(item=>item.configuration.folder)).toEqual(["Unfiled","year 9","Unfiled"]);
+ expect(data.assessments.map(item=>item.revision)).toEqual([1,2,1,2]);
+ expect(data.assessments.map(item=>item.title)).toEqual(["Existing root assessment","Practice 1","Practice 2","Practice 3"]);
+ expect(data.assessmentWrites.map(write=>({id:write.p_id,revision:write.p_expected_revision,folder:write.p_configuration.folder,questions:write.p_question_ids}))).toEqual(data.assessments.slice(1).map(item=>({id:item.id,revision:1,folder:"Unfiled",questions:[qid]})));
  expect(data.assessmentReads).toBe(reads+1);
 });
