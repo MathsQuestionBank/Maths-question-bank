@@ -56,7 +56,7 @@ export default function KS3SavedList({onOpen,onOpenDepartment,onShare}:{onOpen:(
  };
  const shareSaved=(id:string)=>{
   const row=rows.find(item=>item.id===id);
-  if(row)onShare({title:row.title,category:"Worksheet",stage:"KS3",savedCopy:true});
+  if(row)onShare({title:row.title,category:"Worksheet",stage:"KS3",savedCopy:true,source:{kind:"ks3",id:row.id,version:row.updated_at,count:row.question_ids.length}});
  };
  const views=[{key:"Unfiled",title:"Unfiled",count:rows.filter(row=>!row.folder_id).length},
   ...folders.map(folder=>({key:folder.id,title:folder.name,count:rows.filter(row=>row.folder_id===folder.id).length,manage:true}))];

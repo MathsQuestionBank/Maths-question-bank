@@ -1,10 +1,11 @@
 import {expect,test,type Page} from "@playwright/test";
 const alice="11111111-1111-4111-8111-111111111111",ben="22222222-2222-4222-8222-222222222222";
-const makeFixture=()=>{
+const makeFixture=(includeDeptFolder=false)=>{
  const shared:Record<string,unknown>[]=[];
+ const snapshots:Record<string,unknown>[]=[];
  const files=new Map<string,Buffer>();
  const ks4={id:"assessment-fixture",title:"Year 11 calculator revision",revision:1,configuration:{folder:"Unfiled"},created_at:"2026-12-07"};
- const ks3={id:"worksheet-fixture",title:"Year 8 scale practice",folder_id:null as string|null,year_group:8,question_ids:["Q1"],include_scaffolds:false};
+ const ks3={id:"worksheet-fixture",title:"Year 8 scale practice",folder_id:null as string|null,year_group:8,question_ids:["ks3-phase-8-1-1-1"],include_scaffolds:false,updated_at:"2026-12-07T00:00:00Z"};
  const dirs=[{id:"ks3-year-8",name:"Year 8 revision"}];
  const paperRows=Array.from({length:3},(_,i)=>({id:"paper-"+(i+1),qualification:"GCSE Mathematics",exam_board:"Edexcel",series:"June 2025",paper_code:(i+1)+"H",tier:"Higher",last_added:"2026-12-05T00:00:00Z"}));
  return async(page:Page,uid:string,approved=true)=>{
@@ -18,12 +19,14 @@ const makeFixture=()=>{
    if(path==="/rest/v1/profiles")return json([{role:"member",approved}]);
    if(path.endsWith("/teacher_paper_inventory"))return json(paperRows);
    if(path==="/rest/v1/exam_papers")return json(paperRows);
+   if(path==="/rest/v1/questions"&&url.searchParams.has("id"))return json([{id:"q1"}]);
    if(path==="/rest/v1/questions")return json(url.searchParams.get("paper_id")==="is.null"?[]:paperRows.map((p,i)=>({id:`question-${i}`,paper_id:p.id,marks:80,topic:"Algebra",skill:"Solving linear equations",question_number:"1",metadata:{calculator:i!==0}})));
    if(path==="/rest/v1/assessment_folders")return json([{name:"Year 11"}]);
    if(path==="/rest/v1/assessments")return json([ks4]);
    if(path==="/rest/v1/assessment_questions")return json([{assessment_id:ks4.id,question_id:"q1",position:0}]);
    if(path.endsWith("/save_owned_assessment")){
     const values=req.postDataJSON();
+    if(values.p_id===null){expect(values.p_question_ids).toEqual(["q1"]);return json([{saved_id:"fixture-personal-assessment",saved_revision:1}]);}
     expect(values.p_id).toBe(ks4.id);
     expect(values.p_expected_revision).toBe(ks4.revision);
     expect(values.p_question_ids).toEqual(["q1"]);
@@ -31,6 +34,7 @@ const makeFixture=()=>{
     return json([{saved_id:ks4.id,saved_revision:++ks4.revision}]);
    }
    if(path==="/rest/v1/ks3_saved_worksheets"){
+    if(req.method()==="POST"){return json({...req.postDataJSON(),id:"fixture-personal-copy",created_at:"2026-12-27",updated_at:"2026-12-27"})}
     if(req.method()==="PATCH"){Object.assign(ks3,req.postDataJSON());return json({id:ks3.id})}
     return json([ks3]);
    }
@@ -41,6 +45,19 @@ const makeFixture=()=>{
     if(req.method()==="DELETE"){dirs.splice(dirs.findIndex(row=>row.id===id),1);if(ks3.folder_id===id)ks3.folder_id=null;return json({id})}
     return json(dirs);
    }
+   if(path==="/rest/v1/department_saved_snapshots"){
+    if(req.method()==="POST"){
+     const p=req.postDataJSON();
+     expect(p.confirmed).toBe(true);
+     expect(p.source_id).toBe(p.kind==="ks4"?ks4.id:ks3.id);
+     expect(p.source_version).toBe(p.kind==="ks4"?String(ks4.revision):ks3.updated_at);
+     const row={id:"fixture-shared-"+snapshots.length,owner_id:uid,kind:p.kind,folder_id:p.folder_id,title:p.kind==="ks4"?ks4.title:ks3.title,question_ids:p.kind==="ks4"?["q1"]:ks3.question_ids,configuration:p.kind==="ks4"?{minutes:45}:{yearGroup:8,includeScaffolds:false},created_at:"2026-12-27"};
+     snapshots.push(row);return json(row);
+    }
+    if(url.searchParams.has("id"))return json(snapshots.find(r=>r.id===url.searchParams.get("id")?.slice(3)));
+    return json(snapshots);
+   }
+   if(path==="/rest/v1/department_resource_folders")return json(includeDeptFolder?[{id:"dept-y8",name:"Year 8",parent_id:null}]:[]);
    if(path==="/rest/v1/department_resources"){
     if(req.method()==="POST"){
      const row={...req.postDataJSON(),owner_id:uid,created_at:"2026-12-08T00:00:00Z",object_path:`${uid}/${req.postDataJSON().id}.pdf`};
@@ -174,7 +191,7 @@ test("teachers can open the shared folder from saved worksheets or assessments a
  }
 });
 
-test("private KS4 tiles support drag or menu moves; sharing still requires an exported copy",async({page,isMobile})=>{
+test("private KS4 tiles support drag or menu moves; sharing requires consent",async({page,isMobile})=>{
  await fixtureAs(page);
  let posts=0;
  page.on("request",r=>{if(r.method()==="POST"&&r.url().includes("/department_resources"))posts++});
@@ -203,7 +220,8 @@ test("private KS4 tiles support drag or menu moves; sharing still requires an ex
   await page.getByRole("button",{name:"Share a copy…",exact:true}).click();
  }else await entry.dragTo(page.getByRole("button",{name:"Department Resources Shared with the department",exact:true}));
  await expect(page.getByText(/Your original stays private/)).toContainText(title);
- await expect(page.getByRole("form")).toHaveCount(0);
+ await expect(page.getByRole("button",{name:"Share saved copy",exact:true})).toBeDisabled();
+ await page.getByRole("dialog",{name:"Share saved resource"}).getByRole("button",{name:"Close",exact:true}).click();
  await expect(page.getByText(/Nothing shared yet/)).toBeVisible();
  expect(posts).toBe(0);
  await page.getByRole("button",{name:"← KS4 Assessments"}).click();
@@ -279,4 +297,51 @@ test("dropping a desktop file prefills the review; permission and Share are stil
  await page.getByRole("button",{name:"Upload 1 file",exact:true}).click();
  await expect(page.getByRole("button",{name:"Algebra starter (PDF)",exact:true})).toBeVisible();
  expect(posts).toBe(1);
+});
+
+
+test("approved teachers share a KS3 saved copy without a manual upload, then a colleague copies it into their own account",async({page,browser})=>{
+ const fixture=makeFixture(true);let uploads=0;
+ page.on("request",r=>{if(r.method()==="POST"&&r.url().includes("/storage/v1/object/department-resources"))uploads++});
+ await fixture(page,alice);await page.goto("/ks3worksheets");
+ const title="Year 8 scale practice";
+ await page.getByRole("button",{name:"Options for "+title,exact:true}).click();
+ await page.getByRole("button",{name:"Share a copy…",exact:true}).click();
+ const consent=page.getByRole("dialog",{name:"Share saved resource"}),share=consent.getByRole("button",{name:"Share saved copy"});
+ await expect(share).toBeDisabled();
+ await consent.getByLabel("Destination").selectOption("dept-y8");
+ await consent.getByRole("checkbox").check();await share.click();
+ await expect(page.getByText("Shared a copy with approved staff. Your original is unchanged.")).toBeVisible();
+ await expect(page.getByRole("button",{name:title+" (shared copy)",exact:true})).toBeVisible();
+ expect(uploads).toBe(0);
+ const colleague=await browser.newPage();
+ try{
+  await fixture(colleague,ben);
+  await colleague.goto("/account/resources");
+  await colleague.getByRole("button",{name:"Year 8",exact:true}).click();
+  await colleague.getByRole("button",{name:title+" (shared copy)",exact:true}).click();
+  await expect(colleague.getByRole("button",{name:"Remove shared copy…"})).toHaveCount(0);
+  await colleague.getByRole("button",{name:"Copy to my account and open"}).click();
+  await expect(colleague.getByLabel("KS3 worksheet title")).toHaveValue(title);
+ }finally{await colleague.close();}
+});
+
+
+test("a KS4 saved assessment can be shared and copied to a colleague without changing the original",async({page,browser})=>{
+ const fixture=makeFixture(true),title="Year 11 calculator revision";
+ await fixture(page,alice);await page.goto("/ks4assessments");
+ await page.getByRole("button",{name:"Options for "+title,exact:true}).click();
+ await page.getByRole("button",{name:"Share a copy…",exact:true}).click();
+ const consent=page.getByRole("dialog",{name:"Share saved resource"});
+ await consent.getByRole("checkbox").check();
+ await consent.getByRole("button",{name:"Share saved copy"}).click();
+ await expect(page.getByRole("button",{name:title+" (shared copy)",exact:true})).toBeVisible();
+ const colleague=await browser.newPage();
+ try{
+  await fixture(colleague,ben);await colleague.goto("/account/resources");
+  await colleague.getByRole("button",{name:title+" (shared copy)",exact:true}).click();
+  await expect(colleague.getByRole("button",{name:"Remove shared copy…"})).toHaveCount(0);
+  await colleague.getByRole("button",{name:"Copy to my account and open"}).click();
+  await expect(colleague.getByLabel("Assessment title")).toHaveValue(title);
+ }finally{await colleague.close()}
 });

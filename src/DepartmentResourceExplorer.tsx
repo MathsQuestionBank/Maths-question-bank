@@ -1,3 +1,4 @@
+import {listDepartmentSnapshots,publishDepartmentSnapshot,copySnapshotToAccount,moveDepartmentSnapshot,deleteDepartmentSnapshot,type DepartmentSnapshot} from "./departmentSnapshots";
 import {lazy,Suspense,useEffect,useId,useMemo,useRef,useState,type DragEvent,type FormEvent,type KeyboardEvent,type MouseEvent,type ReactNode} from "react";
 import {supabase} from "./supabase";
 import {prepareDepartmentBatch,departmentBatchMaxFiles} from "./departmentBatch";
@@ -37,8 +38,11 @@ function TileIcon({extension}:{extension?:string}){
   :<svg className="resource-tile-icon" aria-hidden="true" width="42" height="42" viewBox="0 0 48 48"><path d="M5 12a3 3 0 0 1 3-3h12l4 5h16a3 3 0 0 1 3 3v21a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" fill="#f8d486" stroke="#996016" strokeWidth="1.5"/><path d="M5 20h38" stroke="#996016" strokeWidth="1.5"/></svg>;
 }
 
-export default function DepartmentResources({isOwner,onBack,backLabel="Account",draft,takeDraft}:{isOwner:boolean;onBack:()=>void;backLabel?:string;draft?:ShareDraft;takeDraft?:()=>void}){
+export default function DepartmentResources({isOwner,onBack,backLabel="Account",draft,takeDraft,onOpenSnapshot}:{isOwner:boolean;onBack:()=>void;backLabel?:string;draft?:ShareDraft;takeDraft?:()=>void;onOpenSnapshot?:(copy:Awaited<ReturnType<typeof copySnapshotToAccount>>)=>void}){
  const [incoming,setIncoming]=useState(draft),[retry,setRetry]=useState(0);
+ const [snapshots,setSnapshots]=useState<DepartmentSnapshot[]|null>(null),[snapshotReview,setSnapshotReview]=useState<DepartmentSnapshot|null>(null);
+ const [snapshotConfirmed,setSnapshotConfirmed]=useState(false),[snapshotDestination,setSnapshotDestination]=useState(""),[snapshotError,setSnapshotError]=useState("");
+ const snapshotBusy=useRef(false);
  const [userId,setUserId]=useState(""),[files,setFiles]=useState<Awaited<ReturnType<typeof loadDepartmentResources>>>([]);
  const [folders,setFolders]=useState<Awaited<ReturnType<typeof loadDepartmentResourceFolders>>|null>(null);
  const [loaded,setLoaded]=useState(false),[current,setCurrent]=useState<string|null>(null);
@@ -65,6 +69,15 @@ export default function DepartmentResources({isOwner,onBack,backLabel="Account",
   if(!dir)return rootName;
   const ancestor=dirs.find(f=>f.id===dir.parent_id);
   return ancestor?ancestor.name+" / "+dir.name:dir.name;
+ };
+ const snapshotRows=(snapshots??[]).filter(row=>row.folder_id===current&&row.title.toLowerCase().includes(search.trim().toLowerCase())&&(category==="All"||category===(row.kind==="ks3"?"Worksheet":"Assessment"))&&(stage==="All"||stage===(row.kind==="ks3"?"KS3":"GCSE Maths")));
+ const snapshotDestinationOptions=()=> <><option value="">Department Resources (main folder)</option>{dirs.map(dir=><option key={dir.id} value={dir.id}>{label(dir.id)}</option>)}</>;
+ const openSnapshotReview=(row:DepartmentSnapshot)=>{if(busy)return;setSnapshotReview(row);setSnapshotDestination(row.folder_id??"");setSnapshotError("");setMenu(null)};
+ const performSnapshot=async(action:()=>Promise<void>)=>{
+  if(snapshotBusy.current||busy)return;
+  snapshotBusy.current=true;setBusy("snapshot");setSnapshotError("");
+  try{await action()}catch(e){setSnapshotError(e instanceof Error?e.message:"Shared copy action failed.")}
+  finally{snapshotBusy.current=false;setBusy("")}
  };
  const folderFiles=useMemo(()=>files.filter(row=>row.folder_id===current),[files,current]);
  const results=useMemo(()=>folderFiles.filter(row=>(category==="All"||row.category===category)&&(stage==="All"||row.stage===stage)&&
@@ -124,10 +137,10 @@ export default function DepartmentResources({isOwner,onBack,backLabel="Account",
   let active=true;
   setLoaded(false);
   if(retry)setError("");
-  void Promise.all([loadDepartmentResources(),loadDepartmentResourceFolders().catch(()=>null),supabase.auth.getUser()]).then(([rows,dirs,auth])=>{
+  void Promise.all([loadDepartmentResources(),loadDepartmentResourceFolders().catch(()=>null),supabase.auth.getUser(),listDepartmentSnapshots().catch(()=>null)]).then(([rows,dirs,auth,copies])=>{
    if(!active)return;
    if(!auth.data.user)throw new Error("Please sign in again.");
-   setFiles(rows);setFolders(dirs);setUserId(auth.data.user.id);setLoaded(true);
+   setFiles(rows);setSnapshots(copies);setFolders(dirs);setUserId(auth.data.user.id);setLoaded(true);
    if(!dirs)setCurrent(null);
   }).catch(()=>{if(active)setError("Could not load department resources.")});
   return()=>{active=false};
@@ -298,7 +311,7 @@ export default function DepartmentResources({isOwner,onBack,backLabel="Account",
   {notice&&<p className="resource-explorer-message" role="status">{notice}</p>}
   {!loaded&&!error&&<p className="resource-explorer-message" role="status">Loading shared resources…</p>}
   {loaded&&folders===null&&<p className="resource-explorer-message hint" role="status">Department folders are temporarily unavailable. You can still use the main folder. <button className="secondary small" type="button" onClick={()=>setRetry(n=>n+1)}>Retry folders</button></p>}
-  {loaded&&incoming?.savedCopy&&<p className="resource-explorer-message hint">Your original stays private. Export “{incoming.title}” as a PDF, then drop that copy here.</p>}
+  {loaded&&incoming?.savedCopy&&!incoming.source&&<p className="resource-explorer-message hint">Your original stays private. Export “{incoming.title}” as a PDF, then drop that copy here.</p>}
   <input hidden ref={picker} aria-label="Choose files to upload" type="file" multiple accept=".pdf,.docx,.pptx" disabled={!!busy||!!batch}
    onChange={e=>{const picked=Array.from(e.currentTarget.files??[]);e.currentTarget.value="";queueBatch(picked,current)}}/>
   {(selectMode||selectedRows.length>0)&&<div className="resource-explorer-selection">
@@ -315,6 +328,11 @@ export default function DepartmentResources({isOwner,onBack,backLabel="Account",
       <TileIcon/><span>{dir.name}</span>
      </button>
     </li>)}
+    {snapshotRows.map(row=><li key={row.id} data-resource-tile>
+     <button type="button" className="resource-tile" title={row.title+" — shared worksheet copy"} disabled={!!busy} aria-label={row.title+" (shared copy)"} onClick={()=>openSnapshotReview(row)}>
+      <TileIcon extension={row.kind}/><span>{row.title}</span><small>Shared copy</small>
+     </button>
+    </li>)}
     {pageRows.map(row=><li key={row.id} data-resource-tile
      onContextMenu={e=>context(e,row)}>
      <button type="button" className={`resource-tile${selected===row.id||selection.has(row.id)?" resource-tile-selected":""}`} aria-label={row.title+" ("+row.extension.toUpperCase()+")"}
@@ -329,7 +347,7 @@ export default function DepartmentResources({isOwner,onBack,backLabel="Account",
       aria-expanded={menu?.row?.id===row.id} disabled={!!busy} onClick={e=>menu?.row?.id===row.id?setMenu(null):showMenu(e.currentTarget,row)}>⋯</button>
     </li>)}
    </ul>
-   {!results.length&&(folderFiles.length>0||childFolders.length===0)&&<p className="resource-empty">{folderFiles.length?"No files match this search or filter.":folder?"Nothing shared in this folder yet.":"Nothing shared yet."}</p>}
+   {!snapshotRows.length&&!results.length&&(folderFiles.length>0||childFolders.length===0)&&<p className="resource-empty">{folderFiles.length?"No files match this search or filter.":folder?"Nothing shared in this folder yet.":"Nothing shared yet."}</p>}
    <div className="resource-explorer-drop-hint">Drop files here or onto a folder</div>
   </section>}
   {results.length>pageSize&&<div className="resource-explorer-pagination">
@@ -359,6 +377,31 @@ export default function DepartmentResources({isOwner,onBack,backLabel="Account",
     <button type="button" onClick={()=>startDialog({kind:"filters"})}>{filters?"Edit filters…":"Filters…"}</button>
    </>}
   </div>}
+  {loaded&&incoming?.source&&<ResourceDialog title="Share saved resource" busy={!!busy} onDismiss={()=>{setIncoming(undefined);setSnapshotError("");setSnapshotConfirmed(false)}}>
+    <p>Your original stays private. Share a question-reference copy of “{incoming.title}” ({incoming.source.count} question records). Colleagues can copy it to their own account, edit and print there. Manual numbering adjustments and private shadow provenance are not included, so the builder may ask a colleague to review numbering again. For a frozen final layout, use the existing PDF upload option instead. Withdrawn questions stay unavailable.</p>
+    {snapshots===null?<p role="alert">Direct sharing is unavailable at the moment. Your original has not changed. Close this dialog to use the existing file upload option.</p>:<>
+     <label>Destination<select value={snapshotDestination} onChange={e=>setSnapshotDestination(e.target.value)} disabled={!!busy}>{snapshotDestinationOptions()}</select></label>
+     <label><input type="checkbox" checked={snapshotConfirmed} onChange={e=>setSnapshotConfirmed(e.target.checked)} disabled={!!busy}/> I have permission to share this copy with approved staff, and its title and contents contain no pupil names, marks or other personal information.</label>
+     <button className="primary" type="button" disabled={!snapshotConfirmed||!!busy} onClick={()=>void performSnapshot(async()=>{
+      const dest=snapshotDestination||null;
+      const copy=await publishDepartmentSnapshot(incoming.source!,dest,snapshotConfirmed);
+      setSnapshots(old=>[copy,...(old??[])].filter((row,i,all)=>all.findIndex(x=>x.id===row.id)===i));
+      setIncoming(undefined);setSnapshotConfirmed(false);setCurrent(dest);setPage(0);setSearch("");setCategory("All");setStage("All");setNotice("Shared a copy with approved staff. Your original is unchanged.");
+     })}>Share saved copy</button>
+    </>}
+    {snapshotError&&<p role="alert">{snapshotError}</p>}
+   </ResourceDialog>}
+   {snapshotReview&&<ResourceDialog title={snapshotReview.title} busy={!!busy} onDismiss={()=>{setSnapshotReview(null);setSnapshotError("")}}>
+    <p>{snapshotReview.kind==="ks3"?"KS3 worksheet":"KS4 assessment"} · {snapshotReview.question_ids.length} question records</p>
+    <p>Copy this into your personal resources to preview, edit or print it. The shared copy and the original remain untouched. The current question access and numbering checks still apply.</p>
+    {onOpenSnapshot&&<button className="primary" type="button" disabled={!!busy} onClick={()=>void performSnapshot(async()=>{const copy=await copySnapshotToAccount(snapshotReview);setSnapshotReview(null);onOpenSnapshot(copy)})}>Copy to my account and open</button>}
+    {(snapshotReview.owner_id===userId||isOwner)&&<>
+     <label>Move shared copy<select value={snapshotDestination} onChange={e=>setSnapshotDestination(e.target.value)} disabled={!!busy}>{snapshotDestinationOptions()}</select></label>
+     <button className="secondary" type="button" disabled={!!busy||(snapshotDestination||null)===snapshotReview.folder_id} onClick={()=>void performSnapshot(async()=>{const dest=snapshotDestination||null;await moveDepartmentSnapshot(snapshotReview,dest);setSnapshots(old=>(old??[]).map(row=>row.id===snapshotReview.id?{...row,folder_id:dest}:row));setSnapshotReview(null);setNotice("Shared copy moved.")})}>Move shared copy</button>
+     <button className="secondary resource-delete" type="button" disabled={!!busy} onClick={()=>{if(window.confirm("Remove this shared copy? Personal worksheets and the original will not be deleted."))void performSnapshot(async()=>{await deleteDepartmentSnapshot(snapshotReview);setSnapshots(old=>(old??[]).filter(row=>row.id!==snapshotReview.id));setSnapshotReview(null);setNotice("Shared copy removed.")})}}>Remove shared copy…</button>
+    </>}
+    {snapshotError&&<p role="alert">{snapshotError}</p>}
+   </ResourceDialog>}
   {batch&&loaded&&<ResourceDialog title={"Upload to "+batch.destination} onDismiss={()=>{setBatch(null);restoreFocus()}} busy={!!busy}>
    <section aria-label="Review files to share" className="resource-batch-review">
     <ul>{batch.accepted.map(({file},i)=><li key={i}>{file.name}</li>)}</ul>
