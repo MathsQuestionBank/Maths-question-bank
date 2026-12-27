@@ -44,13 +44,16 @@ import { CroppedImage, type NumberingMask, type Crop } from "./CropEditor";
 import ZipImporter from "./ZipImporter";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./styles.css";
+import YearFolderSelect, {isYearFolder} from "./YearFolderSelect";
 import { isDirectOriginalAsset, loadBankQuestions, type BankQuestion } from "./questionData";
 import {shadowIsReady,shadowOptionsForOriginal,convertToShadowAssessment} from "./shadowAssessments";
 import { supabase } from "./supabase";
 import { getCloudAssessments, type CloudAssessment } from "./cloudAssessments";
 import { reconcileAssessments } from "./assessmentReconciliation";
 import { saveVersionedAssessment, deleteVersionedAssessment } from "./versionedAssessments";
-import { loadAccountFolders, createAccountFolder, changeAccountFolder } from "./accountFolders";
+import { loadAccountFolders, createAccountFolder, changeAccountFolder, ensureAccountYearFolder } from "./accountFolders";
+
+type EditingAssessment={cloudId:string;revision:number;folder?:string};
 
 type Page = "ks3" | "ks3saved" | "home" | "bank" | "builder" | "saved" | "qualifications" | "further" | "statistics" | "account" | "import" | "insights" | "review" | "audit-export" | "targetedshadow" | "department" | "ks3department" | "ks4department" | "teacher-insights" | "teacher-guide";
 const pagePaths: Record<Page,string> = {ks3:"/ks3resources",ks3saved:"/ks3worksheets",home:"/home",bank:"/",builder:"/assessmentbuilder",targetedshadow:"/targetedshadowassessment",department:"/account/resources",ks3department:"/ks3worksheets/department",ks4department:"/ks4assessments/department","teacher-insights":"/account/insights","teacher-guide":"/account/guide",saved:"/ks4assessments",qualifications:"/qualifications",further:"/furthermaths",statistics:"/statistics",account:"/account",import:"/import",insights:"/insights",review:"/review","audit-export":"/audit-export"};
@@ -201,7 +204,7 @@ const [shadowSetChoice,setShadowSetChoice]=useState("Set 1");
 const [shadowMessage,setShadowMessage]=useState("");
 const [targetedOpen,setTargetedOpen]=useState(false);
 const [targetedInfo,setTargetedInfo]=useState<TargetedShadowInfo|undefined>();
-const [originalTargetedDraft,setOriginalTargetedDraft]=useState<{item:SavedAssessment;editing:{cloudId:string;revision:number}|null}|null>(null);
+const [originalTargetedDraft,setOriginalTargetedDraft]=useState<{item:SavedAssessment;editing:EditingAssessment|null}|null>(null);
 const [shadowParentId,setShadowParentId]=useState<string|null>(null);
 const [shadowAssessmentSet,setShadowAssessmentSet]=useState<string|null>(null);
 const [assessmentTitle,setAssessmentTitle]=useState("Mathematics Assessment");
@@ -249,21 +252,44 @@ const setTeacherApproved=async(userId:string,approved:boolean)=>{
 useEffect(()=>{if(page==="account"&&isOwner)void refreshTeachers()},[page,isOwner]);
 const [currentAssessmentId,setCurrentAssessmentId]=useState<string|null>(null);
 const [cloudItems,setCloudItems]=useState<CloudAssessment[]>([]);
-const [editingCloud,setEditingCloud]=useState<{cloudId:string;revision:number}|null>(null);
+const [editingCloud,setEditingCloud]=useState<EditingAssessment|null>(null);
 const [cloudWriteStatus,setCloudWriteStatus]=useState("");
-const currentDraft=():SavedAssessment=>({id:currentAssessmentId||"assessment-"+Date.now(),folder:editingCloud?cloudItems.find(x=>x.cloudId===editingCloud.cloudId)?.item.folder||"Unfiled":saved.find(x=>x.id===currentAssessmentId)?.folder||"Unfiled",name:assessmentTitle.trim()||"Untitled assessment",ids:appendAssessmentGroupIds(questions,selected,[]),minutes,nameBox:includeName,classBox:includeClass,paperTier:builderTier,paperCalc:builderCalc,cover,answers:exportMode==="marks"||exportMode==="both",exportMode,teacherSourceMode,performanceGrade,printTeacherStats,renumberStudentQuestions,replaceSourceTotals,numberingMasks,linkedOriginalAssessmentId:shadowParentId||undefined,shadowSet:shadowAssessmentSet||undefined,targetedShadow:targetedInfo});
+const [saveYearFolder,setSaveYearFolder]=useState("");
+const [saveFolderOptions,setSaveFolderOptions]=useState<string[]>([]);
+useEffect(()=>{
+ if(page!=="builder")return;
+ let active=true;
+ void Promise.allSettled([loadAccountFolders(),getCloudAssessments()]).then(([dirs,items])=>{
+  if(active)setSaveFolderOptions([...(dirs.status==="fulfilled"?dirs.value:[]),...(items.status==="fulfilled"?items.value.map(entry=>entry.item.folder):[])]);
+ });
+ return()=>{active=false};
+},[page]);
+const currentDraft=():SavedAssessment=>({id:currentAssessmentId||"assessment-"+Date.now(),folder:editingCloud?editingCloud.folder??cloudItems.find(x=>x.cloudId===editingCloud.cloudId)?.item.folder??"Unfiled":saved.find(x=>x.id===currentAssessmentId)?.folder||"Unfiled",name:assessmentTitle.trim()||"Untitled assessment",ids:appendAssessmentGroupIds(questions,selected,[]),minutes,nameBox:includeName,classBox:includeClass,paperTier:builderTier,paperCalc:builderCalc,cover,answers:exportMode==="marks"||exportMode==="both",exportMode,teacherSourceMode,performanceGrade,printTeacherStats,renumberStudentQuestions,replaceSourceTotals,numberingMasks,linkedOriginalAssessmentId:shadowParentId||undefined,shadowSet:shadowAssessmentSet||undefined,targetedShadow:targetedInfo});
 const saveToAccount=async(asNew=false)=>{
  if(cloudBusy)return;
  const item=currentDraft();if(asNew)item.id="assessment-"+Date.now();
  setCloudBusy(true);setCloudWriteStatus("Saving to your account…");
- try{const result=await saveVersionedAssessment(item,asNew?undefined:editingCloud??undefined);setEditingCloud(result);setCloudWriteStatus("Saved to your account");await refreshCloud()}
+ try{
+  if(saveYearFolder){
+   if(isYearFolder(saveYearFolder))item.folder=await ensureAccountYearFolder(saveYearFolder);
+   else{
+    const names=await loadAccountFolders();
+    const existing=names.find(name=>name===saveYearFolder)??(await getCloudAssessments()).find(entry=>entry.item.folder===saveYearFolder)?.item.folder;
+    if(!existing)throw new Error("That personal folder is no longer available. Choose a different folder.");
+    item.folder=existing;
+   }
+  }
+  const result=await saveVersionedAssessment(item,asNew?undefined:editingCloud??undefined);
+  setEditingCloud({...result,folder:item.folder});setSaveYearFolder("");if(saveYearFolder)setSaveFolderOptions(old=>[...old,item.folder]);
+  setCloudWriteStatus(saveYearFolder?"Saved to your account · "+item.folder:"Saved to your account");await refreshCloud()
+ }
  catch(e){setCloudWriteStatus(e instanceof Error?e.message:"Save failed. Your open assessment has not been discarded.")}
  finally{setCloudBusy(false)}
 };
 const openCloudForEdit=(entry:CloudAssessment)=>{
  setOriginalTargetedDraft(null);
  if(entry.revision===undefined){setCloudWriteStatus("Cloud revision unavailable. Reload after upgrading the database.");return}
- openSavedAssessment(entry.item);setEditingCloud({cloudId:entry.cloudId,revision:entry.revision});
+ openSavedAssessment(entry.item);setEditingCloud({cloudId:entry.cloudId,revision:entry.revision,folder:entry.item.folder});
 };
 const modifyCloudEntry=async(entry:CloudAssessment,patch:Partial<SavedAssessment>)=>{
  if(entry.revision===undefined){setCloudWriteStatus("Reload cloud assessments before editing.");return}
@@ -271,7 +297,7 @@ const modifyCloudEntry=async(entry:CloudAssessment,patch:Partial<SavedAssessment
  try{
   const next={...entry.item,...patch};
   const result=await saveVersionedAssessment(next,{cloudId:entry.cloudId,revision:entry.revision});
-  if(editingCloud?.cloudId===entry.cloudId)setEditingCloud(result);
+  if(editingCloud?.cloudId===entry.cloudId)setEditingCloud({...result,folder:next.folder});
   await refreshCloud();
   setCloudWriteStatus("Changes saved to your account.");
  }catch(e){setCloudWriteStatus(e instanceof Error?e.message:"Unable to save changes.");}
@@ -281,7 +307,7 @@ const deleteCloudEntry=async(entry:CloudAssessment)=>{
  if(entry.revision===undefined){setCloudWriteStatus("Reload cloud assessments before deleting.");return}
  if(!window.confirm('Permanently delete "'+entry.item.name+'" from your account?'))return;
  setCloudBusy(true);
- try{await deleteVersionedAssessment(entry.cloudId,entry.revision);if(editingCloud?.cloudId===entry.cloudId)setEditingCloud(null);await refreshCloud();setCloudWriteStatus("Deleted from your account.")}
+ try{await deleteVersionedAssessment(entry.cloudId,entry.revision);if(editingCloud?.cloudId===entry.cloudId){setEditingCloud(null);setSaveYearFolder("");}await refreshCloud();setCloudWriteStatus("Deleted from your account.")}
  catch(e){setCloudWriteStatus(e instanceof Error?e.message:"Delete failed.")}
  finally{setCloudBusy(false)}
 };
@@ -513,7 +539,7 @@ const createShadowCopy=()=>{
  setSelected(result.ids);
  setAssessmentTitle(old=>old+" — Shadow "+set);
  setCurrentAssessmentId(null);
- setEditingCloud(null);
+ setEditingCloud(null);setSaveYearFolder("");
  setCloudWriteStatus("");
  setShadowMessage("Created a separate draft with "+result.replaced+" shadow substitutions and "+result.missing.length+" unmatched originals. Save to your account when ready.");
 };
@@ -528,7 +554,7 @@ const generateTargeted=(result:{ids:string[];info:TargetedShadowInfo;totalMarks:
  const validated=createSmartShadowMatcher(questions,source?.ids??selected,[],result.info.targetStudentGrade??null).generate(choices,result.info.difficulty,source?.title??assessmentTitle);
  setOriginalTargetedDraft({item:currentDraft(),editing:editingCloud?{...editingCloud}:null});
  setShadowParentId(source?null:editingCloud?.cloudId||currentAssessmentId||null);setShadowAssessmentSet(null);setTargetedInfo(validated.info);
- setCurrentAssessmentId(null);setEditingCloud(null);setSelected(validated.ids);setAssessmentTitle((source?.title??assessmentTitle)+" — Targeted Shadow");
+ setCurrentAssessmentId(null);setEditingCloud(null);setSaveYearFolder("");setSelected(validated.ids);setAssessmentTitle((source?.title??assessmentTitle)+" — Targeted Shadow");
  setBuilderTier("Any");setBuilderCalc("Any");setRenumberStudentQuestions(true);setReplaceSourceTotals(true);setNumberingMasks({});setMaskEditorGroupKey(null);
  setExportMode("both");setPrintTeacherStats(false);setPrintError("");setCloudWriteStatus("");setTargetedOpen(false);setShadowMessage("");navigate("builder");
 };
@@ -613,7 +639,7 @@ useEffect(()=>{
  const onPopState=()=>{
   const next=pageFromPath(window.location.pathname,isOwner);
   setTargetedOpen(false);setDepartmentDraft(undefined);
-  if(next==="builder"&&page!=="builder")setEditingCloud(null);
+  if(next==="builder"&&page!=="builder"){setEditingCloud(null);setSaveYearFolder("");}
   setPage(next);
  };
  window.addEventListener("popstate",onPopState);
@@ -621,11 +647,12 @@ useEffect(()=>{
 },[page,isOwner]);
 const navigate=(p:Page)=>{
  setTargetedOpen(false);setDepartmentDraft(undefined);
- if(p==="builder"&&page!=="builder"&&page!=="targetedshadow")setEditingCloud(null);
+ if(p==="builder"&&page!=="builder"&&page!=="targetedshadow"){setEditingCloud(null);setSaveYearFolder("");}
  if(window.location.pathname!==pagePaths[p])window.history.pushState(null,"",pagePaths[p]);
  setPage(p);window.scrollTo(0,0);
 };
 const openSavedAssessment=(item:SavedAssessment)=>{
+ setSaveYearFolder("");
  setPartialPrint(null);setPartialPrintReview(null);setTargetedOpen(false);setTargetedInfo(item.targetedShadow);
  setCurrentAssessmentId(item.id);setAssessmentTitle(item.name);setSelected([...item.ids]);setMinutes(item.minutes);
  setIncludeName(item.nameBox??true);setIncludeClass(item.classBox??false);
@@ -687,9 +714,10 @@ const historicalSkills=skillFrequencies?historicalSkillFrequenciesFor(q,skillFre
  </section>}
  {page==="builder"&&<div className="builder-workspace builder-clean">
 <div className="panel builder-clean-title print-hide"><label>Assessment title<input value={assessmentTitle} onChange={e=>setAssessmentTitle(e.target.value)}/></label><div className="builder-clean-actions"> <button className="secondary builder-save-button" disabled={!chosen.length||cloudBusy} onClick={()=>void saveToAccount()}>{cloudBusy?"Saving…":editingCloud?"Save changes to my account":"Save to my account"}</button>
+ <YearFolderSelect existing={[...saveFolderOptions,...folders,...cloudItems.map(entry=>entry.item.folder)]} value={saveYearFolder} onChange={setSaveYearFolder} disabled={!chosen.length||cloudBusy} editing={!!(editingCloud||currentAssessmentId)}/>
  {(editingCloud||currentAssessmentId)&&<button className="secondary" disabled={cloudBusy||!chosen.length} onClick={()=>void saveToAccount(true)}>Save as new assessment</button>}
  {cloudWriteStatus&&<p role="status" className="builder-save-status">{cloudWriteStatus}</p>}
- <button className="secondary builder-new-button" onClick={()=>{setTargetedOpen(false);setTargetedInfo(undefined);setOriginalTargetedDraft(null);setEditingCloud(null);setCurrentAssessmentId(null);setAssessmentTitle("Mathematics Assessment");setSelected([]);setMinutes(45);setIncludeName(true);setIncludeClass(false);setBuilderTier("Any");setBuilderCalc("Any");setCover(false);setRenumberStudentQuestions(false);setReplaceSourceTotals(true);setNumberingMasks({});setMaskEditorGroupKey(null);setExportMode("questions");setTeacherSourceMode("inline");setPrintError("");setPerformanceGrade("All grades");setPrintTeacherStats(false);setShadowParentId(null);setShadowAssessmentSet(null);setShadowMessage("")}}>Start new assessment</button><details className="builder-clean-export"><summary>Export ▾</summary><div className="builder-section"><h3>Print & export</h3><fieldset className="builder-choice"><legend>Export format</legend><div className="builder-choice-options export-mode-options">{([{id:"questions",label:"Questions only"},{id:"teacher",label:"Teacher copy"},{id:"marks",label:"Mark scheme only"},{id:"both",label:"Questions + mark scheme"}] as const).map(mode=><button type="button" key={mode.id} className={exportMode===mode.id?"primary small":"secondary small"} aria-pressed={exportMode===mode.id} onClick={()=>setExportMode(mode.id)}>{mode.label}</button>)}</div></fieldset><p className="hint">Questions only creates a student paper. Questions + mark scheme places the matching marking pages after the student paper.</p>
+ <button className="secondary builder-new-button" onClick={()=>{setTargetedOpen(false);setTargetedInfo(undefined);setOriginalTargetedDraft(null);setEditingCloud(null);setSaveYearFolder("");setCurrentAssessmentId(null);setAssessmentTitle("Mathematics Assessment");setSelected([]);setMinutes(45);setIncludeName(true);setIncludeClass(false);setBuilderTier("Any");setBuilderCalc("Any");setCover(false);setRenumberStudentQuestions(false);setReplaceSourceTotals(true);setNumberingMasks({});setMaskEditorGroupKey(null);setExportMode("questions");setTeacherSourceMode("inline");setPrintError("");setPerformanceGrade("All grades");setPrintTeacherStats(false);setShadowParentId(null);setShadowAssessmentSet(null);setShadowMessage("")}}>Start new assessment</button><details className="builder-clean-export"><summary>Export ▾</summary><div className="builder-section"><h3>Print & export</h3><fieldset className="builder-choice"><legend>Export format</legend><div className="builder-choice-options export-mode-options">{([{id:"questions",label:"Questions only"},{id:"teacher",label:"Teacher copy"},{id:"marks",label:"Mark scheme only"},{id:"both",label:"Questions + mark scheme"}] as const).map(mode=><button type="button" key={mode.id} className={exportMode===mode.id?"primary small":"secondary small"} aria-pressed={exportMode===mode.id} onClick={()=>setExportMode(mode.id)}>{mode.label}</button>)}</div></fieldset><p className="hint">Questions only creates a student paper. Questions + mark scheme places the matching marking pages after the student paper.</p>
  {exportMode==="teacher"&&<label>Teacher source references<select aria-label="Teacher source references" value={teacherSourceMode} onChange={event=>setTeacherSourceMode(event.target.value as TeacherSourceMode)}><option value="inline">With each question</option><option value="sheet">Separate reference sheet</option><option value="none">Exclude source references</option></select></label>}
  {!printOmissions.length&&<BoundaryWorkbookExport groups={chosen} allQuestions={questions} paperTier={builderTier} title={assessmentTitle}/>}<button className="primary full" disabled={!exportReady||printing} onClick={()=>void printAssessment()}>{printing?"Preparing PDF…":printOmissions.length?"Print partial copy / save PDF":exportMode==="teacher"?"Print teacher copy / save PDF":exportMode==="questions"?"Print questions / save PDF":exportMode==="marks"?"Print mark scheme / save PDF":"Print questions + mark scheme / save PDF"}</button></div></details></div></div>
 <div className="panel builder-clean-options print-hide"><fieldset className="builder-choice"><legend>Paper tier</legend><div className="builder-choice-options">{(["Any","Higher","Foundation","Crossover"] as const).map(value=><button type="button" key={value} className={builderTier===value?"primary small":"secondary small"} aria-pressed={builderTier===value} onClick={()=>setBuilderTier(value)}>{value==="Any"?"Mixed":value}</button>)}</div></fieldset><fieldset className="builder-choice"><legend>Calculator requirement</legend><div className="builder-choice-options">{(["Any","Calculator","Non-calculator"] as const).map(value=><button type="button" key={value} className={builderCalc===value?"primary small":"secondary small"} aria-pressed={builderCalc===value} onClick={()=>setBuilderCalc(value)}>{value==="Any"?"Mixed":value}</button>)}</div></fieldset><label>Time allowance (minutes)<input type="number" min="1" value={minutes} onChange={e=>setMinutes(Math.max(1,Number(e.target.value)||1))}/></label></div>
@@ -780,7 +808,7 @@ const historicalSkills=skillFrequencies?historicalSkillFrequenciesFor(q,skillFre
    rename:()=>{const name=window.prompt("Rename assessment",entry.item.name)?.trim();if(name&&name!==entry.item.name)void modifyCloudEntry(entry,{name})},
    remove:()=>void deleteCloudEntry(entry),
   }))}/>
- {(reconciliation.browserOnly.length>0||reconciliation.conflicts.length>0)&&<div className="panel"><h3>Browser assessments needing attention</h3><p className="hint">These are older assessments saved only in this browser or different from an account copy. They will not be deleted or overwritten automatically.</p>{reconciliation.conflicts.length>0&&<p role="alert">{reconciliation.conflicts.length} browser version(s) differ from an account version. Review before importing.</p>}{reconciliation.browserOnly.length>0&&<button className="secondary small" disabled={cloudBusy} onClick={()=>void importMissingBrowserAssessments()}>Import {reconciliation.browserOnly.length} browser-only assessment(s)</button>}{[...reconciliation.browserOnly,...reconciliation.conflicts.map(x=>x.browser)].map(item=><div className="saved-item" key={item.id}><div><strong>{item.name}</strong><p>{item.ids.length} questions · Browser copy</p></div><button className="secondary small" onClick={()=>{setEditingCloud(null);openSavedAssessment(item)}}>Open browser version</button></div>)}</div>}
+ {(reconciliation.browserOnly.length>0||reconciliation.conflicts.length>0)&&<div className="panel"><h3>Browser assessments needing attention</h3><p className="hint">These are older assessments saved only in this browser or different from an account copy. They will not be deleted or overwritten automatically.</p>{reconciliation.conflicts.length>0&&<p role="alert">{reconciliation.conflicts.length} browser version(s) differ from an account version. Review before importing.</p>}{reconciliation.browserOnly.length>0&&<button className="secondary small" disabled={cloudBusy} onClick={()=>void importMissingBrowserAssessments()}>Import {reconciliation.browserOnly.length} browser-only assessment(s)</button>}{[...reconciliation.browserOnly,...reconciliation.conflicts.map(x=>x.browser)].map(item=><div className="saved-item" key={item.id}><div><strong>{item.name}</strong><p>{item.ids.length} questions · Browser copy</p></div><button className="secondary small" onClick={()=>{setEditingCloud(null);setSaveYearFolder("");openSavedAssessment(item)}}>Open browser version</button></div>)}</div>}
  </>}
 {page==="ks3saved"&&<KS3SavedList onOpenDepartment={()=>navigate("ks3department")} onShare={draft=>{navigate("ks3department");setDepartmentDraft(draft)}} onOpen={row=>{
   setKs3OpenRequest({...row});

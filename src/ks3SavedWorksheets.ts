@@ -67,7 +67,7 @@ export async function listKS3Worksheets():Promise<SavedKS3Worksheet[]>{
   if(error)throw new Error("Could not load KS3 worksheets: "+error.message);
   return (data||[]) as SavedKS3Worksheet[];
 }
-export async function saveKS3Worksheet(args:{id?:string;title:string;questionIds:string[];includeScaffolds:boolean;yearGroup?:7|8|9}):Promise<SavedKS3Worksheet>{
+export async function saveKS3Worksheet(args:{id?:string;title:string;questionIds:string[];includeScaffolds:boolean;yearGroup?:7|8|9;folderId?:string}):Promise<SavedKS3Worksheet>{
   const userId=await signedInUser();
   const title=args.title.trim();
   if(!title||title.length>150)throw new Error("Give the worksheet a title up to 150 characters.");
@@ -75,11 +75,11 @@ export async function saveKS3Worksheet(args:{id?:string;title:string;questionIds
   const yearGroup=args.yearGroup??7;
   const questionYears=new Set(args.questionIds.map(id=>id.startsWith("ks3-phase-9-")?9:id.startsWith("ks3-phase-8-")?8:7));
   if(questionYears.size!==1||!questionYears.has(yearGroup))throw new Error("KS3 worksheets must contain questions from one selected year group.");
-  const fields={title,question_ids:args.questionIds,include_scaffolds:args.includeScaffolds,year_group:yearGroup};
+  const fields={title,question_ids:args.questionIds,include_scaffolds:args.includeScaffolds,year_group:yearGroup,...(args.folderId!==undefined?{folder_id:args.folderId}:{})};
   const query=args.id
     ?supabase.from("ks3_saved_worksheets").update({...fields,updated_at:new Date().toISOString()}).eq("id",args.id).eq("created_by",userId)
     :supabase.from("ks3_saved_worksheets").insert({...fields,created_by:userId});
-  const {data,error}=await query.select("id,title,year_group,question_ids,include_scaffolds,created_at,updated_at").single();
+  const {data,error}=await query.select("id,title,year_group,question_ids,include_scaffolds,created_at,updated_at,folder_id").single();
   if(error||!data)throw new Error("Could not save KS3 worksheet: "+(error?.message||"Record not returned"));
   return data as SavedKS3Worksheet;
 }
@@ -130,4 +130,11 @@ export async function moveKS3Worksheet(id:string,folderId:string|null){
   const {data,error}=await supabase.from("ks3_saved_worksheets")
     .update({folder_id:folderId,updated_at:new Date().toISOString()}).eq("id",id).eq("created_by",owner).select("id").single();
   if(error||!data)throw new Error("Could not move the worksheet. Refresh the list and try again.");
+}
+
+export async function ensureKS3YearFolder(name:import("./YearFolderSelect").YearFolder):Promise<KS3WorksheetFolder>{
+ const matching=(folders:KS3WorksheetFolder[])=>folders.find(folder=>folder.name.toLowerCase()===name.toLowerCase());
+ const existing=matching(await listKS3Folders());if(existing)return existing;
+ try{return await writeKS3Folder(name)}
+ catch(error){const raced=matching(await listKS3Folders());if(raced)return raced;throw error}
 }

@@ -3,7 +3,8 @@ import { useAccountRole } from "./AuthGate";
 import KS3QuestionVisual from "./KS3QuestionVisual";
 import KS3MathText from "./KS3MathText";
 import { visualForQuestion } from "./ks3QuestionVisualData";
-import { saveKS3Worksheet, type SavedKS3Worksheet } from "./ks3SavedWorksheets";
+import { saveKS3Worksheet, ensureKS3YearFolder, listKS3Folders, type SavedKS3Worksheet } from "./ks3SavedWorksheets";
+import YearFolderSelect, {isYearFolder} from "./YearFolderSelect";
 import KS3ResourceImporter from "./KS3ResourceImporter";
 import KS3BulkSources from "./KS3BulkSources";
 import KS3QuestionExtractionReview from "./KS3QuestionExtractionReview";
@@ -82,6 +83,14 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
   const [includeScaffolds,setIncludeScaffolds] = useState(false);
   const [worksheetTitle,setWorksheetTitle] = useState("Year 7 Maths Worksheet");
   const [editingKS3Id,setEditingKS3Id] = useState<string|null>(null);
+  const [saveYearFolder,setSaveYearFolder]=useState("");
+  const [saveFolderOptions,setSaveFolderOptions]=useState<string[]>([]);
+  useEffect(()=>{
+    if(!onlySelected)return;
+    let active=true;
+    void listKS3Folders().then(folders=>{if(active)setSaveFolderOptions(folders.map(folder=>folder.name));},()=>{if(active)setSaveFolderOptions([])});
+    return()=>{active=false};
+  },[onlySelected]);
   const [saveBusy,setSaveBusy] = useState(false);
   const [saveMessage,setSaveMessage] = useState("");
   const [saveError,setSaveError] = useState("");
@@ -93,16 +102,18 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
     setOnlySelected(true);setTeacherCopy(false);
     setIncludeScaffolds(openWorksheet.include_scaffolds);
     setWorksheetTitle(openWorksheet.title);
-    setEditingKS3Id(openWorksheet.id);
+    setEditingKS3Id(openWorksheet.id);setSaveYearFolder("");
     setSaveMessage("");setSaveError("");
   },[openWorksheet]);
   const saveToAccount=async()=>{
     if(!selected.length||saveBusy)return;
     setSaveBusy(true);setSaveMessage("");setSaveError("");
     try {
-      const saved=await saveKS3Worksheet({id:editingKS3Id??undefined,title:worksheetTitle,questionIds:selected,includeScaffolds,yearGroup:year});
-      setEditingKS3Id(saved.id);
-      setSaveMessage("Saved to KS3 Worksheets. You can reopen it from the KS3 Worksheets tab.");
+      const folder=saveYearFolder?(isYearFolder(saveYearFolder)?await ensureKS3YearFolder(saveYearFolder):(await listKS3Folders()).find(folder=>folder.name===saveYearFolder)):undefined;
+      if(saveYearFolder&&!folder)throw new Error("That personal folder is no longer available. Choose a different folder.");
+      const saved=await saveKS3Worksheet({id:editingKS3Id??undefined,title:worksheetTitle,questionIds:selected,includeScaffolds,yearGroup:year,folderId:folder?.id});
+      setEditingKS3Id(saved.id);setSaveYearFolder("");if(folder)setSaveFolderOptions(old=>[...old,folder.name]);
+      setSaveMessage(folder?"Saved to KS3 Worksheets · "+folder.name+".":"Saved to KS3 Worksheets. You can reopen it from the KS3 Worksheets tab.");
     } catch(e){setSaveError(e instanceof Error?e.message:String(e))}
     finally{setSaveBusy(false)}
   };
@@ -150,7 +161,7 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
       </div>}
       {!onlySelected && <div className="ks3-filters print-hide">
         <label>Year group
-          <select value={year} onChange={e=>{setYear(Number(e.target.value) as 7|8|9);setKeyCollectionId("");setKeySkillId("all");setUnit("all");setMiniStep("all");setSelected([]);setEditingKS3Id(null);setWorksheetTitle(`Year ${e.target.value} Maths Worksheet`);setOnlySelected(false);}}>
+          <select value={year} onChange={e=>{setYear(Number(e.target.value) as 7|8|9);setKeyCollectionId("");setKeySkillId("all");setUnit("all");setMiniStep("all");setSelected([]);setEditingKS3Id(null);setSaveYearFolder("");setWorksheetTitle(`Year ${e.target.value} Maths Worksheet`);setOnlySelected(false);}}>
             <option value={7}>Year 7</option><option value={8}>Year 8</option><option value={9}>Year 9</option>
           </select>
         </label>
@@ -206,7 +217,7 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
         <button type="button" className="primary small" onClick={()=>{
           const version=weeklyVersion+1;setWeeklyVersion(version);
           const ids=weeklyKeySkillsIds(keyCollection,allQuestions,questionPhaseId,version);
-          setSelected(ids);setEditingKS3Id(null);
+          setSelected(ids);setEditingKS3Id(null);setSaveYearFolder("");
           setWorksheetTitle("Year "+year+" "+keyCollection.checkpoint+" "+keyCollection.difficulty+" Key Skills — Week "+version);
           setTeacherCopy(false);setOnlySelected(true);
         }} disabled={!weeklyEligible}>Create 10-question weekly worksheet</button>
@@ -232,6 +243,7 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
         <label>Worksheet title <input aria-label="KS3 worksheet title" maxLength={150} value={worksheetTitle} onChange={e=>setWorksheetTitle(e.target.value)}/></label>
         <label className="ks3-scaffold-option"><input type="checkbox" checked={includeScaffolds} onChange={e=>setIncludeScaffolds(e.target.checked)}/> Include scaffolds on student worksheets</label>
         <button type="button" className="primary small" onClick={()=>void saveToAccount()} disabled={saveBusy||!selected.length}>{saveBusy?"Saving…":editingKS3Id?"Update KS3 worksheet":"Save to KS3 Worksheets"}</button>
+        <YearFolderSelect existing={saveFolderOptions} value={saveYearFolder} onChange={setSaveYearFolder} disabled={saveBusy||!selected.length} editing={!!editingKS3Id}/>
         {saveMessage&&<p role="status">{saveMessage}</p>}
         {saveError&&<p role="alert">{saveError}</p>}
       </div>}
