@@ -347,3 +347,40 @@ test("Print the rest handles an unresolved number without changing numbering set
  await expect(page.getByRole("region",{name:"Partial print preview"})).toHaveCount(0);
  await expect(page.locator("#assessment-preview .paper-question")).toHaveCount(2);
 });
+
+test("reopening the builder renews short-lived shadow links without reloading the question catalogue",async({page})=>{
+ const a=exam("refresh-original","REFRESH-ORIGINAL","Q1","1H",2);
+ const unused=exam("refresh-unused","REFRESH-UNUSED","Q3","1H",2);
+ const shadow={...exam("refresh-shadow","REFRESH-SHADOW","Q2","1H",2),shadow_paper_id:"shadow-paper",shadow_of_question_id:a.id,shadow_publication_state:"published",shadow_papers:{shadow_set:"Set A",status:"reviewed"}};
+ let catalogueRequests=0,shadowSigningRequests=0;
+ const originalSigningPaths:string[][]=[];
+ page.on("request",request=>{
+  const pathname=new URL(request.url()).pathname;
+  if(pathname==="/rest/v1/questions")catalogueRequests++;
+  if(pathname==="/functions/v1/shadow-publication-assets")shadowSigningRequests++;
+  if(pathname.includes("/storage/v1/object/sign/"))originalSigningPaths.push(request.postDataJSON().paths);
+ });
+ await openSavedFixture(page,[a,shadow,unused],[a.id,shadow.id]);
+ await expect.poll(()=>shadowSigningRequests).toBeGreaterThan(0);
+ await expect(page.locator("#assessment-preview .paper-question")).toHaveCount(2);
+ const nav=page.getByRole("navigation",{name:"Main navigation"});
+ await nav.getByRole("button",{name:"Account",exact:true}).click();
+ const priorCatalogueRequests=catalogueRequests,priorShadowRequests=shadowSigningRequests;
+ await page.clock.setFixedTime(new Date(Date.now()+4*60*1000));
+ await nav.getByRole("button",{name:"KS4 Assessment Builder",exact:true}).click();
+ await expect.poll(()=>shadowSigningRequests).toBeGreaterThan(priorShadowRequests);
+ await expect(page.locator("#assessment-preview .paper-question")).toHaveCount(2);
+ expect(catalogueRequests).toBe(priorCatalogueRequests);
+ // Metadata revalidation at the normal owner age does not force a full
+ // image resign: the builder renews only its selected originals.
+ await nav.getByRole("button",{name:"Account",exact:true}).click();
+ const beforeRevalidation=catalogueRequests,beforeOriginalSigning=originalSigningPaths.length;
+ await page.clock.setFixedTime(new Date(Date.now()+50*60*1000));
+ await nav.getByRole("button",{name:"KS4 Assessment Builder",exact:true}).click();
+ await expect.poll(()=>catalogueRequests).toBeGreaterThan(beforeRevalidation);
+ await expect.poll(()=>originalSigningPaths.length).toBeGreaterThan(beforeOriginalSigning);
+ const refreshed=originalSigningPaths.slice(beforeOriginalSigning).flat();
+ expect(refreshed).toContain(a.question_storage_path);
+ expect(refreshed).not.toContain(unused.question_storage_path);
+ await expect(page.locator("#assessment-preview .paper-question")).toHaveCount(2);
+});
