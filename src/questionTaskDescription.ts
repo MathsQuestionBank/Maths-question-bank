@@ -1,4 +1,5 @@
 import {bracketReviewFor,type SkillQuestion} from "./bracketSkillClassification";
+import triangleReviews from "./triangleTaskReview.json";
 
 // These summaries are for exact items whose printed tasks were independently
 // inspected in the bracket review. No summary is inferred from a skill label.
@@ -27,7 +28,12 @@ const descriptions:Readonly<Record<string,string>>={
  "EDX-H-NOVEMBER2023-2H-Q01A":"Expand two brackets separately, add the results and collect like terms.",
 };
 
+// Exact original question parts checked against the supplied Pythagoras or Trig teacher copy.
+const triangleById=new Map(triangleReviews.map(record=>[record.identity.id,record]));
+
 export function questionTaskDescription(q:SkillQuestion):string|undefined {
+ const triangle=q.id?triangleById.get(q.id):undefined;
+ if(triangle&&Object.entries(triangle.identity).every(([key,value])=>q[key as keyof SkillQuestion]===value))return triangle.description;
  if(!q.sourceId||!Object.prototype.hasOwnProperty.call(descriptions,q.sourceId))return;
  const reviewed=bracketReviewFor(q);
  if(reviewed?.status==="source_verified"&&!reviewed.needsTeacherReview)return descriptions[q.sourceId];
