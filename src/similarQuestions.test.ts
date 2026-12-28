@@ -81,3 +81,55 @@ describe("standalone similar-question browsing",()=>{
   expect(browse([q("1"),q("2",{skill:"Different enhanced skill"})]).browse("1","same",6)).toMatchObject({available:0,hasMore:false,reason:expect.stringContaining("No other question is mapped to the required enhanced skills")});
  });
 });
+
+describe("phase 2 skill and difficulty safeguards",()=>{
+ it.each(["Foundation","Higher"] as const)("rejects extra skills for accessible %s practice but explains them for harder practice",tier=>{
+  const grade=tier==="Foundation"?4:6;
+  const all=[q("1",{tier,sourceTier:tier,gradePerformance:{[grade]:70}}),q("2",{tier,sourceTier:tier,skill:"Solving simultaneous equations; Expanding brackets",gradePerformance:{[grade]:80}}),q("3",{tier,sourceTier:tier,gradePerformance:{[grade]:80}}),q("4",{tier,sourceTier:tier,skill:"Solving simultaneous equations; Expanding brackets",gradePerformance:{[grade]:60}})];
+  const m=browse(all);
+  expect(m.browse("1","easier",grade).suggestions.map(s=>s.group.key)).toEqual(["3"]);
+  const harder=m.browse("1","harder",grade).suggestions;
+  expect(harder.map(s=>s.group.key)).toEqual(["4"]);
+  expect(harder[0].warnings.join(" ")).toContain("additional mapped skills: expanding brackets");
+  expect(harder[0].reasons.join(" ")).toContain("-10 percentage points");
+  expect(harder[0].category).toBe("Possible match — teacher review recommended");
+ });
+ it("does not mistake placeholder skills for enhanced classifications",()=>{
+  const m=browse([q("1",{skill:"Standard"}),q("2",{skill:"Standard"})]);
+  expect(m.browse("1","same",6).available).toBe(0);
+ });
+ it("warns when identical whole-question skills are distributed differently across parts",()=>{
+  const all=[q("a",{questionNumber:"14a",sourceId:"2022_3H_Q14a",series:"June 2022",marks:2}),q("b",{questionNumber:"14b",sourceId:"2022_3H_Q14b",series:"June 2022",skill:"Expanding brackets",marks:2}),q("c",{questionNumber:"8a",sourceId:"2023_3H_Q8a",skill:"Solving simultaneous equations; Expanding brackets",marks:2}),q("d",{questionNumber:"8b",sourceId:"2023_3H_Q8b",marks:2})];
+  const m=browse(all,"a"),result=m.browse(m.originals[0].key,"same",6);
+  expect(result.suggestions).toHaveLength(1);
+  expect(result.suggestions[0].warnings.join(" ")).toContain("Skill distribution across mapped parts differs");
+  expect(result.suggestions[0].category).toBe("Possible match — teacher review recommended");
+ });
+ it("prefers fewer additional mapped skills among otherwise comparable alternatives",()=>{
+  const m=browse([q("1"),q("2",{skill:"Solving simultaneous equations; Expanding brackets; Factorising quadratics"}),q("3",{skill:"Solving simultaneous equations; Expanding brackets"})]);
+  expect(m.browse("1","same",6).suggestions.map(s=>s.group.key)).toEqual(["3","2"]);
+ });
+});
+
+describe("teacher-review ordering within a valid difficulty window",()=>{
+ it.each([["same",70,64],["easier",80,87],["harder",60,53]] as const)("puts the stronger same-skill match first in %s mode without losing the review alternative",(mode,reviewPct,strongPct)=>{
+  const all=[q("1"),q("2",{ao:"AO2",gradePerformance:{6:reviewPct}}),q("3",{gradePerformance:{6:strongPct}})];
+  expect(browse(all).browse("1",mode,6).suggestions.map(s=>[s.group.key,s.category])).toEqual([
+   ["3","Strong metadata match"],["2","Possible match — teacher review recommended"]
+  ]);
+ });
+ it("prefers matching mapped-part structure before a closer historical figure when both need review",()=>{
+  const all=[
+   q("a",{sourceId:"2022_3H_Q14a",questionNumber:"14a",series:"June 2022",marks:2}),
+   q("b",{sourceId:"2022_3H_Q14b",questionNumber:"14b",series:"June 2022",skill:"Expanding brackets",marks:2}),
+   q("c",{sourceId:"2023_3H_Q08a",questionNumber:"08a",skill:"Solving simultaneous equations; Expanding brackets",marks:2}),
+   q("d",{sourceId:"2023_3H_Q08b",questionNumber:"08b",marks:2}),
+   q("e",{sourceId:"2023_3H_Q10a",questionNumber:"10a",marks:3,gradePerformance:{6:65}}),
+   q("f",{sourceId:"2023_3H_Q10b",questionNumber:"10b",skill:"Expanding brackets",marks:2,gradePerformance:{6:65}})
+  ];
+  const m=browse(all,"a");
+  expect(m.browse(m.originals[0].key,"same",6).suggestions.map(s=>[s.group.key,s.category])).toEqual([
+   ["2023_3H_Q10","Possible match — teacher review recommended"],["2023_3H_Q08","Possible match — teacher review recommended"]
+  ]);
+ });
+});
