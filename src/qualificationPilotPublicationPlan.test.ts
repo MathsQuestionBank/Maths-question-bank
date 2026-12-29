@@ -27,6 +27,20 @@ describe("qualification pilot publication planning",()=>{
   for(const q of p.questions)for(const part of q.parts){part.calculator=false;part.assessment_objectives=["AO1","AO2"];part.assessment_objective_marks={AO1:4,AO2:6};part.specification_refs={Algebra:"2.20"};}
   const plan=pilotPublicationPlan(m)[0];expect(plan.issues).toEqual([]);expect(plan.items[0].parts[0].spec).toBe('{"Algebra":"2.20"}');
  });
+ it("applies the recorded June 2024 Statistics Q8 primary and secondary classification",()=>{
+  const m=fixture(),paper=m.papers[0];paper.series="June 2024";paper.paper_code="2H";
+  const part=paper.questions[7].parts[0];
+  part.source_id="Edexcel/GCSE Statistics/June 2024/2H/08";
+  part.topic="Probability";part.skill="Characteristics of a normal distribution";part.requires_topic_review=true;
+  part.source_mapping={worksheet:"Higher Questions",row:375,skill:part.skill,subtopic:"Probability"};
+  const original=JSON.stringify(m),plan=pilotPublicationPlan(m);
+  expect(plan[0].issues).toEqual([]);
+  expect(plan[0].items[7].parts[0]).toMatchObject({topic:"Data collection and presentation",skill:"Evaluate plans for data collection and presentation"});
+  expect(plan[0].items[7].parts[0].tags).toContain("Normal distribution");
+  expect(JSON.stringify(m)).toBe(original);
+  part.skill="Changed source";
+  expect(()=>pilotPublicationPlan(m)).toThrow("no longer matches");
+ });
  it("applies only the three recorded June 2024 AQA teacher decisions",()=>{
   const make=(code:"1"|"2",count:number)=>({exam_board:"AQA",qualification:"Level 2 Further Mathematics",specification_code:"8365",series:"June 2024",paper_code:code,tier:"Untiered",questions:Array.from({length:count},(_,i)=>{
    const n=i+1,marks=i===0?81-count:1,ref=code==="2"&&n===12?"12b":String(n);
