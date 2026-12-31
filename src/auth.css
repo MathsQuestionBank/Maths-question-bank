@@ -196,6 +196,26 @@
   color:#243543;
   font-size:14px;
 }
+/* Keep the input full-width and reserve space for a touch-friendly visibility control. */
+.auth-password-field{display:grid;gap:8px}
+.auth-password-control{position:relative}
+.auth-card .auth-password-control input{padding-right:52px}
+.auth-password-control input::-ms-reveal{display:none}
+.auth-card .auth-password-toggle{
+  position:absolute;
+  inset:1px 1px 1px auto;
+  width:44px;
+  display:grid;
+  place-items:center;
+  padding:0;
+  border:0;
+  border-radius:4px;
+  background:transparent;
+  color:#526879;
+  cursor:pointer;
+}
+.auth-password-toggle:hover{background:#eef3f6;color:#263c4b}
+.auth-password-toggle:focus-visible{outline:2px solid #315a70;outline-offset:-3px}
 .auth-card input::placeholder{color:#9ba7b1}
 .auth-card input:focus-visible{outline:2px solid #315a70;outline-offset:2px;border-color:#315a70}
 .auth-submit{
