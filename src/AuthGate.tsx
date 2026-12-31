@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode, type FormEvent } from "react";
+import { createContext, useContext, useEffect, useId, useState, type ReactNode, type FormEvent } from "react";
 import { supabase } from "./supabase";
 
 export type AccountRole = "owner" | "teacher";
@@ -30,6 +30,25 @@ function AuthShell({children,wide=false}:{children:ReactNode;wide?:boolean}){
   <div className="auth-nav-edge" aria-hidden="true"/>
   <main className={wide?"auth-page auth-page-wide":"auth-page auth-page-compact"}>{children}</main>
   <footer className="auth-footer">Maths Question Bank · Restricted staff access</footer>
+ </div>;
+}
+
+/** Reveal only on explicit request; each field has independent, initially masked state. */
+function PasswordField({label,value,onChange,autoComplete,minLength}:{label:string;value:string;onChange:(value:string)=>void;autoComplete:"current-password"|"new-password";minLength?:number}){
+ const id=useId();
+ const [visible,setVisible]=useState(false);
+ return <div className="auth-password-field">
+  <label htmlFor={id} id={id+"-label"}>{label}</label>
+  <div className="auth-password-control">
+   <input id={id} required type={visible?"text":"password"} minLength={minLength} autoComplete={autoComplete} value={value} onChange={e=>onChange(e.target.value)}/>
+   <button type="button" className="auth-password-toggle" aria-label={visible?"Hide characters":"Show characters"} aria-describedby={id+"-label"} aria-controls={id} title={visible?"Hide password":"Show password"} onClick={()=>setVisible(shown=>!shown)}>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+     <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+     <circle cx="12" cy="12" r="3"/>
+     {visible&&<path d="m3 3 18 18"/>}
+    </svg>
+   </button>
+  </div>
  </div>;
 }
 
@@ -116,8 +135,8 @@ export default function AuthGate({children}:{children:ReactNode}){
   <span className="auth-kicker">ACCOUNT SECURITY</span><h2>Set your password</h2>
   <p>Choose a password to finish setting up your account.</p>
   <form onSubmit={async e=>{e.preventDefault();setMessage("");if(newPassword.length<12||newPassword!==confirmPassword){setMessage("Use at least 12 characters and confirm the matching password.");return;}setBusy(true);try{const {error}=await supabase.auth.updateUser({password:newPassword});if(error)throw error;const {error:signOutError}=await supabase.auth.signOut({scope:"local"});if(signOutError)throw signOutError;setResetComplete(true);}catch(e){setMessage(e instanceof Error?e.message:"Unable to save password. Please request a new link.");}finally{setBusy(false);}}}>
-   <label>New password<input required type="password" minLength={12} autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)}/></label>
-   <label>Confirm new password<input required type="password" minLength={12} autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)}/></label>
+   <PasswordField label="New password" minLength={12} autoComplete="new-password" value={newPassword} onChange={setNewPassword}/>
+   <PasswordField label="Confirm new password" minLength={12} autoComplete="new-password" value={confirmPassword} onChange={setConfirmPassword}/>
    <button className="auth-submit" disabled={busy}>{busy?"Saving…":"Save password"}</button>
   </form>
   {message&&<p role="alert" className="auth-error">{message}</p>}
@@ -140,9 +159,9 @@ export default function AuthGate({children}:{children:ReactNode}){
    <p className="auth-card-description">{recover?"Enter your registered email address to receive a password reset link.":register?"Register using your school email. Verify your email to continue. If your address hasn’t been preapproved, the owner will need to approve your account.":"Sign in to access your question bank and saved assessments."}</p>
    <form onSubmit={submit}>
     <label>Email address<input required type="email" autoComplete="username" placeholder="you@school.org.uk" value={email} onChange={e=>setEmail(e.target.value)}/></label>
-    {!recover&&<label>Password<input required type="password" minLength={register?12:undefined} autoComplete={register?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)}/></label>}
+    {!recover&&<PasswordField key={register?"register-password":"signin-password"} label="Password" minLength={register?12:undefined} autoComplete={register?"new-password":"current-password"} value={password} onChange={setPassword}/>}
     {!recover&&!register&&<button className="auth-switch" type="button" disabled={busy} onClick={()=>{setRecover(true);setPassword("");setMessage("");}}>Forgot password?</button>}
-    {register&&<label>Confirm password<input required type="password" minLength={12} autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)}/></label>}
+    {register&&<PasswordField label="Confirm password" minLength={12} autoComplete="new-password" value={confirmPassword} onChange={setConfirmPassword}/>}
     <button className="auth-submit" disabled={busy}>{busy?"Working…":recover?"Send reset link":register?"Create teacher account":"Sign in"}</button>
    </form>
    {message&&<p role="status" className="auth-feedback">{message}</p>}
