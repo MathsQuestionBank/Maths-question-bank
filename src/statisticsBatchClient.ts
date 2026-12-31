@@ -1,4 +1,4 @@
-import {isMathsQuestionBankTest,supabase} from "./supabase";
+import {supabase} from "./supabase";
 import {digest,type PilotManifest} from "./qualificationPilotIntake";
 import {buildStatisticsBatchReview,planStatisticsBatch,restoreStatisticsBatchReview,statisticsBatchIdentity,STATISTICS_BATCH_SOURCES,type StatisticsBatchPlan} from "./statisticsBatchReview";
 
@@ -143,7 +143,6 @@ export async function prepareStatisticsBatchPublication(batch:StatisticsBatchPla
 }
 
 export async function publishApprovedStatisticsBatch(batch:StatisticsBatchPlan,identity:string,onProgress:(message:string)=>void){
- if(!isMathsQuestionBankTest)throw Error("Statistics batch publication is available only in MathsQuestionBank-Test.");
  if(await publishedStatisticsBatchCount(batch)>0)throw Error("This Statistics batch already has published papers; no records were changed.");
  const prepared=await prepareStatisticsBatchPublication(batch,identity,onProgress);
  await ownerId();
