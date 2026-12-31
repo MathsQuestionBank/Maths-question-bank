@@ -4,8 +4,12 @@ import {validateQualificationSeries} from "../src/qualificationPilotIntake";
 import {STATISTICS_BATCH_SOURCES} from "../src/statisticsBatchReview";
 
 const fixture=vi.hoisted(()=>({owner:true,user:"11111111-1111-4111-8111-111111111111",objects:new Map<string,Blob>(),published:0}));
-vi.mock("../src/supabase",()=>({supabase:{
+vi.mock("../src/supabase",()=>({isMathsQuestionBankTest:true,supabase:{
  auth:{getUser:async()=>({data:{user:{id:fixture.user}},error:null})},
+ from:()=>({select:()=>{
+  const query={eq:()=>query,in:async()=>({data:fixture.published?[{series:"June 2019",paper_code:"1H"}]:[],error:null})};
+  return query;
+ }}),
  rpc:async(name:string,args?:unknown)=>{
   if(name==="is_approved_owner")return {data:fixture.owner,error:null};
   if(name==="publish_statistics_reviewed_batch"){fixture.published++;return {data:Array.from({length:11},(_,i)=>"paper-"+i),error:null};}
@@ -59,4 +63,6 @@ real("requires one explicit owner approval across existing private sources witho
  fixture.owner=true;
  const result=await publishApprovedStatisticsBatch(loaded.batch,loaded.identity,()=>{});
  expect([result.paperIds.length,result.images,result.marks,fixture.published]).toEqual([11,260,880,1]);
+ await expect(publishApprovedStatisticsBatch(loaded.batch,loaded.identity,()=>{})).rejects.toThrow("already has published papers");
+ expect(fixture.published).toBe(1);
 },120_000);

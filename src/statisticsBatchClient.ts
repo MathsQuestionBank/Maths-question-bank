@@ -1,4 +1,4 @@
-import {supabase} from "./supabase";
+import {isMathsQuestionBankTest,supabase} from "./supabase";
 import {digest,type PilotManifest} from "./qualificationPilotIntake";
 import {buildStatisticsBatchReview,planStatisticsBatch,restoreStatisticsBatchReview,statisticsBatchIdentity,STATISTICS_BATCH_SOURCES,type StatisticsBatchPlan} from "./statisticsBatchReview";
 
@@ -30,6 +30,15 @@ export async function loadStatisticsBatchReview(){
  const {data:progress}=await supabase.storage.from(bucket).download(base+"review-progress.json");
  const approvals=progress?restoreStatisticsBatchReview(JSON.parse(await progress.text()),batch,owner):{};
  return {owner,batch,identity,approvals,saved:!!progress};
+}
+export async function publishedStatisticsBatchCount(batch:StatisticsBatchPlan){
+ const {data,error}=await supabase.from("exam_papers")
+  .select("exam_board,qualification,series,paper_code,tier")
+  .eq("exam_board","Edexcel").eq("qualification","GCSE Statistics").eq("tier","Higher")
+  .in("series",[...new Set(batch.plans.map(p=>p.series))]);
+ if(error)throw Error("Unable to check published Statistics papers: "+error.message);
+ const keys=new Set(batch.plans.map(p=>p.series+"/"+p.code));
+ return (data??[]).filter(p=>keys.has(p.series+"/"+p.paper_code)).length;
 }
 export async function saveStatisticsBatchReview(batch:StatisticsBatchPlan,identity:string,approvals:Record<string,boolean>){
  const owner=await ownerId();
@@ -134,6 +143,8 @@ export async function prepareStatisticsBatchPublication(batch:StatisticsBatchPla
 }
 
 export async function publishApprovedStatisticsBatch(batch:StatisticsBatchPlan,identity:string,onProgress:(message:string)=>void){
+ if(!isMathsQuestionBankTest)throw Error("Statistics batch publication is available only in MathsQuestionBank-Test.");
+ if(await publishedStatisticsBatchCount(batch)>0)throw Error("This Statistics batch already has published papers; no records were changed.");
  const prepared=await prepareStatisticsBatchPublication(batch,identity,onProgress);
  await ownerId();
  onProgress("Publishing eleven approved Statistics papers in one database transaction…");
