@@ -8,6 +8,7 @@ import { defaultNumberingMask, type NumberingMask } from "./numberingMasks";
 import type { BankQuestion } from "./questionData";
 import type { TeacherSourceMode } from "./worksheetLibrary";
 import TeacherGradePerformance from "./TeacherGradePerformance";
+import ShadowMarkingGuidance from "./ApprovedShadowGuidance";
 
 type Props={groups:AssessmentGroup[];allQuestions:BankQuestion[];mode:AssessmentExportMode;sequential:boolean;cover:boolean;title:string;minutes:number;total:number;tier:string;calculator:string;includeName:boolean;includeClass:boolean;replaceSourceTotals:boolean;masks:Record<string,NumberingMask>;numberingResults?:Record<string,NumberingResult>;onReview:(asset:AssessmentPrintAsset)=>void;onRemove?:(key:string)=>void;teacherSourceMode:TeacherSourceMode;performanceGrade:string;printTeacherStats:boolean};
 export default function AssessmentPaper(p:Props){
@@ -44,6 +45,9 @@ export default function AssessmentPaper(p:Props){
   if(part.originalContent&&!(kind==="question"?part.questionUrl:part.markSchemeUrl))return [<div className="assessment-text" key={part.id}>{kind==="question"?part.prompt:part.answer}</div>];
   return [];
  });
+ const guidance=(group:AssessmentGroup)=>[...new Map(group.parts.filter(part=>part.shadowMarkingGuidance)
+  .map(part=>[part.shadowMarkingGuidance!.approvalEventId,part.shadowMarkingGuidance!])).values()]
+  .map(item=><ShadowMarkingGuidance key={item.approvalEventId} guidance={item}/>);
  return <div className={`paper export-${p.mode}${p.printTeacherStats?" teacher-stats-print":""}`}>
   {p.mode!=="marks"&&p.cover&&<div className="cover"><div className="paper-brand">MATHS QUESTION BANK</div><h2>{p.title}</h2>{p.mode==="teacher"&&<p>Teacher copy</p>}<p className="cover-paper-type">{p.tier==="Any"?"Mixed Tier":p.tier+" Tier"} · {p.calculator==="Any"?"Mixed Calculator / Non-calculator":p.calculator+" Paper"}</p><p>Time allowed: {p.minutes} minutes</p><p>Total marks: {p.total}</p>{fields}<p className="paper-instructions">Answer all questions. Show your working clearly.</p></div>}
   {p.mode!=="marks"&&!p.cover&&<div className="paper-inline-fields"><h2>{p.title}{p.mode==="teacher"?" — Teacher copy":""}</h2><p>Total marks: {p.total}</p>{fields}</div>}
@@ -60,7 +64,7 @@ export default function AssessmentPaper(p:Props){
     <span className="hint print-hide">Included parts: {group.parts.map(part=>part.sourceId).join(", ")}</span>
    </span></div><div className="working-space"/>{p.onRemove&&<button className="remove print-hide" onClick={()=>p.onRemove?.(group.key)}>Remove</button>}
   </div>)}
-  {(p.mode==="marks"||p.mode==="both")&&p.groups.length>0&&<div className={`mark-scheme${p.mode==="marks"?" mark-scheme-only":""}`}><h2>{p.title} — Mark scheme</h2>{p.groups.map((group,i)=><div className="mark-scheme-item" key={group.key}><div className="assessment-question-heading"><strong className="assessment-question-number">Question {number(group,i)}</strong><span>({group.marks} {group.marks===1?"mark":"marks"})</span></div><TeacherGradePerformance parts={group.parts} tier={group.question.tier} selectedGrade={p.performanceGrade} className="teacher-stats-mark"/>{content(group,i,"mark")}</div>)}</div>}
+  {(p.mode==="marks"||p.mode==="both")&&p.groups.length>0&&<div className={`mark-scheme${p.mode==="marks"?" mark-scheme-only":""}`}><h2>{p.title} — Mark scheme</h2>{p.groups.map((group,i)=><div className="mark-scheme-item" key={group.key}><div className="assessment-question-heading"><strong className="assessment-question-number">Question {number(group,i)}</strong><span>({group.marks} {group.marks===1?"mark":"marks"})</span></div><TeacherGradePerformance parts={group.parts} tier={group.question.tier} selectedGrade={p.performanceGrade} className="teacher-stats-mark"/>{content(group,i,"mark")}{guidance(group)}</div>)}</div>}
   {p.mode==="teacher"&&p.teacherSourceMode==="sheet"&&p.groups.length>0&&<section className="teacher-source-sheet"><h2>{p.title} — Source references</h2>{p.groups.map((group,i)=><div key={group.key}><strong>Question {number(group,i)} ({group.marks} {group.marks===1?"mark":"marks"})</strong><p className="assessment-source">Source: {formatAssessmentSource(group,p.allQuestions)}</p></div>)}</section>}
  </div>;
 }

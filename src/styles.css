@@ -954,6 +954,10 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
 .ks3-importer-preview pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.6;margin:0}
 @media(max-width:700px){.ks3-importer-preview{grid-template-columns:1fr}}
 @media print{.site .site-nav,.ks3-importer{display:none!important}.ks3-area{display:block!important;border:0!important;box-shadow:none!important;padding:14mm!important}.ks3-area article{break-inside:avoid;page-break-inside:avoid}.ks3-area .print-hide{display:none!important}}
+.shadow-marking-guidance{margin:12px 0;padding:12px 14px;border:1px solid #8faab0;border-left:4px solid #176f78;background:#f3f9f9;break-inside:avoid;page-break-inside:avoid}
+.shadow-marking-guidance p{display:block;white-space:pre-wrap;line-height:1.45;margin:8px 0}
+.shadow-marking-guidance small{display:block;color:#425365}
+@media print{.shadow-marking-guidance{background:white;color:#111;border-color:#555;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 
 /* Original KS3 question bank (source upload tools stay in the owner-only disclosure). */
 .ks3-library{padding:22px;min-width:0}

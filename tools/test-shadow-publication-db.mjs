@@ -89,6 +89,7 @@ try {
  await db.exec(await migration("20261128201700_shadow_publication.sql"));
  await db.exec(await migration("20261207171507_shadow_publication_ao_correction.sql"));
  await db.exec(await migration("20261228144012_shadow_publication_current_original_skill.sql"));
+ await db.exec(await migration("20261229120000_shadow_marking_guidance.sql"));
 
  await under(owner);
  await assert.rejects(transition("publish",[1]),/Storage protections/);
@@ -153,9 +154,15 @@ try {
   [intake,last,JSON.stringify({number,outcome:"approved",note})])).rows[0].id;
  const incomplete=await decide(2,2,"Judgement cannot override missing calculation.");
  await assert.rejects(transition("publish",[2],randomUUID(),incomplete),/requires resolved/);
- const resolved=await decide(4,incomplete,"Reviewed the marking ambiguity; existing content and assets are unchanged.");
+ const resolved=await decide(4,incomplete,"Teacher marking guidance v1: Q1 totals five marks (1 + 2 + 2). M1: 5(3y³ + 2xy²) or y²(15y + 10x). A1: 5y²(3y + 2x).");
  const manuallyPublished=await transition("publish",[4],randomUUID(),resolved);
  assert.equal(manuallyPublished.length,1);
+ const marked=(await db.query("select metadata->'shadow_marking_guidance_v1' as guidance from public.questions where id=$1",
+  [manuallyPublished[0].question_id])).rows[0].guidance;
+ assert.equal(marked.version,1);
+ assert.equal(marked.approval_event_id,resolved);
+ assert.equal(marked.source_mark_sha256,crop);
+ assert.ok(marked.text.includes("5(3y³ + 2xy²)"));
  await under(teacher);
  assert.ok((await visible()).includes(manuallyPublished[0].question_id));
  await under(owner);
