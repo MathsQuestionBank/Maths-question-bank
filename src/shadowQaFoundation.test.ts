@@ -22,6 +22,10 @@ describe("independently checkable Foundation methods", () => {
   ["linear-bound", [2, 8, 1, 4], [-4, 1], [4, 1]],
   ["line", [[0, 1], [3, 7]], [2, 1], [1, 2]],
   ["parallel", [3, 0], [3, 1], [3, 0]],
+  ["reflect-horizontal", [2, [[1, 2], [5, 2], [3, 6]]], [[1, 2], [5, 2], [3, -2]], [[1, 2], [5, 2], [3, 6]]],
+  ["frequency-tree", [60, 20, 12, 5], [60, 20, 40, 12, 8, 35, 5], [60, 20, 40, 12, 8, 34, 5]],
+  ["quadratic-points", [1, 1, 1, [0, 1, 2]], [[0, 1], [1, 3], [2, 7]], [[0, 1], [1, 3], [2, 6]]],
+  ["quadratic-roots", [1, 0, -4, 0], [[-2, 1], [2, 1]], [[0, 1], [2, 1]]],
   ["best-unit-rate", [[5, 6], [10, 9]], 1, 0],
  ])("verifies %s independently and rejects a wrong expected result", (method, input, correct, wrong) => {
   expect(foundationCheck(method, input, correct)).toBe(true);
@@ -29,6 +33,7 @@ describe("independently checkable Foundation methods", () => {
  });
  it("holds unsupported, degenerate or ambiguous inputs for review", () => {
   expect(foundationCheck("chart-construction", [4, 5], true)).toBe(false);
+  expect(foundationCheck("quadratic-points", [0, 1, 1, [0, 1]], [[0, 1], [1, 2]])).toBe(false);
   expect(foundationCheck("angle-kind", [[0, 0], [1, 1]], "right")).toBe(false);
   expect(foundationCheck("linear-bound", [1, 2, 2, 3], [-1, 1])).toBe(false);
   expect(foundationCheck("best-unit-rate", [[5, 5], [10, 10]], 0)).toBe(false);

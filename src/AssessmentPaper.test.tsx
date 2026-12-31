@@ -42,3 +42,23 @@ describe("mark scheme numbering fallback",()=>{
   expect(html).not.toContain("mqb-auto-number-mask");
  });
 });
+
+describe("approved shadow marking guidance in exports",()=>{
+ it("prints the original crop and corrected guidance once in a mark scheme, never in a student paper",()=>{
+  const hash="bf0ef07dbea28e9c66521182d9edd78ce1cdeeb9be69d73048b7fe831fef678a";
+  const guidance={version:1 as const,approvalEventId:42,sourceMarkSha256:hash,
+   text:"Q1 totals five marks (1 + 2 + 2). M1: 5(3y³ + 2xy²) or y²(15y + 10x). A1: 5y²(3y + 2x)."};
+  const parts=[part("a","a",1),part("b","b",2),part("c","c",2)]
+   .map(item=>({...item,originalContent:false,shadowMarkingGuidance:guidance,
+    markSchemeUrl:`https://example.test/mark-${hash}.png`,markSchemePath:`drafts/Q01/mark-${hash}.png`,
+    questionUrl:"https://example.test/question.png",questionPath:"drafts/Q01/question.png"}));
+  const groups=buildAssessmentGroups(parts,["a","b","c"]);
+  const render=(mode:"marks"|"questions")=>renderToStaticMarkup(<AssessmentPaper groups={groups} allQuestions={parts} mode={mode} sequential={false} cover={false} title="June 2022 2H" minutes={90} total={5} tier="Higher" calculator="Any" includeName={false} includeClass={false} replaceSourceTotals masks={{}} onReview={()=>{}} onRemove={()=>{}} teacherSourceMode="inline" performanceGrade="All grades" printTeacherStats={false}/>);
+  const marks=render("marks");
+  expect(marks).toContain(`mark-${hash}.png`);
+  expect(marks).toContain("5(3y³ + 2xy²)");
+  expect(marks).toContain("y²(15y + 10x)");
+  expect(marks.match(/Approved teacher marking guidance/g)).toHaveLength(1);
+  expect(render("questions")).not.toContain("Approved teacher marking guidance");
+ });
+});
