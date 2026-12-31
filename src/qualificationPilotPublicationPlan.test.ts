@@ -27,6 +27,36 @@ describe("qualification pilot publication planning",()=>{
   for(const q of p.questions)for(const part of q.parts){part.calculator=false;part.assessment_objectives=["AO1","AO2"];part.assessment_objective_marks={AO1:4,AO2:6};part.specification_refs={Algebra:"2.20"};}
   const plan=pilotPublicationPlan(m)[0];expect(plan.issues).toEqual([]);expect(plan.items[0].parts[0].spec).toBe('{"Algebra":"2.20"}');
  });
+ it("applies the recorded June 2024 Statistics Q8 primary and secondary classification",()=>{
+  const m=fixture(),paper=m.papers[0];paper.series="June 2024";paper.paper_code="2H";
+  const part=paper.questions[7].parts[0];
+  part.source_id="Edexcel/GCSE Statistics/June 2024/2H/08";
+  part.topic="Probability";part.skill="Characteristics of a normal distribution";part.requires_topic_review=true;
+  part.source_mapping={worksheet:"Higher Questions",row:375,skill:part.skill,subtopic:"Probability"};
+  const original=JSON.stringify(m),plan=pilotPublicationPlan(m);
+  expect(plan[0].issues).toEqual([]);
+  expect(plan[0].items[7].parts[0]).toMatchObject({topic:"Data collection and presentation",skill:"Evaluate plans for data collection and presentation"});
+  expect(plan[0].items[7].parts[0].tags).toContain("Normal distribution");
+  expect(JSON.stringify(m)).toBe(original);
+  part.skill="Changed source";
+  expect(()=>pilotPublicationPlan(m)).toThrow("no longer matches");
+ });
+ it("applies only the three recorded June 2024 AQA teacher decisions",()=>{
+  const make=(code:"1"|"2",count:number)=>({exam_board:"AQA",qualification:"Level 2 Further Mathematics",specification_code:"8365",series:"June 2024",paper_code:code,tier:"Untiered",questions:Array.from({length:count},(_,i)=>{
+   const n=i+1,marks=i===0?81-count:1,ref=code==="2"&&n===12?"12b":String(n);
+   const id=`AQA/Level 2 Further Mathematics/June 2024/${code}/${ref}`;
+   const old=id.endsWith("/16")?{topic:"Number",skill:"Circle Theorem ratio"}:id.endsWith("/20")?{topic:"Algebra",skill:"Graphical solution of quadratic and linear"}:id.endsWith("/12b")?{topic:"Number",skill:"Solve quadratic equation"}:{topic:"Algebra",skill:"Other"};
+   return {number:n,approved:false as const,review_status:"requires-final-visual-review",marks,question_asset:{path:`q${code}${n}`,sha256:"a".repeat(64),width:1,height:1},mark_asset:{path:`m${code}${n}`,sha256:"b".repeat(64),width:1,height:1},parts:[{source_id:id,question_number:ref,marks,...old,requires_topic_review:old.skill!=="Other",grade_performance:{},assessment_objectives:["AO1"],assessment_objective_marks:{AO1:marks},calculator:code==="2"}]};
+  })});
+  const manifest={schema_version:1,status:"private-intake-only-not-publishable",papers:[make("1",20),make("2",12)]} as PilotManifest;
+  const original=JSON.stringify(manifest),plan=pilotPublicationPlan(manifest);
+  expect(plan.flatMap(p=>p.issues)).toEqual([]);
+  expect([plan[0].items[15].parts[0],plan[0].items[19].parts[0],plan[1].items[11].parts[0]].map(p=>[p.topic,p.skill])).toEqual([
+   ["Geometry","Circle theorems"],["Algebra","Solve a quadratic graphically"],["Algebra","Line/circle intersection by solving quadratic and substituting"]]);
+  expect(JSON.stringify(manifest)).toBe(original);
+  manifest.papers[0].questions[15].parts[0].skill="Changed source";
+  expect(()=>pilotPublicationPlan(manifest)).toThrow("no longer matches");
+ });
  it("binds saved approvals to the complete mapped publication payload",()=>{
   const plan=pilotPublicationPlan(fixture()),bundle="c".repeat(64),owner="owner-id";
   const approved=Object.fromEntries(plan[0].items.map(q=>[plan[0].key+"/Q"+q.number,true]));

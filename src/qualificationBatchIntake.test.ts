@@ -1,7 +1,7 @@
 import JSZip from "jszip";
 import {describe,it,expect} from "vitest";
 import {digest,validateQualificationPilot,validateQualificationSeries,type PilotManifest} from "./qualificationPilotIntake";
-import {validateQualificationBatch} from "./qualificationBatchIntake";
+import {selectUnpublishedQualificationPapers,validateQualificationBatch} from "./qualificationBatchIntake";
 
 async function archive(series="June 2024",code="1H",change?:(m:PilotManifest)=>void){
  const zip=new JSZip();
@@ -24,6 +24,27 @@ async function archive(series="June 2024",code="1H",change?:(m:PilotManifest)=>v
  return new File([data],series+"-"+code+".zip",{type:"application/zip"});
 }
 describe("read-only bulk qualification intake",()=>{
+ it("skips published 1H inside one mixed archive and sends only unchanged 2H to review",async()=>{
+  const first=await archive("June 2024","1H"),second=await archive("June 2024","2H");
+  const zip=await JSZip.loadAsync(first),other=await JSZip.loadAsync(second);
+  const manifest=JSON.parse(await zip.file("intake-manifest.json")!.async("string")) as PilotManifest;
+  manifest.papers.push((JSON.parse(await other.file("intake-manifest.json")!.async("string")) as PilotManifest).papers[0]);
+  for(const [path,item] of Object.entries(other.files))if(!item.dir&&path!=="intake-manifest.json")zip.file(path,await item.async("uint8array"));
+  zip.file("intake-manifest.json",JSON.stringify(manifest));
+  const mixed=new File([await zip.generateAsync({type:"arraybuffer"})],"mixed.zip");
+  const published=[{exam_board:"Edexcel",qualification:"GCSE Statistics",series:"June 2024",paper_code:"1H",tier:"Higher"}];
+  const [result]=await validateQualificationBatch([mixed],published);
+  expect(result.status).toBe("review-required");
+  expect(result.skippedPaperKeys).toHaveLength(1);
+  expect(result.reviewPaperKeys).toHaveLength(1);
+  expect(result.issues).toContain("Published papers will be skipped; only new papers can enter review.");
+  const selected=await selectUnpublishedQualificationPapers(mixed,published);
+  const original=await validateQualificationSeries(mixed),review=await validateQualificationSeries(selected.file);
+  expect(review.manifest.papers.map(p=>p.paper_code)).toEqual(["2H"]);
+  expect(review.manifest.papers[0].questions.every(q=>q.approved===false&&q.review_status==="requires-final-visual-review")).toBe(true);
+  expect([...review.assets].every(([path,bytes])=>path.startsWith("statistics/2H/")&&original.assets.get(path)?.every((n,i)=>n===bytes[i]))).toBe(true);
+  expect(original.manifest.papers[0]).toEqual(manifest.papers[0]);
+ });
  it("accepts other series only through the new validator",async()=>{
   const file=await archive();
   expect((await validateQualificationSeries(file)).marks).toBe(80);

@@ -4,6 +4,7 @@ const testProject = "pyetsddztbxjmwdnqbnm";
 const testRef = import.meta.env.VITE_MQB_TEST_PROJECT_REF;
 const testKey = import.meta.env.VITE_MQB_TEST_PUBLISHABLE_KEY;
 const useTest = testRef !== undefined || testKey !== undefined;
+export const isMathsQuestionBankTest = useTest;
 if (useTest && (testRef !== testProject || !/^sb_publishable_[\w-]+$/.test(testKey ?? ""))) {
  throw Error("An explicit MathsQuestionBank-Test project and publishable key are required.");
 }

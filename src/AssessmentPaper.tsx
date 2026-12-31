@@ -30,11 +30,16 @@ export default function AssessmentPaper(p:Props){
   else if(p.mode==="teacher"&&p.teacherSourceMode==="inline")firstPageHeightMm=i===0&&!p.cover?195:239;
   else if(kind==="mark"&&i===0)firstPageHeightMm=230;
   else if(i===0&&!p.cover)firstPageHeightMm=220;
+  // A Statistics/Further Maths stitched source often has a clean seam at the
+  // end of its first original page. Reserve enough room to reach that seam;
+  // the compact print heading below keeps the first source page on sheet one.
+  if(firstImage&&kind==="question"&&i===0&&!p.cover&&
+   (group.question.qualification==="GCSE Statistics"||group.question.qualification==="Level 2 Further Mathematics"))firstPageHeightMm=225;
   const continuationLabel=`${kind==="question"?"Question":"Mark scheme"} ${number(group,i)} — continued (${group.marks} ${group.marks===1?"mark":"marks"} total)`;
   return <div className="assessment-image-block" key={asset.maskKey} data-print-group-key={group.key}>
    {!firstImage&&<div className="assessment-continuation-heading">{continuationLabel}</div>}
    {kind==="mark"&&asset.needsReview&&result?.status==="unsupported"&&<p className="assessment-source">Original source question {asset.originalNumber??"number unknown"} — use the assessment question heading above.</p>}
-   <AssessmentImage preserveSourceRows={group.question.qualification==="GCSE Statistics"||group.question.qualification==="Level 2 Further Mathematics"} firstPageHeightMm={firstPageHeightMm} continuationLabel={continuationLabel} src={asset.src} crop={asset.crop} alt={`${kind==="question"?"Question":"Mark scheme"} ${number(group,i)}${image.partLabel?` (${image.partLabel})`:""}`} automaticNumbering={asset.needsReview?automatic:undefined} replacementNumber={number(group,i)} replacementMarks={group.marks} replaceAutomaticTotals={p.replaceSourceTotals&&kind==="question"} coverOriginalNumber={manual} coverOriginalFooter={manual&&p.replaceSourceTotals&&kind==="question"} numberingMask={mask}/>
+   <AssessmentImage preserveSourceRows={kind==="question"&&(group.question.qualification==="GCSE Statistics"||group.question.qualification==="Level 2 Further Mathematics")} tailReserveMm={kind==="mark"&&(group.question.qualification==="GCSE Statistics"||group.question.qualification==="Level 2 Further Mathematics")?6:32} firstPageHeightMm={firstPageHeightMm} continuationLabel={continuationLabel} src={asset.src} crop={asset.crop} alt={`${kind==="question"?"Question":"Mark scheme"} ${number(group,i)}${image.partLabel?` (${image.partLabel})`:""}`} automaticNumbering={asset.needsReview?automatic:undefined} replacementNumber={number(group,i)} replacementMarks={group.marks} replaceAutomaticTotals={p.replaceSourceTotals&&kind==="question"} coverOriginalNumber={manual} coverOriginalFooter={manual&&p.replaceSourceTotals&&kind==="question"} numberingMask={mask}/>
    {asset.needsReview&&result?.status==="unsupported"&&<div className="assessment-mask-review print-hide"><button type="button" className="secondary small" onClick={()=>p.onReview(asset)}>Review original print for {asset.label}</button></div>}
    {asset.needsReview&&(result?.status==="ready"||result?.status==="manual")&&<div className="assessment-mask-adjust print-hide"><button type="button" className="secondary small" onClick={()=>p.onReview(asset)}>Advanced adjustment for {asset.label}</button></div>}
   </div>;
@@ -47,8 +52,7 @@ export default function AssessmentPaper(p:Props){
  });
  const guidance=(group:AssessmentGroup)=>[...new Map(group.parts.filter(part=>part.shadowMarkingGuidance)
   .map(part=>[part.shadowMarkingGuidance!.approvalEventId,part.shadowMarkingGuidance!])).values()]
-  .map(item=><ShadowMarkingGuidance key={item.approvalEventId} guidance={item}/>);
- return <div className={`paper export-${p.mode}${p.printTeacherStats?" teacher-stats-print":""}`}>
+  .map(item=><ShadowMarkingGuidance key={item.approvalEventId} guidance={item}/>); return <div className={`paper export-${p.mode}${p.printTeacherStats?" teacher-stats-print":""}${p.groups.some(group=>group.question.qualification==="GCSE Statistics"||group.question.qualification==="Level 2 Further Mathematics")?" qualification-source-pages":""}`}>
   {p.mode!=="marks"&&p.cover&&<div className="cover"><div className="paper-brand">MATHS QUESTION BANK</div><h2>{p.title}</h2>{p.mode==="teacher"&&<p>Teacher copy</p>}<p className="cover-paper-type">{p.tier==="Any"?"Mixed Tier":p.tier+" Tier"} · {p.calculator==="Any"?"Mixed Calculator / Non-calculator":p.calculator+" Paper"}</p><p>Time allowed: {p.minutes} minutes</p><p>Total marks: {p.total}</p>{fields}<p className="paper-instructions">Answer all questions. Show your working clearly.</p></div>}
   {p.mode!=="marks"&&!p.cover&&<div className="paper-inline-fields"><h2>{p.title}{p.mode==="teacher"?" — Teacher copy":""}</h2><p>Total marks: {p.total}</p>{fields}</div>}
   {!p.groups.length?<div className="empty"><h3>Your assessment is empty</h3><p>Visit the Enhanced Skills Mapped Question Bank to add questions.</p></div>:p.mode!=="marks"&&p.groups.map((group,i)=><div className="paper-question" key={group.key}>

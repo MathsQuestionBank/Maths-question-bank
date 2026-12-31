@@ -804,6 +804,16 @@ button.dashboard-tile:hover{border-color:#16737a;box-shadow:0 7px 22px #123e4d18
  .assessment-image-viewport{print-color-adjust:exact;-webkit-print-color-adjust:exact}
  .assessment-image-slices.is-compact{break-inside:avoid!important;page-break-inside:avoid!important}
  .assessment-image-page.is-compact-followup{break-before:auto!important;page-break-before:auto!important;border:0;margin:0;padding:0}
+ /* Keep the first full-width qualification source page with its short title,
+    original question reference and name field. The old spacing displaced the
+    first image onto sheet two, leaving a near-empty first sheet. */
+ .paper.qualification-source-pages .paper-inline-fields{padding-bottom:0;margin-bottom:1mm}
+ .paper.qualification-source-pages .paper-inline-fields h2{font-size:16px;margin:0 0 1mm}
+ .paper.qualification-source-pages .paper-inline-fields>p{margin:0 0 1mm}
+ .paper.qualification-source-pages .paper-inline-fields .name-line{margin-top:2mm}
+ .paper.qualification-source-pages .paper-question:has(.assessment-image-block){padding-top:0}
+ .paper.qualification-source-pages .assessment-question-heading{margin-bottom:1mm}
+ .paper.qualification-source-pages .assessment-source{font-size:10px;margin-bottom:1mm}
 }
 
 .historical-chart-controls {display:flex;flex-wrap:wrap;align-items:center;gap:16px}
