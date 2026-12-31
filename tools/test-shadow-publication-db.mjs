@@ -88,8 +88,8 @@ try {
  await db.query("insert into shadow_qa_attestations(intake_id,bundle_hash,manifest_hash,rule_version,questions,verified_by) values($1,$2,$3,$4,$5,'publication_test_verifier')",[intake,bundle,digest,rule,JSON.stringify(report)]);
  await db.exec(await migration("20261128201700_shadow_publication.sql"));
  await db.exec(await migration("20261207171507_shadow_publication_ao_correction.sql"));
- await db.exec(await migration("20261228144012_shadow_publication_current_original_skill.sql"));
- await db.exec(await migration("20261229120000_shadow_marking_guidance.sql"));
+ await db.exec(await migration("20261231232714_shadow_publication_current_original_skill.sql"));
+ await db.exec(await migration("20261231232715_shadow_marking_guidance.sql"));
 
  await under(owner);
  await assert.rejects(transition("publish",[1]),/Storage protections/);
