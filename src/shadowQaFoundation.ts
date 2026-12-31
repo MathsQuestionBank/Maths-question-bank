@@ -113,7 +113,7 @@ export function foundationCheck(method: string, input: unknown, expected: unknow
     && equal(expected, [total, adults, children, adultPassed, adultFailed, childPassed, childFailed]);
   }
   case "quadratic-points": {
-   if (!Array.isArray(input) || input.length !== 4 || !ints(input.slice(0, 3), 3)
+   if (!Array.isArray(input) || input.length !== 4 || !ints(input.slice(0, 3), 3) || input[0] === 0
     || !ints(input[3], 2, 20) || !Array.isArray(expected)
     || expected.length !== input[3].length || !expected.every(point)) return false;
    const [a, b, c] = input.slice(0, 3).map(BigInt);

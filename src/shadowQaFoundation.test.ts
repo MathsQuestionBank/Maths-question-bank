@@ -33,6 +33,7 @@ describe("independently checkable Foundation methods", () => {
  });
  it("holds unsupported, degenerate or ambiguous inputs for review", () => {
   expect(foundationCheck("chart-construction", [4, 5], true)).toBe(false);
+  expect(foundationCheck("quadratic-points", [0, 1, 1, [0, 1]], [[0, 1], [1, 2]])).toBe(false);
   expect(foundationCheck("angle-kind", [[0, 0], [1, 1]], "right")).toBe(false);
   expect(foundationCheck("linear-bound", [1, 2, 2, 3], [-1, 1])).toBe(false);
   expect(foundationCheck("best-unit-rate", [[5, 5], [10, 10]], 0)).toBe(false);
