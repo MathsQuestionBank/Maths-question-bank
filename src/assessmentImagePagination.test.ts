@@ -22,6 +22,15 @@ describe("readable A4 image pagination",()=>{
   expect(plan.slices.slice(0,-1).every(s=>s.bottom<=600||s.bottom>=2000)).toBe(true);
   expect(plan.warning).toBeUndefined();
  });
+ it("does not create a title-only sheet from a tiny top seam in a stitched source",()=>{
+  const bands=[{top:0,bottom:11},{top:1590,bottom:1610}];
+  const print=paginateAssessmentImage(1304,3140,bands,true,225);
+  expect(print.slices).toHaveLength(2);
+  expect(print.slices[0].bottom).toBeGreaterThan(1500);
+  expect(print.warning).toBeUndefined();
+  const constrained=paginateAssessmentImage(1304,3140,bands,true,195);
+  expect(constrained.slices[0].bottom).toBeGreaterThan(100);
+ });
  it("recognises actual blank bands, not low-ink gaps between graph grid lines",()=>{
   const w=100,h=400,data=pixels(w,h);
   for(let y=80;y<280;y++)for(let x=10;x<90;x+=10)ink(data,w,x,y);
@@ -82,6 +91,12 @@ describe("readable A4 image pagination",()=>{
   const sliced=paginateAssessmentImage(width,compact,[{top:500,bottom:1800}]);
   expect(sliced.slices).toHaveLength(1);
   expect(sliced.slices[0].bottom).toBeCloseTo(compact);
+ });
+ it("drops only a verified blank mark-scheme tail instead of printing a blank continuation",()=>{
+  const plan=paginateAssessmentPrintImage(1684,3026,[{top:1902,bottom:3026}],true,230,false,6);
+  expect(plan.slices).toHaveLength(1);
+  expect(plan.slices[0].bottom).toBeGreaterThan(1902);
+  expect(plan.slices[0].bottom).toBeLessThan(2152);
  });
  it("does not compact short blank margins, unverified scans or interior graph whitespace",()=>{
   const w=1000,h=1600;

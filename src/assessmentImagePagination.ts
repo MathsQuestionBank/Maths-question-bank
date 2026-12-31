@@ -66,6 +66,9 @@ export function paginateAssessmentImage(width:number,height:number,bands:BlankBa
  const minimumGap=width/assessmentPrintWidthMm; // 1 mm of actual blank scan, not a low-ink text/graph row
  while(top<height){
   const max=top+width*(slices.length?assessmentImagePageMm:firstHeightMm)/assessmentPrintWidthMm;
+  // A near-top whitespace strip is not a useful page seam. Keep genuine
+  // early seams before diagrams (which may begin around 10% into a page).
+  const minimumProgress=Math.max(minimumGap,(max-top)*.08);
   if(height<=max){slices.push({top,bottom:height});break;}
   let bottom=0;
   for(const band of bands){
@@ -73,7 +76,7 @@ export function paginateAssessmentImage(width:number,height:number,bands:BlankBa
    // Leave a small clear margin on either side; choosing inside a blank band
    // retains every source row, including the original working space.
    const candidate=Math.min(max,band.bottom-minimumGap/2);
-   if(candidate>=band.top+minimumGap/2&&candidate>top+minimumGap)bottom=Math.max(bottom,candidate);
+   if(candidate>=band.top+minimumGap/2&&candidate>top+minimumProgress)bottom=Math.max(bottom,candidate);
   }
   // If an unbroken graphic fits a fresh page, let Chrome move it intact
   // instead of cutting it solely to fill the space beneath a title/heading.
@@ -85,13 +88,14 @@ export function paginateAssessmentImage(width:number,height:number,bands:BlankBa
 }
 
 /** Reduce only a verified blank tail in the *print viewport*, not the stored crop.
- * Retain 32 mm of clear working room, and never compact short gaps, blank scans
+ * Retain the requested clear margin (32 mm for working, 6 mm for qualification
+ * mark schemes), and never compact short gaps, blank scans
  * with no preceding ink, or images whose pixels could not be inspected. */
-export function compactTrailingPrintHeight(width:number,height:number,bands:BlankBand[],analysisAvailable=true):number{
+export function compactTrailingPrintHeight(width:number,height:number,bands:BlankBand[],analysisAvailable=true,tailReserveMm=32):number{
  if(!analysisAvailable||!Number.isFinite(width)||width<=0||!Number.isFinite(height)||height<=0)return height;
  const tail=bands.find(b=>b.top>0&&b.bottom>=height-1e-6);
  if(!tail||height-tail.top<width*55/assessmentPrintWidthMm)return height;
- return Math.min(height,tail.top+width*32/assessmentPrintWidthMm);
+ return Math.min(height,tail.top+width*tailReserveMm/assessmentPrintWidthMm);
 }
 
 /** Print-only compaction of a verified blank band between question body/working
@@ -99,9 +103,9 @@ export function compactTrailingPrintHeight(width:number,height:number,bands:Blan
  * We retain 38 mm of working below the preceding ink and a 2 mm clear edge
  * before the following ink. The source image/crop and overlay positions are
  * unchanged; only an entirely blank interior interval is omitted from print. */
-export function paginateAssessmentPrintImage(width:number,height:number,bands:BlankBand[],analysisAvailable=true,firstHeightMm=firstPageMm,preserveSourceRows=false):ImagePagination{
+export function paginateAssessmentPrintImage(width:number,height:number,bands:BlankBand[],analysisAvailable=true,firstHeightMm=firstPageMm,preserveSourceRows=false,tailReserveMm=32):ImagePagination{
  if(preserveSourceRows)return paginateAssessmentImage(width,height,bands,analysisAvailable,firstHeightMm);
- const visibleHeight=compactTrailingPrintHeight(width,height,bands,analysisAvailable);
+ const visibleHeight=compactTrailingPrintHeight(width,height,bands,analysisAvailable,tailReserveMm);
  if(analysisAvailable&&Number.isFinite(width)&&width>0&&Number.isFinite(visibleHeight)&&visibleHeight>0){
   const mm=(pixels:number)=>pixels*assessmentPrintWidthMm/width;
   const eligible=bands.filter(band=>band.top>0&&band.bottom<visibleHeight&&mm(band.bottom-band.top)>=70&&mm(visibleHeight-band.bottom)<=65&&mm(band.top)>=12);
@@ -124,10 +128,10 @@ export function paginateAssessmentPrintImage(width:number,height:number,bands:Bl
 const plans=new Map<string,Promise<ImagePagination>>();
 /** In-memory only, bounded cache. Private source URLs and pixels are never
  * persisted or sent to another service. Short images need no canvas or fetch. */
-export function prepareImagePagination(image:HTMLImageElement,crop:Crop,firstHeightMm=firstPageMm,preserveSourceRows=false):Promise<ImagePagination>{
+export function prepareImagePagination(image:HTMLImageElement,crop:Crop,firstHeightMm=firstPageMm,preserveSourceRows=false,tailReserveMm=32):Promise<ImagePagination>{
  const {width,height}=croppedImageSize(image.naturalWidth,image.naturalHeight,crop);
  if(height/width<=70/assessmentPrintWidthMm)return Promise.resolve(paginateAssessmentImage(width,height,[],true,firstHeightMm));
- const key=JSON.stringify([image.src,image.naturalWidth,image.naturalHeight,crop,firstHeightMm,preserveSourceRows]);
+ const key=JSON.stringify([image.src,image.naturalWidth,image.naturalHeight,crop,firstHeightMm,preserveSourceRows,tailReserveMm]);
  const cached=plans.get(key);if(cached)return cached;
  const promise=(async()=>{
   const scale=Math.min(1,800/width,10000/height);
@@ -150,7 +154,7 @@ export function prepareImagePagination(image:HTMLImageElement,crop:Crop,firstHei
     canvas.width=canvas.width;data=read();
    }
    const bands=imageBlankBands(data,canvas.width,canvas.height).map(band=>({top:band.top*height/canvas.height,bottom:band.bottom*height/canvas.height}));
-   return paginateAssessmentPrintImage(width,height,bands,true,firstHeightMm,preserveSourceRows);
+   return paginateAssessmentPrintImage(width,height,bands,true,firstHeightMm,preserveSourceRows,tailReserveMm);
   }catch{return paginateAssessmentImage(width,height,[],false,firstHeightMm);}
   finally{bitmap?.close();if(url)URL.revokeObjectURL(url);canvas.width=0;canvas.height=0;}
  })();
