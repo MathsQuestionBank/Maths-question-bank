@@ -236,10 +236,10 @@ test("Year 7 applied problem-solving sets include built-in scaffolds, save and p
  expect(data.worksheets[1].question_ids).toEqual(["ks3-applied-7-15-5-developing"]);
  expect(data.worksheets[0].question_ids).toEqual(["ks3-original-7-1-1"]);
  await page.goto("/ks3worksheets");
- await openSavedResource(page,"Existing root worksheet");
+ await openSavedResource(page,"Existing root worksheet",/\/ks3resources$/);
  await expect(page.locator(".ks3-worksheet-preview .ks3-prompt")).toContainText("A number sequence starts 6, 10, 14, 18.");
  await page.goto("/ks3worksheets");
- await openSavedResource(page,"Applied factorising");
+ await openSavedResource(page,"Applied factorising",/\/ks3resources$/);
  await expect(page.locator(".ks3-worksheet-preview .ks3-prompt")).toContainText("Find its width");
  await expect(page.getByRole("img",{name:/Rectangle 1: Area/})).toBeVisible();
 });
