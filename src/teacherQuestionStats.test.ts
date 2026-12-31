@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {paperNumberFromCode,compareOriginalQuestionNumber,weightedGradePerformance,performanceAtGrade,averageQuestionPerformance} from "./teacherQuestionStats";
+import {paperNumberFromCode,compareOriginalQuestionNumber,weightedGradePerformance,performanceAtGrade,averageQuestionPerformance,formatHistoricalGradePercent} from "./teacherQuestionStats";
 const q=(questionNumber:string,id=questionNumber)=>({id,questionNumber,sourceId:`2022_2H_${questionNumber}`,series:"November 2022",paperCode:"2H"});
 describe("paper filter and original question ordering",()=>{
  it("recognises paper 1, 2, 3 across tiers",()=>{
@@ -43,5 +43,23 @@ describe("student-result performance semantics",()=>{
   for(const value of [NaN,Infinity,-1,101])expect(performanceAtGrade({gradePerformance:{7:value}},7)).toBeNull();
   for(const grade of [0,10,6.5,NaN])expect(weightedGradePerformance([{marks:2,gradePerformance:{[grade]:50}}],grade)).toBeNull();
   for(const marks of [0,-1,Infinity,NaN])expect(weightedGradePerformance([{marks,gradePerformance:{7:50}}],7)).toBeNull();
+ });
+});
+
+
+describe("historical percentage display",()=>{
+ it("rounds display to at most two decimal places without padding or mutating precision",()=>{
+  const raw=77.8559249786871, part={gradePerformance:{4:raw}};
+  expect(formatHistoricalGradePercent(performanceAtGrade(part,4))).toBe("77.86%");
+  expect(formatHistoricalGradePercent(2.33)).toBe("2.33%");
+  expect(formatHistoricalGradePercent(72.5)).toBe("72.5%");
+  expect(formatHistoricalGradePercent(44)).toBe("44%");
+  expect(formatHistoricalGradePercent(0)).toBe("0%");
+  expect(formatHistoricalGradePercent(100)).toBe("100%");
+  expect(performanceAtGrade(part,4)).toBe(raw);
+ });
+ it("keeps unknown and invalid data distinct from real zero",()=>{
+  for(const value of [NaN,Infinity,-1,101,null]) expect(formatHistoricalGradePercent(value)).toBe("—");
+  expect(formatHistoricalGradePercent(null,"No data")).toBe("No data");
  });
 });
