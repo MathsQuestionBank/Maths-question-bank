@@ -1,6 +1,6 @@
 import {useState} from "react";
 import {performanceGrades} from "./gradeBands";
-import {performanceAtGrade,weightedGradePerformance} from "./teacherQuestionStats";
+import {performanceAtGrade,formatHistoricalGradePercent,weightedGradePerformance} from "./teacherQuestionStats";
 import type {BankQuestion} from "./questionData";
 
 type Part = Pick<BankQuestion,"marks"|"gradePerformance"|"questionNumber"|"sourceId">;
@@ -25,9 +25,9 @@ export default function TeacherGradePerformance({parts,tier,selectedGrade,classN
      <div className="builder-performance-values">
       {parts.length>1?parts.map((part,i)=>{
        const pct=performanceAtGrade(part,grade);
-       return <span key={part.sourceId||part.questionNumber||i}>{partName(part,i)}: {typeof pct==="number"&&Number.isFinite(pct)?`${pct}%`:"No data"}</span>;
+       return <span key={part.sourceId||part.questionNumber||i}>{partName(part,i)}: {formatHistoricalGradePercent(pct,"No data")}</span>;
       }):null}
-      <span className={parts.length>1?"combined-performance":""}>{parts.length>1?"Combined: ":""}{combined===null?"No data":`${combined}%`}</span>
+      <span className={parts.length>1?"combined-performance":""}>{parts.length>1?"Combined: ":""}{formatHistoricalGradePercent(combined,"No data")}</span>
      </div>
      {isQuestion&&combined!==null&&Number.isFinite(combined)&&<div className="teacher-grade-bar" aria-hidden="true"><span style={{width:`${Math.max(0,Math.min(100,combined))}%`}}/></div>}
     </div>;

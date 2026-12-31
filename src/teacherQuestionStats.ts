@@ -42,6 +42,13 @@ export function performanceAtGrade(part:Pick<BankQuestion,"gradePerformance">,gr
  return typeof value==="number"&&Number.isFinite(value)&&value>=0&&value<=100?value:null;
 }
 
+/** Display-only precision: keep raw historical data for filters, sorting and calculations. */
+const historicalPercentFormatter=new Intl.NumberFormat("en-GB",{maximumFractionDigits:2,useGrouping:false});
+export function formatHistoricalGradePercent(value:number|null,missing="—"):string {
+ return typeof value==="number"&&Number.isFinite(value)&&value>=0&&value<=100
+  ? `${historicalPercentFormatter.format(value)}%` : missing;
+}
+
 /** Mark-weighted mean of grade-specific average marks; NOT the fully-correct pupil share. */
 export function weightedGradePerformance(parts:readonly GradePart[],grade:number):number|null {
  if(parts.length===0||!validStudentGrade(grade))return null;
