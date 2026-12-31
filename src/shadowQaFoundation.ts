@@ -93,6 +93,48 @@ export function foundationCheck(method: string, input: unknown, expected: unknow
   }
   case "parallel":
    return point(input) && point(expected) && input[0] === expected[0] && input[1] !== expected[1];
+  case "reflect-horizontal": {
+   if (!Array.isArray(input) || input.length !== 2 || !integer(input[0])
+    || !Array.isArray(input[1]) || input[1].length < 3 || input[1].length > 12
+    || !input[1].every(point) || !Array.isArray(expected)
+    || expected.length !== input[1].length || !expected.every(point)) return false;
+   const axis = input[0] as number;
+   const vertices = input[1] as [number, number][];
+   return vertices.some(([, y]) => y !== axis)
+    && vertices.every(([x, y], i) => expected[i][0] === x && expected[i][1] === 2 * axis - y);
+  }
+  case "frequency-tree": {
+   if (!ints(input, 4) || !ints(expected, 7) || input.some(value => value < 0)) return false;
+   const [total, adults, adultPassed, childFailed] = input;
+   const children = total - adults;
+   const adultFailed = adults - adultPassed;
+   const childPassed = children - childFailed;
+   return children >= 0 && adultFailed >= 0 && childPassed >= 0
+    && equal(expected, [total, adults, children, adultPassed, adultFailed, childPassed, childFailed]);
+  }
+  case "quadratic-points": {
+   if (!Array.isArray(input) || input.length !== 4 || !ints(input.slice(0, 3), 3)
+    || !ints(input[3], 2, 20) || !Array.isArray(expected)
+    || expected.length !== input[3].length || !expected.every(point)) return false;
+   const [a, b, c] = input.slice(0, 3).map(BigInt);
+   const xs = input[3] as number[];
+   return new Set(xs).size === xs.length && xs.every((x, i) =>
+    expected[i][0] === x && BigInt(expected[i][1]) === a * BigInt(x) ** 2n + b * BigInt(x) + c);
+  }
+  case "quadratic-roots": {
+   if (!ints(input, 4) || input[0] === 0 || !Array.isArray(expected)
+    || expected.length !== 2 || !expected.every(point)) return false;
+   const [a, b, c, target] = input.map(BigInt);
+   const sides = expected.map(([num, den]: [number, number]) => {
+    if (den <= 0 || den > 1000) return undefined;
+    const n = BigInt(num), d = BigInt(den);
+    const error = a*n*n + b*n*d + (c-target)*d*d;
+    if ((error < 0n ? -error : error)*20n > d*d) return undefined;
+    const side = 2n*a*n + b*d;
+    return side < 0n ? -1 : side > 0n ? 1 : 0;
+   });
+   return sides[0] !== undefined && sides[1] !== undefined && sides[0] !== 0 && sides[0] === -sides[1];
+  }
   case "compare":
    return ints(input, 2) && expected === compare(BigInt(input[0]), BigInt(input[1]));
   default:
