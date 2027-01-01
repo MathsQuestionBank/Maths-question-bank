@@ -20,7 +20,7 @@ const shadow={...originals[0],id:"published-shadow",shadow_paper_id:"set-1",shad
  metadata:{id:"shadow-fixture",calculator:false}};
 const rows=[shadow,...originals];
 
-test("paper series run newest first and actual shadow cards explain the absence of historical grades",async({page})=>{
+test("June series precede November series, each newest first, and actual shadow cards explain the absence of historical grades",async({page})=>{
  await page.addInitScript(({user,token})=>localStorage.setItem("sb-ljisttslifnyrbuybfud-auth-token",JSON.stringify({user,access_token:token,refresh_token:"fixture",expires_at:4102444800,expires_in:999999999,token_type:"bearer"})),{user,token});
  await page.route("https://ljisttslifnyrbuybfud.supabase.co/**",async route=>{
   const url=new URL(route.request().url()),path=url.pathname;
@@ -32,7 +32,7 @@ test("paper series run newest first and actual shadow cards explain the absence 
   if(path==="/functions/v1/shadow-publication-assets")return reply({assets:[]});
   return reply([]);
  });
- const options=["All","June 2026","November 2025","June 2025","June 2022","November 2020","Unspecified"];
+ const options=["All","June 2026","June 2025","June 2022","November 2025","November 2020","Unspecified"];
  const card=page.locator(".v62-result-card");
  const openSeries=async(path:string)=>{
   await page.goto(path);
