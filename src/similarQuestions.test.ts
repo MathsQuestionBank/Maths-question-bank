@@ -81,3 +81,26 @@ describe("standalone similar-question browsing",()=>{
   expect(browse([q("1"),q("2",{skill:"Different enhanced skill"})]).browse("1","same",6)).toMatchObject({available:0,hasMore:false,reason:expect.stringContaining("No other question is mapped to the required enhanced skills")});
  });
 });
+
+describe("qualification and exact published shadow browsing",()=>{
+ it("isolates qualification and supports verified untiered Further Maths without relaxing unknown calculator metadata",()=>{
+  const fm={qualification:"Level 2 Further Mathematics",sourceTier:"Untiered",examBoard:"AQA",paperCode:"2"};
+  const all=[q("1"),q("2",{qualification:"GCSE Statistics"}),q("3"),q("4",fm),q("5",fm),q("6",{...fm,sourceCalculator:undefined}),q("7",{...fm,sourceTier:undefined}),q("8",{qualification:"GCSE Statistics",sourceTier:"Untiered"})];
+  expect(browse(all).browse("1","same",6).suggestions.map(s=>s.group.key)).toEqual(["3"]);
+  expect(browse(all,"4").browse("4","same",6).suggestions.map(s=>s.group.key)).toEqual(["5"]);
+  expect(browse(all,"8").browse("8","same",6).suggestions).toEqual([]);
+ });
+ it("only shows complete published linked variants with all assets and correct compatibility, without requiring grade",()=>{
+  const original=[q("a",{sourceId:"2022_3H_Q14a",questionNumber:"14a",series:"June 2022",marks:2}),q("b",{sourceId:"2022_3H_Q14b",questionNumber:"14b",series:"June 2022",marks:3})];
+  const linked=(paper:string,extra:Partial<BankQuestion>={})=>original.map((part,index)=>q(paper+index,{shadowPaperId:paper,shadowOfQuestionId:part.id,shadowPublicationState:"published",shadowStatus:"reviewed",shadowSet:paper,questionNumber:index?"Q14b":"Q14a",gradePerformance:{},marks:part.marks,...extra}));
+  const available=linked("approved"),partial=linked("partial").slice(0,1),inaccessible=linked("inaccessible");inaccessible[1].markSchemeUrl=undefined;
+  const all=[...original,...available,...partial,...inaccessible,...linked("withdrawn",{shadowPublicationState:"withdrawn"}),...linked("review-only",{shadowPublicationState:undefined}),...linked("wrong-qualification",{qualification:"GCSE Statistics"}),...linked("wrong-calculator",{sourceCalculator:false}),q("3")];
+  const matcher=browse(all,"b"),key=matcher.originals[0].key,result=matcher.browseOfficial(key);
+  expect(result.available).toBe(1);
+  expect(result.suggestions[0].group.parts.map(p=>p.id)).toEqual(["approved0","approved1"]);
+  expect(result.suggestions[0].warnings).toContain("Shadow questions do not have historical grade performance data. Review the complete question and mark scheme before using it.");
+  expect(matcher.isSelected(result.suggestions[0].group.key,new Set(["a","b"]))).toBe(false);
+  expect(matcher.isSelected(result.suggestions[0].group.key,new Set(["approved0"]))).toBe(true);
+  expect(matcher.browseOfficial("unavailable").suggestions).toEqual([]);
+ });
+});

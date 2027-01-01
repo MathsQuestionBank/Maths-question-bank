@@ -4,6 +4,7 @@ import {assessmentGroupImages,type AssessmentGroup} from "./assessmentGroups";
 import {formatAssessmentSource,formatQuestionSource} from "./assessmentNumbering";
 import {CroppedImage} from "./CropEditor";
 import {weightedGradePerformance} from "./teacherQuestionStats";
+import ShadowMarkingGuidance from "./ApprovedShadowGuidance";
 import ShadowSuggestionSummary from "./ShadowSuggestionSummary";
 import type {ShadowSuggestion} from "./smartShadowMatching";
 
@@ -25,6 +26,7 @@ export function QuestionPreview({group,initialOpen=true,summaryLabel="Preview qu
  const dialog=useRef<HTMLDialogElement>(null);
  const content=()=> <>{assessmentGroupImages(group,kind).map(image=><CroppedImage key={image.key} src={image.src} crop={image.crop} alt={`${group.label} ${kind==="question"?"question":"mark scheme"}`}/>)}
  {!assessmentGroupImages(group,kind).length&&!group.parts.some(part=>part.originalContent)&&<p role="status">{kind==="question"?"Question":"Mark scheme"} image is loading or unavailable.</p>}
+ {kind==="mark"&&group.parts.map(part=><ShadowMarkingGuidance key={part.id} guidance={part.shadowMarkingGuidance}/>)}
  {group.parts.filter(part=>part.originalContent&&!(kind==="question"?part.questionUrl:part.markSchemeUrl)).map(part=><p className="assessment-text" key={part.id}>{kind==="question"?part.prompt:part.answer}</p>)}</>;
  return <details className="targeted-preview" open={open} onToggle={e=>setOpen(e.currentTarget.open)}><summary>{summaryLabel}</summary><div className="targeted-preview-tabs"><button type="button" className="secondary small" aria-pressed={kind==="question"} onClick={()=>setKind("question")}>Question image</button><button type="button" className="secondary small" aria-pressed={kind==="mark"} onClick={()=>setKind("mark")}>Mark scheme image</button></div>
  {(!deferUntilOpen||open)&&content()}<button type="button" className="text-button" onClick={()=>{setEnlarged(true);dialog.current?.showModal()}}>Enlarge preview</button>
@@ -68,17 +70,17 @@ function Suggestion({targetStudentGrade,original,suggestion,questions,index,acti
  const warnings=suggestion.warnings.length>0&&<div className="targeted-warnings" aria-label="Recommendation warnings"><strong>Check before choosing</strong><ul>{suggestion.warnings.map(warning=><li key={warning}>{warning}</li>)}</ul></div>;
  const reasons=<details className="targeted-reasons"><summary>Why this question?</summary><ul>{suggestion.reasons.map(reason=><li key={reason}>{reason}</li>)}</ul></details>;
  const action=renderAction?renderAction(suggestion):<button type="button" className={selected?"primary small":"secondary small"} aria-pressed={selected} onClick={onChoose}>{selected?"Replacement chosen":"Choose this replacement"}</button>;
- const stats=<ShadowSuggestionSummary targetStudentGrade={targetStudentGrade} original={original} replacement={group} hideFacts={previewFirst&&!showMatchKind}/>;
+ const stats=<ShadowSuggestionSummary targetStudentGrade={targetStudentGrade} original={original} replacement={group} hideFacts={previewFirst&&!showMatchKind} officialMode={showMatchKind&&suggestion.method==="official"}/>;
  return <div className={`targeted-suggestion${selected?" is-selected":""}`} data-active={active} onFocusCapture={onActivate}>
   <div className="targeted-suggestion-heading"><h4>Alternative {index+1}</h4>{(!previewFirst||showMatchKind)&&<span className="targeted-match-label">{suggestion.method==="official"?"Official shadow":"Smart alternative"}</span>}</div>
   {previewFirst?<>{source}<CompactQuestionFacts group={group} original={original}/>{preview}
     <details className="similar-metadata"><summary>{(suggestion.category==="Possible match — teacher review recommended"||(showMatchKind&&suggestion.warnings.length>0))?"Match details (review recommended)":"Match details"}</summary>
      <strong className="targeted-match-category">{suggestion.category}</strong><p><QuestionSkills group={group}/></p>
-     <p className="targeted-compatibility">{group.question.tier} · {group.question.calculator?"Calculator":"Non-calculator"}</p>
+     <p className="targeted-compatibility">{group.question.sourceTier||group.question.tier} · {group.question.calculator?"Calculator":"Non-calculator"}</p>
      {stats}{warnings}{reasons}
     </details>{action}</>:<>
     <strong className="targeted-match-category">{suggestion.category}</strong>{source}
-    <p><QuestionSkills group={group}/></p><p className="targeted-compatibility">{group.question.tier} · {group.question.calculator?"Calculator":"Non-calculator"}</p>
+    <p><QuestionSkills group={group}/></p><p className="targeted-compatibility">{group.question.sourceTier||group.question.tier} · {group.question.calculator?"Calculator":"Non-calculator"}</p>
     {stats}{warnings}{reasons}{preview}{action}
    </>}
  </div>;

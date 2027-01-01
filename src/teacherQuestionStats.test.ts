@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {paperNumberFromCode,compareOriginalQuestionNumber,weightedGradePerformance,performanceAtGrade,averageQuestionPerformance,formatHistoricalGradePercent} from "./teacherQuestionStats";
+import {matchesAssessmentObjective,paperNumbersForQualification,paperNumberFromCode,compareOriginalQuestionNumber,weightedGradePerformance,performanceAtGrade,averageQuestionPerformance,formatHistoricalGradePercent} from "./teacherQuestionStats";
 const q=(questionNumber:string,id=questionNumber)=>({id,questionNumber,sourceId:`2022_2H_${questionNumber}`,series:"November 2022",paperCode:"2H"});
 describe("paper filter and original question ordering",()=>{
  it("recognises paper 1, 2, 3 across tiers",()=>{
@@ -61,5 +61,27 @@ describe("historical percentage display",()=>{
  it("keeps unknown and invalid data distinct from real zero",()=>{
   for(const value of [NaN,Infinity,-1,101,null]) expect(formatHistoricalGradePercent(value)).toBe("—");
   expect(formatHistoricalGradePercent(null,"No data")).toBe("No data");
+ });
+});
+
+
+describe("qualification-aware paper and AO filters",()=>{
+ it("accepts only qualification-specific normalized paper identifiers",()=>{
+  expect(paperNumberFromCode(" 2 ","Level 2 Further Mathematics")).toBe(2);
+  expect(paperNumberFromCode("1","Level 2 Further Mathematics")).toBe(1);
+  expect(paperNumberFromCode("2h","GCSE Statistics")).toBe(2);
+  expect(paperNumberFromCode("1H","Level 2 Further Mathematics")).toBeNull();
+  expect(paperNumberFromCode("3H","GCSE Statistics")).toBeNull();
+  expect(paperNumberFromCode("1","GCSE Mathematics")).toBeNull();
+  expect(paperNumbersForQualification("GCSE Mathematics")).toEqual([1,2,3]);
+  expect(paperNumbersForQualification("GCSE Statistics")).toEqual([1,2]);
+  expect(paperNumbersForQualification("Level 2 Further Mathematics")).toEqual([1,2]);
+ });
+ it("includes exactly mapped AO tokens without substring matches",()=>{
+  for(const selected of ["AO1","AO2","AO3"])expect(matchesAssessmentObjective("AO1, AO2, AO3",selected)).toBe(true);
+  expect(matchesAssessmentObjective("AO1, AO2","AO3")).toBe(false);
+  expect(matchesAssessmentObjective("AO30","AO3")).toBe(false);
+  expect(matchesAssessmentObjective("Unmapped","AO3")).toBe(false);
+  expect(matchesAssessmentObjective("","All")).toBe(true);
  });
 });

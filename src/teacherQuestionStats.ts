@@ -2,9 +2,19 @@ import type { BankQuestion } from "./questionData";
 import { studentGrades } from "./gradeBands";
 
 /** The paper number is independent of tier and calculator mode. */
-export function paperNumberFromCode(paperCode?: string): number | null {
- const match=paperCode?.trim().match(/^([123])[FH]$/i);
+export function paperNumberFromCode(paperCode?: string,qualification="GCSE Mathematics"): number | null {
+ const pattern=qualification==="Level 2 Further Mathematics"?/^([12])$/:qualification==="GCSE Statistics"?/^([12])H$/i:/^([123])[FH]$/i;
+ const match=paperCode?.trim().match(pattern);
  return match ? Number(match[1]) : null;
+}
+
+export function paperNumbersForQualification(qualification:string):number[]{
+ return qualification==="Level 2 Further Mathematics"||qualification==="GCSE Statistics"?[1,2]:[1,2,3];
+}
+
+/** Multi-objective qualification questions belong to each explicitly mapped AO. */
+export function matchesAssessmentObjective(raw:string,selected:string):boolean{
+ return selected==="All"||raw.trim().split(/[,;\/]+/).some(value=>value.trim().toUpperCase()===selected.toUpperCase());
 }
 
 type QuestionPosition = Pick<BankQuestion,"id"|"sourceId"|"questionNumber"|"series"|"paperCode">;

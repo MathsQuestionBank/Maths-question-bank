@@ -14,9 +14,13 @@ const absent=(s:string|undefined)=>!s||/^(?:unknown|unspecified|unmapped|standar
 const broad=new Set(["algebra","geometry","number","probability","ratio","statistics","ratio and proportion","ratio, proportion and rates of change","geometry and measures","geometry & measures","ratio & proportion","unmapped","unknown","unspecified","n/a"]);
 export function enhancedSkills(group:AssessmentGroup):string[]{return [...new Set(group.parts.flatMap(part=>part.skill.split(";").map(normal).filter(skill=>skill&&!broad.has(skill))))].sort()}
 function skillComplete(group:AssessmentGroup){return group.parts.every(part=>part.skill.split(";").some(skill=>{const s=normal(skill);return !!s&&!broad.has(s)}))}
+function qualification(group:AssessmentGroup):string|null{
+ const values=group.parts.map(part=>part.qualification||"GCSE Mathematics");
+ return values.every(value=>value===values[0])?values[0]:null;
+}
 function tier(group:AssessmentGroup):string|null{
  const values=group.parts.map(part=>"sourceTier" in part?part.sourceTier:part.tier);
- return values.every(value=>value===values[0])&&(values[0]==="Higher"||values[0]==="Foundation")?values[0]:null;
+ return values.every(value=>value===values[0])&&(values[0]==="Higher"||values[0]==="Foundation"||(values[0]==="Untiered"&&qualification(group)==="Level 2 Further Mathematics"))?values[0]:null;
 }
 function calculator(group:AssessmentGroup):boolean|null{
  const values=group.parts.map(part=>"sourceCalculator" in part?part.sourceCalculator:part.calculator);
@@ -42,8 +46,8 @@ export function createSmartShadowMatcher(all:BankQuestion[],assessmentIds:string
   const number=explicit?.[1]||source?.[2];
   // Legacy and newer imports may name the same exam question differently.
   // Use actual source fields when complete, never infer a series or board.
-  if(number&&!absent(q.examBoard)&&!absent(q.series)&&!absent(q.paperCode))return [q.examBoard!,q.series,q.paperCode!,String(Number(number))].map(normal).join("|");
-  return source?normal(source[1])+Number(source[2]):q.id;
+  if(number&&!absent(q.examBoard)&&!absent(q.series)&&!absent(q.paperCode))return [q.qualification||"GCSE Mathematics",q.examBoard!,q.series,q.paperCode!,String(Number(number))].map(normal).join("|");
+  return source?normal(q.qualification||"GCSE Mathematics")+"|"+normal(source[1])+Number(source[2]):q.id;
  }));
  const excluded=buildAssessmentGroups(all,[...assessmentIds,...additionalExcludedIds]);
  const inAssessment=new Set(excluded.map(group=>group.key));
@@ -56,6 +60,7 @@ export function createSmartShadowMatcher(all:BankQuestion[],assessmentIds:string
   return candidate.parts.length===ids.size&&candidate.parts.every(part=>shadowIsReady(part)&&ids.has(part.shadowOfQuestionId!))&&new Set(candidate.parts.map(part=>part.shadowOfQuestionId)).size===ids.size&&new Set(candidate.parts.map(part=>part.shadowPaperId)).size===1;
  }
  function assess(original:AssessmentGroup,candidate:AssessmentGroup,difficulty:ShadowDifficulty,studentGrade:number|null=targetStudentGrade):{suggestion:ShadowSuggestion;rank:number[]}|null{
+  if(!qualification(original)||qualification(candidate)!==qualification(original))return null;
   const isShadow=candidate.parts.some(part=>!!part.shadowPaperId||!!part.shadowOfQuestionId);
   if(inAssessment.has(candidate.key)||[...family(candidate)].some(id=>originalFamilies.has(id))&&!isShadow)return null;
   // Linked official variants may share the original family; all other shadows
@@ -114,6 +119,19 @@ export function createSmartShadowMatcher(all:BankQuestion[],assessmentIds:string
    const group=byKey.get(key);if(!group)return false;
    const wanted=family(group),variant=group.question.shadowPaperId;
    return [...ids].some(id=>{const selected=byPart.get(id);return !!selected&&selected.question.shadowPaperId===variant&&[...family(selected)].some(source=>wanted.has(source))});
+  },
+  /** Exact linked published shadows are not historical-difficulty predictions.
+   * Every mapped sibling, matching qualification, tier, calculator and accessible
+   * asset must pass. Explicit publication is required for this teacher-facing mode. */
+  browseOfficial(key:string,limit=3){
+   const original=originals.find(group=>group.key===key);
+   const matches=original?officialCandidates.filter(candidate=>
+    !inAssessment.has(candidate.key)&&qualification(original)!==null&&qualification(candidate)===qualification(original)&&
+    !!tier(original)&&tier(candidate)===tier(original)&&calculator(original)!==null&&calculator(candidate)===calculator(original)&&
+    officialFor(original,candidate)&&candidate.parts.every(part=>part.shadowPublicationState==="published")&&ready(candidate)
+   ).sort((a,b)=>(a.question.shadowSet||"").localeCompare(b.question.shadowSet||"")||a.key.localeCompare(b.key)):[];
+   const suggestions:ShadowSuggestion[]=matches.slice(0,limit).map(group=>({group,method:"official",category:"Possible match — teacher review recommended",reasons:["Complete, published official shadow linked to every original part.","Same qualification, tier and compatible calculator requirement."],warnings:["Shadow questions do not have historical grade performance data. Review the complete question and mark scheme before using it."]}));
+   return {suggestions,available:matches.length,hasMore:matches.length>limit,reason:matches.length?undefined:"No linked shadow yet. Only complete published shadows with available question and mark scheme images are shown."};
   },
   browse(key:string,difficulty:ShadowDifficulty,studentGrade:number|null,offset=0,limit=3){
    const cacheKey=JSON.stringify([key,difficulty,studentGrade]);
