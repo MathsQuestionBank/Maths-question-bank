@@ -36,6 +36,11 @@ async function fixture(page:Page,{delay=false,unknown=false,long=false,published
   if(path==="/auth/v1/user")return reply(user);
   if(path.startsWith("/rest/v1/profiles"))return reply([{role:"member",approved:true}]);
   if(path.startsWith("/rest/v1/questions")){if(method!=="GET")writes.push(path);return reply(rows)}
+  if(path==="/functions/v1/shadow-publication-assets"){
+   const {ids}=route.request().postDataJSON();
+   const allowed=rows.filter(r=>"shadow_publication_state" in r&&r.shadow_publication_state==="published"&&ids.includes(r.id));
+   return reply({assets:allowed.flatMap(r=>[r.question_storage_path,r.mark_scheme_storage_path].map(path=>({path,signedUrl:new URL(`/similar-fixture.svg?asset=${encodeURIComponent(path)}`,page.url()).href})))});
+  }
   if(path.includes("/storage/v1/object/sign/")){
    const {paths}=route.request().postDataJSON();
    if(delay&&paths.length>1)await gate;return reply(paths.map((path:string)=>path==="marks/unavailable.svg"?{path,error:"Fixture missing link"}:{path,signedURL:`/similar-fixture.svg?asset=${encodeURIComponent(path)}`}));
