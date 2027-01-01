@@ -25,8 +25,8 @@ function bank(){
  const unreviewed={...row("shadow","21"),shadow_paper_id:"unreviewed",shadow_of_question_id:"oa",shadow_papers:{shadow_set:"A",status:"awaiting-review"}};
  return [...all,tier,calc,broad,other,unavailable,unreviewed];
 }
-async function fixture(page:Page,{delay=false,unknown=false,long=false}={}){
- const rows=bank();if(long)for(const row of rows)if(row.skill===skill)row.skill="Solving pairs of simultaneous linear equations using substitution or elimination with positive and negative coefficients";if(unknown)rows[0].metadata.calculator=undefined;
+async function fixture(page:Page,{delay=false,unknown=false,long=false,published=false}={}){
+ const rows=bank();if(published){const linked=rows.slice(0,2).map((part,i)=>({...row("published"+i,i?"Q14b":"Q14a",null,part.marks),shadow_paper_id:"published-set",shadow_of_question_id:part.id,shadow_publication_state:"published",shadow_papers:{shadow_set:"Set 1",status:"reviewed"}}));rows.push(...linked)}if(long)for(const row of rows)if(row.skill===skill)row.skill="Solving pairs of simultaneous linear equations using substitution or elimination with positive and negative coefficients";if(unknown)rows[0].metadata.calculator=undefined;
  const requested=new Set<string>(),writes:string[]=[];
  let release=()=>{};const gate=new Promise<void>(resolve=>release=resolve);
  await page.addInitScript(({user,token})=>localStorage.setItem("sb-ljisttslifnyrbuybfud-auth-token",JSON.stringify({user,access_token:token,refresh_token:"fixture",expires_at:4102444800,expires_in:999999999,token_type:"bearer"})),{user,token:token()});
@@ -49,7 +49,7 @@ async function fixture(page:Page,{delay=false,unknown=false,long=false}={}){
   const number=record.question_number.match(/\d+/)![0],text=mark?`Fixture solution ${record.id}: x = 4, y = 3. Award ${record.marks} marks.`:asset.includes("original")?"Fixture original: (a) Solve 2x + y = 11 and x - y = 1. (b) Check the solution.":`Fixture ${record.id}: ${record.question_number.endsWith("b")?"(b) Check the solution.":"(a) Solve 2x + y = 11 and x - y = 1."}`;
   return route.fulfill({contentType:"image/svg+xml",body:`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="170"><rect width="900" height="170" fill="white"/><text x="10" y="25" font-size="20">${number}</text><text x="60" y="60" font-size="18">${text}</text><path d="M60 100h780 M60 130h780" stroke="#999"/><text x="575" y="158" font-size="15">${mark?"":`(Total for Question ${number} is ${record.metadata.numbering_positions.question.totalRects[0].marks} marks)`}</text></svg>`});
  });
- await page.goto("/");await expect(page.getByLabel("Search questions, topics or skills",{exact:true})).toBeVisible();await expect(page.locator(".v62-result-card")).toHaveCount(rows.length-1); // default hides unreviewed shadow
+ await page.goto("/");await expect(page.getByLabel("Search questions, topics or skills",{exact:true})).toBeVisible();await expect(page.locator(".v62-result-card")).toHaveCount(rows.length-1-(published?2:0)); // default hides all shadow variants
  const original=page.locator(".v62-result-card").filter({hasText:"Q14a"});
  return {original,rows,requested,writes,release};
 }
@@ -151,7 +151,7 @@ test("bank preview loads individual private images while bulk signing is pending
  }finally{state.release()}
 });
 
-test("split comparison defaults to similar difficulty and shadow placeholder preserves source and basket",async({page})=>{
+test("split comparison defaults to similar difficulty and no linked published shadow preserves source and basket",async({page})=>{
  const state=await fixture(page);await open(page,state.original);const panel=dialog(page);
  const level=panel.getByRole("combobox",{name:"Practice level",exact:true});
  const source=panel.getByRole("region",{name:"Original complete question",exact:true});
@@ -161,7 +161,7 @@ test("split comparison defaults to similar difficulty and shadow placeholder pre
  await expect(panel.locator(".targeted-suggestion")).toHaveCount(3);
  const original=await source.innerText();
  await level.selectOption("shadow");
- await expect(panel.getByRole("region",{name:"Shadow questions coming soon"})).toContainText("Official shadow papers are currently being added");
+ await expect(panel).toContainText("No linked shadow yet.");
  await expect(panel.locator(".targeted-suggestion")).toHaveCount(0);
  await expect(source).toHaveText(original,{useInnerText:true});
  await expect(panel).toContainText("Worksheet basket: 0 questions");
@@ -201,4 +201,19 @@ test("both previews start in view and comparison facts fit on one desktop row",a
  await first.locator(".similar-metadata>summary").click();
  await expect(first.getByText("Historical performance",{exact:true})).toBeVisible();
  await expect(first.locator(".targeted-history dd")).toHaveText(["72%","71%"]);
+});
+
+
+test("official linked mode previews both published parts and adds one whole shadow without a grade",async({page})=>{
+ const state=await fixture(page,{published:true});await open(page,state.original);const panel=dialog(page);
+ await panel.getByRole("combobox",{name:"Practice level",exact:true}).selectOption("shadow");
+ const cards=panel.locator(".targeted-suggestion");await expect(cards).toHaveCount(1);
+ await expect(cards.first()).toContainText("Official shadow");
+ await expect(cards.first()).toContainText("5 marks");
+ await cards.first().getByRole("button",{name:"Mark scheme image",exact:true}).click();
+ await expect(cards.first().locator("img")).toHaveCount(2);
+ await cards.first().getByRole("button",{name:"+ Add to worksheet",exact:true}).click();
+ await expect(panel).toContainText("Worksheet basket: 1 question · 5 marks");
+ await expect(cards.first().getByRole("button",{name:"✓ Added to worksheet",exact:true})).toBeDisabled();
+ expect(state.writes).toEqual([]);
 });

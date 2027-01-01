@@ -5,7 +5,7 @@ import {QuestionAlternatives,QuestionComparisonOriginal} from "./QuestionCompari
 import {studentGrades} from "./gradeBands";
 
 type ComparisonMode=ShadowDifficulty|"shadow";
-const practiceLabels:Record<ComparisonMode,string>={same:"Similar difficulty",shadow:"Shadow question — Coming soon",easier:"More accessible",harder:"More difficult"};
+const practiceLabels:Record<ComparisonMode,string>={same:"Similar difficulty",shadow:"Official shadow question",easier:"More accessible",harder:"More difficult"};
 
 /** A single indexed matcher lives for the open original question. Changing
  * controls, browsing batches and adding to the basket never rebuild it. */
@@ -16,7 +16,7 @@ export default function SimilarQuestionsDialog({questions,originalId,initialStud
  const [studentGrade,setStudentGrade]=useState<number|null>(initialStudentGrade),[practice,setPractice]=useState<ComparisonMode>("same"),[visibleCount,setVisibleCount]=useState(3),[notice,setNotice]=useState("");
  const matcher=useMemo(()=>createSmartShadowMatcher(questions,[originalId]),[questions,originalId]);
  const original=matcher.originals[0];
- const result=useMemo(()=>matcher.browse(original?.key||"",practice==="shadow"?"same":practice,studentGrade,0,visibleCount),[matcher,original?.key,practice,studentGrade,visibleCount]);
+ const result=useMemo(()=>practice==="shadow"?matcher.browseOfficial(original?.key||"",visibleCount):matcher.browse(original?.key||"",practice,studentGrade,0,visibleCount),[matcher,original?.key,practice,studentGrade,visibleCount]);
  useEffect(()=>{
   const opener=document.activeElement as HTMLElement|null,node=dialog.current!,overflow=document.body.style.overflow;
   node.showModal();document.body.style.overflow="hidden";
@@ -32,17 +32,16 @@ export default function SimilarQuestionsDialog({questions,originalId,initialStud
    <div className="similar-comparison-layout">
    <QuestionComparisonOriginal group={original} questions={questions} targetStudentGrade={studentGrade}/>
    <div className="similar-alternatives-pane">
-   {practice==="shadow"?<section className="similar-shadow-coming-soon" aria-label="Shadow questions coming soon"><h3>Shadow questions — Coming soon</h3><p role="status">Official shadow papers are currently being added to MathsQuestionBank. More shadow questions will be available soon.</p><button type="button" className="secondary small" onClick={()=>{setPractice("same");reset()}}>Browse similar difficulty instead</button></section>:<>
    {(!result.suggestions.length&&(loading||questions.some(q=>q.questionPath&&!q.questionUrl||q.markSchemePath&&!q.markSchemeUrl)))&&<p className="hint" role="status">Some private image links are loading or unavailable. Only questions with complete question and mark scheme links are suggested; results update as links become available.</p>}
    <div className="similar-results" aria-label="Similar question suggestions">
-    {!result.suggestions.length&&<p className="targeted-no-match">{studentGrade===null?"": "No suitable match. "}{result.reason}</p>}
-    <QuestionAlternatives key={`${studentGrade}-${practice}`} original={original} suggestions={result.suggestions} questions={questions} targetStudentGrade={studentGrade} deferInactivePreviews previewFirst renderAction={suggestion=>{
+    {!result.suggestions.length&&<p className="targeted-no-match">{practice==="shadow"||studentGrade===null?"": "No suitable match. "}{result.reason}</p>}
+    {practice==="shadow"&&!result.suggestions.length&&<button type="button" className="secondary small" onClick={()=>{setPractice("same");reset()}}>Browse similar difficulty instead</button>}
+    <QuestionAlternatives showMatchKind={practice==="shadow"} key={`${studentGrade}-${practice}`} original={original} suggestions={result.suggestions} questions={questions} targetStudentGrade={studentGrade} deferInactivePreviews previewFirst renderAction={suggestion=>{
      const added=matcher.isSelected(suggestion.group.key,includedIds);
      return <button type="button" className={added?"added small":"primary small"} disabled={added} onClick={()=>{onAdd(suggestion.group.question.id);setNotice(`${suggestion.group.label} added to worksheet.`)}}>{added?"✓ Added to worksheet":"+ Add to worksheet"}</button>;
     }}/>
     {result.hasMore&&<button type="button" className="secondary similar-more" onClick={()=>setVisibleCount(count=>Math.min(result.available,count+3))}>Show more similar questions</button>}
    </div>
-   </>}
    </div>
   </div></>:<p role="status">The original question is no longer available. Close this comparison and refresh the Question Bank.</p>}
   <footer className="similar-basket-strip"><div role="status"><strong>Worksheet basket: {basketCount} {basketCount===1?"question":"questions"} · {basketMarks} marks</strong>{notice&&<small>{notice}</small>}</div><button type="button" className="secondary small" onClick={onClose}>Return to Question Bank</button></footer>
