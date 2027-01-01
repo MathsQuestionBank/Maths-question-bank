@@ -1,10 +1,27 @@
 import {supabase} from "./supabase";
 import {digest} from "./qualificationPilotIntake";
 import {validateQualificationForReview} from "./qualificationPublicationProfile";
+import {STATISTICS_BATCH_SOURCES} from "./statisticsBatchReview";
+
+/** The audited June 2024 ZIP also carries AQA papers. Keep their exam images
+ * out of Production while retaining the exact manifest reviewed in Test. */
+export async function privateStageAssets(validated:Awaited<ReturnType<typeof validateQualificationForReview>>,hash:string){
+ if(hash!==STATISTICS_BATCH_SOURCES[0].bundle)return validated.assets;
+ const raw=JSON.stringify(validated.manifest);
+ if(validated.profile!=="batch-review"||await digest(new TextEncoder().encode(raw))!==STATISTICS_BATCH_SOURCES[0].manifest)
+  throw Error("The audited June 2024 Statistics source differs.");
+ const selected=validated.manifest.papers.filter(p=>p.exam_board==="Edexcel"&&p.qualification==="GCSE Statistics"&&p.series==="June 2024"&&p.paper_code==="2H");
+ if(selected.length!==1||selected[0].questions.length!==11)throw Error("June 2024 Statistics 2H is incomplete.");
+ const paths=new Set(selected[0].questions.flatMap(q=>[q.question_asset.path,q.mark_asset.path]));
+ const assets=new Map([...validated.assets].filter(([path])=>paths.has(path)));
+ if(paths.size!==22||assets.size!==22)throw Error("June 2024 Statistics images are incomplete.");
+ return assets;
+}
 
 export async function stageQualificationPilot(file:File,onProgress:(message:string)=>void){
  const validated=await validateQualificationForReview(file);
  const hash=await digest(new Uint8Array(await file.arrayBuffer()));
+ const assets=await privateStageAssets(validated,hash);
  const {data:{user},error:authError}=await supabase.auth.getUser();
  const {data:owner,error:roleError}=await supabase.rpc("is_approved_owner");
  if(authError||!user||roleError||owner!==true)throw Error("An approved MathsQuestionBank owner session is required.");
@@ -24,8 +41,8 @@ export async function stageQualificationPilot(file:File,onProgress:(message:stri
  const verified=await storage.download(path);
  if(verified.error||!verified.data||await digest(new Uint8Array(await verified.data.arrayBuffer()))!==expected)throw Error("Read-back verification failed: "+path);
  };
- for(const [path,bytes] of validated.assets){
- onProgress("Verifying image "+(count+1)+" of "+validated.assets.size);
+ for(const [path,bytes] of assets){
+  onProgress("Verifying image "+(count+1)+" of "+assets.size);
  await put(base+path,bytes,"image/png");count++;
  }
  const manifestBytes=new TextEncoder().encode(JSON.stringify(validated.manifest));
