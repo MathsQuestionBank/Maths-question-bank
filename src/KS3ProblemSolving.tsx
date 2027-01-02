@@ -1,3 +1,4 @@
+import {year7AppliedQuestions,year7AppliedPhaseIds,year7AppliedPhaseId,isYear7AppliedQuestion} from "./ks3Year7AppliedProblemSolving";
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useAccountRole } from "./AuthGate";
 import KS3QuestionVisual from "./KS3QuestionVisual";
@@ -60,8 +61,9 @@ const allYear7Questions = [...ks3KeySkillsDepthQuestions.filter(q=>q.year===7),.
   ...year7Units11to15Packs.map(q=>({...q,topic:topicLookup.get(q.unit)??q.unit}))];
 const allYear8Questions=[...ks3KeySkillsDepthQuestions.filter(q=>q.year===8),...year8OpeningQuestions,...year8RatioDepthQuestions,...year8FractionsCartesianDepthQuestions,...year8DeepPractice5to8,...year8DeepPractice9to12,...year8DeepPractice13to16,...year8FractionsQuestions,...year8CartesianQuestions,...year8Units5to7Questions,...year8Units8to10Questions,...year8Units11to13Questions,...year8Units14to16Questions];
 const allYear9Questions=[...year9KeySkillsDepthQuestions,...ks3KeySkillsDepthQuestions.filter(q=>q.year===9),...year9StraightLineQuestions,...year9Pack2,...year9Pack3,...year9Pack4,...year9Pack5,...year9Pack6,...year9Pack7,...year9Pack8,...year9Pack9,...year9Pack10,...year9Pack11,...year9Pack12,...year9Pack13,...year9Pack14,...year9Pack15,...year9Pack16,...year9Pack17];
-const allQuestions=[...allYear7Questions,...allYear8Questions,...allYear9Questions];
-const questionPhaseId=(id:string)=>year9KeySkillsDepthPhaseId(id)??ks3KeySkillsDepthPhaseId(id)??year7KeySkillsPhaseId(id)??year9QuestionPhaseId(id)??year8QuestionPhaseId(id)??miniStepForQuestionId(id)??stepPackPhaseId(id)??equalityFdpPackPhaseId(id)??units6to10PhaseId(id)??units11to15PhaseId(id);
+const keySkillsPool=[...allYear7Questions,...allYear8Questions,...allYear9Questions];
+const allQuestions=[...keySkillsPool,...year7AppliedQuestions];
+const questionPhaseId=(id:string)=>year7AppliedPhaseId(id)??year9KeySkillsDepthPhaseId(id)??ks3KeySkillsDepthPhaseId(id)??year7KeySkillsPhaseId(id)??year9QuestionPhaseId(id)??year8QuestionPhaseId(id)??miniStepForQuestionId(id)??stepPackPhaseId(id)??equalityFdpPackPhaseId(id)??units6to10PhaseId(id)??units11to15PhaseId(id);
 const allPhases=[...year7DepartmentMiniSteps,...year8DepartmentMiniSteps,...year9DepartmentMiniSteps];
 
 const levels: KS3Level[] = ["Accessible", "Developing", "Challenge"];
@@ -77,6 +79,7 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
   const [level, setLevel] = useState<KS3Level|"all">("all");
   const [miniStep, setMiniStep] = useState("all");
   const [search, setSearch] = useState("");
+  const [includePreviousPractice,setIncludePreviousPractice]=useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [onlySelected, setOnlySelected] = useState(false);
   const [teacherCopy, setTeacherCopy] = useState(false);
@@ -122,21 +125,22 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
   const [expandedSolutions, setExpandedSolutions] = useState<string[]>([]);
   const availableKeyCollections=keySkillsForYear(year);
   const keyCollection=availableKeyCollections.find(c=>c.id===keyCollectionId)??availableKeyCollections[0];
-  const keySkillIds=new Set(keyCollection?keySkillsQuestionIds(keyCollection,allQuestions,questionPhaseId,keySkillId==="all"?undefined:keySkillId):[]);
+  const keySkillIds=new Set(keyCollection?keySkillsQuestionIds(keyCollection,keySkillsPool,questionPhaseId,keySkillId==="all"?undefined:keySkillId):[]);
   const keySkillCoverage=keyCollection?.skills.map(skill=>({
     id:skill.id,title:skill.title,
-    count:keySkillsQuestionIds(keyCollection,allQuestions,questionPhaseId,skill.id).length
+    count:keySkillsQuestionIds(keyCollection,keySkillsPool,questionPhaseId,skill.id).length
   }))??[];
   const keySkillNeedsExpansion=keySkillCoverage.filter(skill=>skill.count<4);
-  const weeklyEligible=keyCollection?keySkillsQuestionIds(keyCollection,allQuestions,questionPhaseId).length>=10:false;
+  const weeklyEligible=keyCollection?keySkillsQuestionIds(keyCollection,keySkillsPool,questionPhaseId).length>=10:false;
   const filtered = useMemo(() => allQuestions.filter(q =>
     (libraryView!=="skills" || keySkillIds.has(q.id)) &&
     q.year === year &&
+    (libraryView==="skills" || year!==7 || includePreviousPractice || isYear7AppliedQuestion(q.id)) &&
     (libraryView==="skills" || unit === "all" || q.unit === unit) &&
     (libraryView==="skills" || level === "all" || q.difficulty === level) &&
     (libraryView==="skills" || miniStep === "all" || questionPhaseId(q.id) === miniStep) &&
     (!search.trim() || [q.topic,q.step,q.prompt,q.unit, allPhases.find(p=>p.id===questionPhaseId(q.id))?.intention??""].join(" ").toLowerCase().includes(search.trim().toLowerCase()))
-  ),[year,unit,miniStep,level,search,libraryView,keyCollectionId,keySkillId]);
+  ).sort((a,b)=>Number(isYear7AppliedQuestion(b.id))-Number(isYear7AppliedQuestion(a.id))),[year,unit,miniStep,level,search,libraryView,keyCollectionId,keySkillId,includePreviousPractice]);
   const picked = allQuestions.filter(q => selected.includes(q.id));
   const visible = onlySelected ? picked : filtered;
   const toggle = (id:string) => setSelected(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);
@@ -153,11 +157,15 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
     <section className="panel ks3-area ks3-library" aria-label="KS3 Question Library">
       {!onlySelected && <div className="print-hide ks3-library-intro">
         <p>Browse original questions by department topic or differentiated Key Skills. Select the questions you need and print a student worksheet or a teacher copy with answers.</p>
-        <p className="hint">Year 7: <strong>{allYear7Questions.length} original questions</strong> across <strong>{year7Units.length} topics</strong>. Year 8: <strong>{allYear8Questions.length} questions</strong> across <strong>{year8Units.length} curriculum topics</strong> and <strong>{year8DepartmentMiniSteps.length} teaching phases</strong>; all 56 Year 8 phases now have differentiated question packs. Year 9: <strong>{allYear9Questions.length} questions</strong> in <strong>{year9Units.length} available topic</strong> with <strong>{year9DepartmentMiniSteps.length} teaching phases</strong>. All questions are independently written; White Rose resources remain private.</p>
+        <p className="hint">Year 7: <strong>{allYear7Questions.length+year7AppliedQuestions.length} original questions</strong> across <strong>{year7Units.length} topics</strong>. Year 8: <strong>{allYear8Questions.length} questions</strong> across <strong>{year8Units.length} curriculum topics</strong> and <strong>{year8DepartmentMiniSteps.length} teaching phases</strong>; all 56 Year 8 phases now have differentiated question packs. Year 9: <strong>{allYear9Questions.length} questions</strong> in <strong>{year9Units.length} available topic</strong> with <strong>{year9DepartmentMiniSteps.length} teaching phases</strong>. All questions are independently written; White Rose resources remain private.</p>
       </div>}
       {!onlySelected && <div className="print-hide" role="group" aria-label="KS3 resource type" style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:16}}>
         <button type="button" className={libraryView==="topics"?"primary small":"secondary small"} aria-pressed={libraryView==="topics"} onClick={()=>setLibraryView("topics")}>Topics & mini-phases</button>
         <button type="button" className={libraryView==="skills"?"primary small":"secondary small"} aria-pressed={libraryView==="skills"} onClick={()=>setLibraryView("skills")}>Key Skills</button>
+      </div>}
+      {!onlySelected && year===7 && libraryView==="topics" && <div className="print-hide" style={{marginBottom:12}}>
+        <p className="hint">New problem-solving sets cover {year7AppliedPhaseIds.size} teaching phases: scaffolded entry, application and reasoning. Previous practice remains available; saved worksheets are unchanged.</p>
+        <label><input type="checkbox" checked={includePreviousPractice} onChange={e=>setIncludePreviousPractice(e.target.checked)}/> Include previous practice questions</label>
       </div>}
       {!onlySelected && <div className="ks3-filters print-hide">
         <label>Year group
@@ -216,7 +224,7 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
         {!weeklyEligible && <p role="status" className="hint">This collection has fewer than 10 distinct questions. Add more questions before creating a weekly worksheet.</p>}
         <button type="button" className="primary small" onClick={()=>{
           const version=weeklyVersion+1;setWeeklyVersion(version);
-          const ids=weeklyKeySkillsIds(keyCollection,allQuestions,questionPhaseId,version);
+          const ids=weeklyKeySkillsIds(keyCollection,keySkillsPool,questionPhaseId,version);
           setSelected(ids);setEditingKS3Id(null);setSaveYearFolder("");
           setWorksheetTitle("Year "+year+" "+keyCollection.checkpoint+" "+keyCollection.difficulty+" Key Skills — Week "+version);
           setTeacherCopy(false);setOnlySelected(true);
@@ -256,7 +264,7 @@ export default function KS3ProblemSolving({openWorksheet}:{openWorksheet?:SavedK
             <strong>Question {index+1} · {q.marks} marks</strong>
             {!onlySelected && <label className="print-hide"><input type="checkbox" checked={selected.includes(q.id)} onChange={()=>toggle(q.id)}/> Include in worksheet</label>}
           </div>
-          {!onlySelected && <p className="ks3-question-meta print-hide">{q.unit} · {q.topic} · {questionPhaseId(q.id) ? `Phase ${allPhases.find(p=>p.id===questionPhaseId(q.id))?.phase}: ` : ""}{q.step} · <span className="ks3-level">{q.difficulty}</span></p>}
+          {!onlySelected && <p className="ks3-question-meta print-hide">{q.unit} · {q.topic} · {questionPhaseId(q.id) ? `Phase ${allPhases.find(p=>p.id===questionPhaseId(q.id))?.phase}: ` : ""}{q.step} · <span className="ks3-level">{q.difficulty}</span>{isYear7AppliedQuestion(q.id)&&<span className="ks3-level"> · Problem solving</span>}</p>}
           <p className="ks3-prompt"><KS3MathText text={q.prompt}/></p>
           <KS3QuestionVisual visual={visualForQuestion(q.id)}/>
           {!onlySelected && <div className="ks3-question-actions print-hide">

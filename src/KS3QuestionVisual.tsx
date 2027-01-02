@@ -156,6 +156,15 @@ function Composite({parts}:{parts:(TableVisual|GraphVisual|CartesianVisual|BarAx
 export default function KS3QuestionVisual({visual}:{visual?:KS3QuestionVisual}){
   if(!visual)return null;
   return <figure className="ks3-visual" aria-label={visual.label}>
+    {visual.type==="rectangle-area"&&<div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
+      {visual.rectangles.map((r,i)=><svg key={i} className="ks3-visual-svg" style={{maxWidth:300}} viewBox="0 0 300 170" role="img" aria-label={`Rectangle ${i+1}: ${r.area}, length ${r.length}, width ${r.width}`}>
+        <rect x="24" y="36" width="220" height="104" fill="none" stroke="currentColor" strokeWidth="1.7"/>
+        <text x="134" y="25" fontSize="14" textAnchor="middle" fill="currentColor">{r.length}</text>
+        <text x="254" y="90" fontSize="15" textAnchor="start" fill="currentColor">{r.width}</text>
+        <text x="134" y="92" fontSize="13" textAnchor="middle" fill="currentColor">{r.area}</text>
+        <text x="134" y="160" fontSize="11" textAnchor="middle" fill="currentColor">Not drawn accurately</text>
+      </svg>)}
+    </div>}
     {visual.type==="area-grid"&&<AreaGrid visual={visual}/>}
     {visual.type==="bar-axes"&&<BarAxes visual={visual}/>}
     {visual.type==="misleading-bars"&&<MisleadingBars visual={visual}/>}

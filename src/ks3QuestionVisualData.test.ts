@@ -1,5 +1,6 @@
 import {describe,expect,it} from "vitest";
 import {visualForQuestion,ks3Visuals} from "./ks3QuestionVisualData";
+import {year7AppliedQuestions} from "./ks3Year7AppliedProblemSolving";
 import {year7OriginalQuestions} from "./ks3OriginalYear7Questions";
 import {year7ReasoningExpansion} from "./ks3Year7ReasoningExpansion";
 import {year7MiniStepQuestions} from "./ks3Year7DepartmentMiniSteps";
@@ -36,7 +37,7 @@ import {year8Units5to7Questions} from "./ks3Year8Units5to7Questions";
 import {year8Units8to10Questions} from "./ks3Year8Units8to10Questions";
 import {year8Units11to13Questions} from "./ks3Year8Units11to13Questions";
 import {year8Units14to16Questions} from "./ks3Year8Units14to16Questions";
-const all=[...year7OriginalQuestions,...year7ReasoningExpansion,...year7MiniStepQuestions,...year7StepPacks,...year7EqualityFdpPacks,...year7Units6to10Packs,...year7Units11to15Packs,...year8OpeningQuestions,...year8RatioDepthQuestions,...year8FractionsCartesianDepthQuestions,...year8DeepPractice5to8,...year8DeepPractice9to12,...year8DeepPractice13to16,...year9StraightLineQuestions,...year9Pack2,...year9Pack3,...year9Pack4,...year9Pack5,...year9Pack6,...year9Pack7,...year9Pack8,...year9Pack9,...year9Pack10,...year9Pack11,...year9Pack12,...year9Pack13,...year9Pack14,...year9Pack15,...year9Pack16,...year9Pack17,...year8FractionsQuestions,...year8CartesianQuestions,...year8Units5to7Questions,...year8Units8to10Questions,...year8Units11to13Questions,...year8Units14to16Questions];
+const all=[...year7AppliedQuestions,...year7OriginalQuestions,...year7ReasoningExpansion,...year7MiniStepQuestions,...year7StepPacks,...year7EqualityFdpPacks,...year7Units6to10Packs,...year7Units11to15Packs,...year8OpeningQuestions,...year8RatioDepthQuestions,...year8FractionsCartesianDepthQuestions,...year8DeepPractice5to8,...year8DeepPractice9to12,...year8DeepPractice13to16,...year9StraightLineQuestions,...year9Pack2,...year9Pack3,...year9Pack4,...year9Pack5,...year9Pack6,...year9Pack7,...year9Pack8,...year9Pack9,...year9Pack10,...year9Pack11,...year9Pack12,...year9Pack13,...year9Pack14,...year9Pack15,...year9Pack16,...year9Pack17,...year8FractionsQuestions,...year8CartesianQuestions,...year8Units5to7Questions,...year8Units8to10Questions,...year8Units11to13Questions,...year8Units14to16Questions];
 describe("KS3 visual assets for Sequences and Algebra",()=>{
  it("each asset belongs to a real question and has a useful accessible description",()=>{
   const known=new Set(all.map(q=>q.id));
